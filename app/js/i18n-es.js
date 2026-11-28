@@ -250,6 +250,7 @@ export const DICT = {
   "Да. Судьи ставят баллы с телефона прямо на площадке, фото работ загружает организатор или участник.": "Sí. Los jueces puntúan desde el móvil en la propia sede; las fotos de los trabajos las sube el organizador o el participante.",
   "Дальше": "Siguiente",
   "Дальше: пригласить судей и участников": "Siguiente: invitar a jueces y participantes",
+  "Даты видят участники и судьи. Этапы организатор пока переключает сам; автоматическое закрытие по дате появится вместе с сервером.": "Los participantes y los jueces ven estas fechas. Por ahora el organizador cambia de etapa manualmente; el cierre automático por fecha llegará con el servidor.",
   "Два пакета: только судейство или весь чемпионат под ключ. Цена не зависит от числа судей и номинаций.": "Dos paquetes: solo evaluación o todo el campeonato llave en mano. El precio no depende del número de jueces ni de categorías.",
   "Действует до": "Válido hasta",
   "Делить место": "Compartir el puesto",

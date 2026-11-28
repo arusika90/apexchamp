@@ -1,6 +1,6 @@
 // Мастер создания чемпионата: организатор впервые заходит на площадку и заводит мероприятие.
 import { st, ui, save, worksOfNom, addNomination } from '../store.js';
-import { esc, I, toast, rerender, num, parseNum, CATEGORIES } from '../ui.js';
+import { esc, I, toast, rerender, num, parseNum, CATEGORIES, when } from '../ui.js';
 import { shell, langsField } from './common.js';
 import { THEMES, themeVars } from '../theme.js';
 import { TEMPLATE_NAMES } from '../data.js';
@@ -33,7 +33,7 @@ function stepBody(step) {
   if (step === 1) return `
     <h2>Сроки</h2>
     <p class="muted">Три даты задают этапы: приём работ, судейство, оглашение.</p>
-    <div class="grid-3">${field('s-submit', 'Приём работ до', 'submitUntil', { req: true })}${field('s-deadline', 'Судейство до', 'deadline', { req: true })}${field('s-announce', 'Оглашение', 'announce', { req: true })}</div>`;
+    <div class="grid-3">${field('s-submit', 'Приём работ до', 'submitUntil', { req: true, type: 'datetime-local' })}${field('s-deadline', 'Судейство до', 'deadline', { req: true, type: 'datetime-local' })}${field('s-announce', 'Оглашение', 'announce', { req: true, type: 'date' })}</div>`;
   if (step === 2) return `
     <h2>Оформление</h2>
     <p class="muted">Тема красит кабинеты и публичную страницу чемпионата. Логотип можно загрузить сейчас или позже.</p>
@@ -75,7 +75,7 @@ function stepBody(step) {
     <p class="muted">Проверьте и откройте приём. После этого участники смогут подавать работы, а вы — приглашать судей и участников.</p>
     <div class="grid-2">
       <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--fill)"><span class="label">Чемпионат</span><b>${esc(c.name)}</b><span class="small muted">${esc(c.about || 'Без описания')}</span></div>
-      <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--fill)"><span class="label">Сроки</span><span class="small">Приём до <b>${esc(c.submitUntil)}</b></span><span class="small">Судейство до <b>${esc(c.deadline)}</b></span><span class="small">Оглашение <b>${esc(c.announce)}</b></span></div>
+      <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--fill)"><span class="label">Сроки</span><span class="small">Приём до <b>${esc(when(c.submitUntil))}</b></span><span class="small">Судейство до <b>${esc(when(c.deadline))}</b></span><span class="small">Оглашение <b>${esc(when(c.announce))}</b></span></div>
       <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--fill)"><span class="label">Номинации</span><b>${s.nominations.length}</b><span class="small muted">${s.blocks.map((b) => `${esc(b.name)}: ${s.nominations.filter((n) => n.block === b.id).length}`).join(' · ')}</span></div>
       <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--fill)"><span class="label">Места</span><span class="small">${CATEGORIES.map((cat) => `${cat.name}: ${s.settings.thresholds[cat.id].map((x) => num(x)).join(' / ')} %`).join('<br>')}</span></div>
     </div>

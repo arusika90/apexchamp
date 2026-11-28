@@ -1,7 +1,7 @@
 // Кабинет участника. На этапе приёма — подача работ, на судействе — ожидание, после оглашения — результаты.
 import { st, ui, save, nomOf, nomById, sessionUser, addWork, removeWork, workStatus } from '../store.js';
 import { result, placeOf, gapToNext, groupBreakdown, grandPrixAll, groupsOf } from '../scoring.js';
-import { esc, pct, num, I, catName, bar, placeChip, plural, toast, rerender, CATEGORIES } from '../ui.js';
+import { esc, pct, num, I, catName, bar, placeChip, plural, toast, rerender, CATEGORIES, when } from '../ui.js';
 import { shell, stageChip } from './common.js';
 import { PHOTO_HINTS } from '../data.js';
 
@@ -130,7 +130,7 @@ function submissionHome(me, works) {
     <div class="page-head">
       <div class="col" style="gap:10px">
         <h1>Привет, ${esc(me.name.split(' ')[0])}</h1>
-        <div class="row">${stageChip()}<span class="small muted">до ${esc(s.championship.submitUntil)} · ${works.length} ${plural(works.length, 'работа', 'работы', 'работ')}</span></div>
+        <div class="row">${stageChip()}<span class="small muted">до ${esc(when(s.championship.submitUntil))} · ${works.length} ${plural(works.length, 'работа', 'работы', 'работ')}</span></div>
       </div>
       ${ui.newWork ? '' : `<button class="btn primary" data-action="work-new">${I.plus}<span>Подать работу</span></button>`}
     </div>
@@ -262,7 +262,7 @@ export function home() {
       </div>
       ${pub ? '<a class="btn" href="#/results">Общая таблица</a>' : ''}
     </div>
-    ${pub ? '' : `<section class="card lemon row" style="gap:14px">${I.bell.replace('<svg', '<svg width="22" height="22"')}<div class="col" style="gap:2px"><b>Судейство идёт до ${esc(s.championship.deadline)}</b><span class="small">Проценты, места и комментарии судей появятся здесь ${esc(s.championship.announce)}, после оглашения.</span></div></section>`}
+    ${pub ? '' : `<section class="card lemon row" style="gap:14px">${I.bell.replace('<svg', '<svg width="22" height="22"')}<div class="col" style="gap:2px"><b>Судейство идёт до ${esc(when(s.championship.deadline))}</b><span class="small">Проценты, места и комментарии судей появятся здесь ${esc(when(s.championship.announce))}, после оглашения.</span></div></section>`}
     <div class="two-col">
       <div class="main stack">
         ${works.map((w) => (pub ? workPublished(w, !!ui.expanded[w.code]) : workPending(w))).join('') || '<div class="empty">У вас пока нет работ.</div>'}
@@ -310,7 +310,7 @@ export const actions = {
     w.status = 'submitted';
     save();
     ui.bridge = { icon: 'ok', title: `Работа ${w.code} подана`, lead: 'До закрытия приёма её можно вернуть в черновик и заменить фото.',
-      details: ['После закрытия приёма работа уходит судьям по номеру, без имени', 'Оценки и комментарии судей появятся у вас по мере судейства', `Проценты, места и Гран-при — ${st().championship.announce}, после оглашения`], detailsTitle: 'Что дальше',
+      details: ['После закрытия приёма работа уходит судьям по номеру, без имени', 'Оценки и комментарии судей появятся у вас по мере судейства', `Проценты, места и Гран-при — ${when(st().championship.announce)}, после оглашения`], detailsTitle: 'Что дальше',
       actions: [{ label: 'Подать ещё работу', action: 'work-new' }, { label: 'Готово', action: 'bridge-close', primary: true }] };
     rerender();
   },

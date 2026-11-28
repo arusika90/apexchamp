@@ -1,7 +1,7 @@
 // Публичная страница результатов: без имён участников, кроме претендентов на Гран-при.
 import { st, ui, nomOf, judgeById, worksOfNom } from '../store.js';
 import { result, placeOf, grandPrixAll } from '../scoring.js';
-import { esc, pct, num, I, catName, placeChip, plural, CATEGORIES, rerender, gpBlocksCard } from '../ui.js';
+import { esc, pct, num, I, catName, placeChip, plural, CATEGORIES, rerender, gpBlocksCard, when } from '../ui.js';
 import { shell } from './common.js';
 
 const catOrder = (c) => CATEGORIES.findIndex((x) => x.id === c);
@@ -70,7 +70,7 @@ function landing() {
   const s = st();
   const c = s.championship;
   const stage = c.stage;
-  const stageLine = stage === 'submission' ? `Приём работ до ${esc(c.submitUntil)}` : `Судейство до ${esc(c.deadline)}`;
+  const stageLine = stage === 'submission' ? `Приём работ до ${esc(when(c.submitUntil))}` : `Судейство до ${esc(when(c.deadline))}`;
   const submitted = s.works.filter((w) => (w.status || 'submitted') === 'submitted').length;
   const countries = new Set(s.participants.map((p) => p.country).filter(Boolean)).size;
   const th = s.settings.thresholds;
@@ -93,14 +93,14 @@ function landing() {
       <section class="card kpi"><span class="label">Номинаций</span><span class="value">${s.nominations.length}</span><span class="small muted">в ${s.blocks.length} блоках</span></section>
       <section class="card kpi"><span class="label">Работ подано</span><span class="value">${submitted}</span><span class="small muted">из ${countries} стран</span></section>
       <section class="card kpi"><span class="label">Судей</span><span class="value">${s.judges.length}</span><span class="small muted">независимое судейство</span></section>
-      <section class="card kpi"><span class="label">Оглашение</span><span class="value" style="font-size:24px">${esc(c.announce)}</span><span class="small muted">таблица появится здесь</span></section>
+      <section class="card kpi"><span class="label">Оглашение</span><span class="value" style="font-size:24px">${esc(when(c.announce))}</span><span class="small muted">таблица появится здесь</span></section>
     </div>
 
     <section class="card stage">
-      ${step(1, 'Приём работ', `до ${esc(c.submitUntil)} · фото по ракурсам регламента`, stage === 'submission' ? 'now' : 'done')}
-      ${step(2, 'Судейство', `до ${esc(c.deadline)} · каждую работу смотрят ${s.nominations[0].judgeIds.length}–5 судей`, stage === 'judging' ? 'now' : stage === 'submission' ? '' : 'done')}
+      ${step(1, 'Приём работ', `до ${esc(when(c.submitUntil))} · фото по ракурсам регламента`, stage === 'submission' ? 'now' : 'done')}
+      ${step(2, 'Судейство', `до ${esc(when(c.deadline))} · каждую работу смотрят ${s.nominations[0].judgeIds.length}–5 судей`, stage === 'judging' ? 'now' : stage === 'submission' ? '' : 'done')}
       ${step(3, 'Проверка', 'разброс оценок, места, Гран-при', '')}
-      ${step(4, 'Оглашение', `${esc(c.announce)} · проценты, места, комментарии судей`, '')}
+      ${step(4, 'Оглашение', `${esc(when(c.announce))} · проценты, места, комментарии судей`, '')}
     </section>
 
     <div class="two-col">
@@ -158,7 +158,7 @@ export function render() {
     <section class="card row-between" style="padding:20px 24px">
       <div class="row" style="gap:16px">
         ${s.championship.logo ? `<img src="${s.championship.logo}" alt="Логотип чемпионата" style="width:56px;height:56px;border-radius:16px;object-fit:cover;background:#fff">` : `<span style="width:56px;height:56px;border-radius:16px;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">${esc(s.championship.short)}</span>`}
-        <div class="col" style="gap:2px"><h2>${esc(s.championship.name)}</h2><span class="small muted">${pub ? `Результаты объявлены ${esc(s.championship.announce)}` : `Оглашение ${esc(s.championship.announce)}`}</span></div>
+        <div class="col" style="gap:2px"><h2>${esc(s.championship.name)}</h2><span class="small muted">${pub ? `Результаты объявлены ${esc(when(s.championship.announce))}` : `Оглашение ${esc(when(s.championship.announce))}`}</span></div>
       </div>
       ${pub || role === 'org' ? `<label class="row" style="gap:0;position:relative"><span class="hide">Поиск по номеру работы</span><input class="input" style="width:300px;max-width:100%;padding-left:42px" type="search" placeholder="Номер работы, например ВК-303" data-input="results-search" aria-label="Поиск по номеру работы"><span style="position:absolute;left:14px;top:15px;color:var(--muted)">${I.search}</span></label>` : ''}
     </section>`;

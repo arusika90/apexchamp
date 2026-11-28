@@ -250,6 +250,7 @@ export const DICT = {
   "Да. Судьи ставят баллы с телефона прямо на площадке, фото работ загружает организатор или участник.": "Yes. Judges score from their phones right at the venue; entry photos are uploaded by the organizer or the participant.",
   "Дальше": "Next",
   "Дальше: пригласить судей и участников": "Next: invite judges and participants",
+  "Даты видят участники и судьи. Этапы организатор пока переключает сам; автоматическое закрытие по дате появится вместе с сервером.": "Participants and judges see these dates. For now the organizer switches stages manually; automatic closing by date will arrive with the server.",
   "Два пакета: только судейство или весь чемпионат под ключ. Цена не зависит от числа судей и номинаций.": "Two packages: judging only or a turnkey championship. The price does not depend on the number of judges or categories.",
   "Действует до": "Valid until",
   "Делить место": "Share the place",

@@ -34,6 +34,15 @@ export function href(...parts) {
   return '#/' + parts.map((p) => encodeURIComponent(p)).join('/');
 }
 
+const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+/** Дата чемпионата для показа: «2026-10-15T23:59» → «15 октября, 23:59». Год пишем, только если он не текущий. */
+export function when(v) {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+  if (!m) return String(v || ''); // старое значение, введённое текстом
+  const year = Number(m[1]) === new Date().getFullYear() ? '' : ` ${m[1]}`;
+  return `${Number(m[3])} ${MONTHS_GEN[Number(m[2]) - 1]}${year}${m[4] ? `, ${m[4]}:${m[5]}` : ''}`;
+}
+
 export function dateTime(ts) {
   return new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }

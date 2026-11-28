@@ -20,7 +20,7 @@ h3 { font-size: var(--fs-h3); font-weight: 700; }
 .hide { display: none !important; }
 
 /* Каркас */
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
 .topbar { background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px); border-bottom: 1px solid var(--line); position: fixed; top: 0; left: 0; right: 0; z-index: 30; padding-top: env(safe-area-inset-top); }
 .app:has(.topbar) { padding-top: calc(64px + env(safe-area-inset-top)); }
 .topbar-in { max-width: var(--page-w); margin: 0 auto; padding: 0 24px; min-height: 64px; height: 64px; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; }
@@ -480,4 +480,21 @@ html.platform .tab.active .dot-now { background: var(--peach-2); }
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { opacity: 1; transform: none; transition: none; }
   .land-blob, .live-dot, .hd-bar i, .hd-pct, .hd-sent, .hd-place, .hd-note, .land-hero-text, .hero-demo { animation: none; }
+}
+
+/* ---------- Телефон ---------- */
+/* iOS увеличивает страницу при нажатии на поле с текстом мельче 16 px и не возвращает масштаб обратно:
+   вёрстка «уезжает» вбок. Поэтому на сенсорных экранах все поля — не мельче 16 px. */
+@media (pointer: coarse) {
+  input, select, textarea, .input, .input.s, .lang-select { font-size: 16px; }
+}
+/* Поля дат: системный календарь, одинаковая высота с остальными полями */
+input[type="date"].input, input[type="datetime-local"].input { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; display: block; line-height: 46px; }
+input[type="date"].input::-webkit-date-and-time-value, input[type="datetime-local"].input::-webkit-date-and-time-value { text-align: left; }
+/* Нижняя панель с кнопками: над панелью браузера и над «чёлкой» внизу телефона */
+.actionbar { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 560px) {
+  .actionbar-in { flex-wrap: nowrap; gap: 10px; }
+  .actionbar-in > .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actionbar-in .row { flex-wrap: nowrap; flex: none; margin-left: auto; }
 }

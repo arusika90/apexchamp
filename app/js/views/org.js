@@ -1,7 +1,7 @@
 // Кабинет организатора: видит и правит всё.
 import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, resendInvite } from '../store.js';
 import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll } from '../scoring.js';
-import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard } from '../ui.js';
+import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
 import { shell, stageChip, langsField } from './common.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
@@ -44,16 +44,16 @@ export function dashboard() {
     <div class="page-head">
       <div class="col" style="gap:10px">
         <h1>${esc(c.name)}</h1>
-        <div class="row">${stageChip()}<span class="small muted">${pub ? `оглашение ${esc(c.announce)}` : `до ${esc(c.deadline)}`}</span></div>
+        <div class="row">${stageChip()}<span class="small muted">${pub ? `оглашение ${esc(when(c.announce))}` : `до ${esc(when(c.deadline))}`}</span></div>
       </div>
       <div class="row"><a class="btn" href="#/org/places">${I.trophy}<span>Места и Гран-при</span></a>${c.stage === 'submission' ? '<button class="btn primary" data-action="stage-ask" data-stage="judging">Закрыть приём и открыть судейство</button>' : pubBtn()}</div>
     </div>
 
     <section class="card stage">
-      ${step('Приём работ', c.stage === 'submission' ? `Идёт до ${esc(c.submitUntil)} · ${s.works.filter((w) => (w.status || 'submitted') === 'submitted').length} подано` : `Закрыт ${esc(c.acceptClosed)} · ${s.works.length} работ`, c.stage === 'submission' ? 'now' : 'done')}
+      ${step('Приём работ', c.stage === 'submission' ? `Идёт до ${esc(when(c.submitUntil))} · ${s.works.filter((w) => (w.status || 'submitted') === 'submitted').length} подано` : `Закрыт ${esc(c.acceptClosed)} · ${s.works.length} работ`, c.stage === 'submission' ? 'now' : 'done')}
       ${step('Судейство', pub ? 'Завершено' : c.stage === 'submission' ? 'После закрытия приёма' : `Идёт · отправлено ${Math.round(pr.frac * 100)} %`, pub ? 'done' : c.stage === 'judging' ? 'now' : '')}
       ${step('Проверка', 'Разброс оценок, места, Гран-при', pub ? 'done' : c.stage === 'judging' && pr.frac >= 1 ? 'now' : '')}
-      ${step('Оглашение', pub ? 'Итоги опубликованы' : esc(c.announce), pub ? 'done' : '')}
+      ${step('Оглашение', pub ? 'Итоги опубликованы' : esc(when(c.announce)), pub ? 'done' : '')}
     </section>
 
     <div class="grid-4">
@@ -105,7 +105,7 @@ export function dashboard() {
 export function settings() {
   const s = st();
   const c = s.championship;
-  const field = (id, label, key, hint = '', req = false) => `<div class="field ${req ? 'req' : ''}"><label for="${id}">${label}${req ? '' : ' <span class="opt">необязательно</span>'}</label><input id="${id}" class="input" value="${esc(c[key] || '')}" data-change="champ-field" data-key="${key}">${hint ? `<span class="xs muted">${hint}</span>` : ''}</div>`;
+  const field = (id, label, key, hint = '', req = false, type = 'text') => `<div class="field ${req ? 'req' : ''}"><label for="${id}">${label}${req ? '' : ' <span class="opt">необязательно</span>'}</label><input id="${id}" class="input" type="${type}" value="${esc(c[key] || '')}" data-change="champ-field" data-key="${key}">${hint ? `<span class="xs muted">${hint}</span>` : ''}</div>`;
   const tab = ui.settingsTab || 'main';
   const tabs = [['main', 'Основное'], ['dates', 'Сроки'], ['design', 'Оформление']];
   const content = tab === 'main' ? `<div class="main stack" style="max-width:820px">
@@ -126,11 +126,11 @@ export function settings() {
         <section class="card stack">
           <h3>Сроки</h3>
           <div class="grid-3">
-            ${field('c-submit', 'Приём работ до', 'submitUntil', '', true)}
-            ${field('c-deadline', 'Судейство до', 'deadline', '', true)}
-            ${field('c-announce', 'Оглашение', 'announce', '', true)}
+            ${field('c-submit', 'Приём работ до', 'submitUntil', '', true, 'datetime-local')}
+            ${field('c-deadline', 'Судейство до', 'deadline', '', true, 'datetime-local')}
+            ${field('c-announce', 'Оглашение', 'announce', '', true, 'date')}
           </div>
-          <p class="xs muted">Пока это текст для участников и судей. С сервером появятся настоящие даты и автоматическое закрытие этапов.</p>
+          <p class="xs muted">Даты видят участники и судьи. Этапы организатор пока переключает сам; автоматическое закрытие по дате появится вместе с сервером.</p>
         </section>
       </div>` : `<div class="two-col"><div class="main stack">
         <section class="card stack">

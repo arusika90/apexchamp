@@ -1,7 +1,7 @@
 // Кабинет судьи: список работ и судейская ведомость.
 import { st, ui, save, nomById, workByCode, sheetOf, ensureSheet, nomOf, sessionUser } from '../store.js';
 import { maxOf, sheetTotal, filledCount, isComplete, groupsOf, judgeStats } from '../scoring.js';
-import { esc, num, I, href, toast, catName, bar, plural, rerender, dateTime } from '../ui.js';
+import { esc, num, I, href, toast, catName, bar, plural, rerender, dateTime, when } from '../ui.js';
 import { shell } from './common.js';
 
 const statusOf = (code, jid) => sheetOf(code, jid)?.status || 'none';
@@ -51,7 +51,7 @@ export function list() {
   const s = st();
   const j = sessionUser();
   if (s.championship.stage === 'submission') {
-    return shell('judge', `<section class="card row-between" style="padding:24px 28px"><div class="col" style="gap:8px"><h1>Здравствуйте, ${esc(j.name.split(' ')[0])}</h1><p class="muted">Идёт приём работ до ${esc(s.championship.submitUntil)}. Судейство откроется, когда организатор закроет приём.</p></div><span class="chip info"><span class="dot"></span>Приём работ</span></section>
+    return shell('judge', `<section class="card row-between" style="padding:24px 28px"><div class="col" style="gap:8px"><h1>Здравствуйте, ${esc(j.name.split(' ')[0])}</h1><p class="muted">Идёт приём работ до ${esc(when(s.championship.submitUntil))}. Судейство откроется, когда организатор закроет приём.</p></div><span class="chip info"><span class="dot"></span>Приём работ</span></section>
       <section class="card stack"><h3>Ваши номинации</h3>${myGroups(j.id).map(({ nom, works }) => `<div class="row-between small" style="padding:10px 0;border-top:1px solid var(--line)"><b>${esc(nom.name)}</b><span class="muted">${works.filter((w) => (w.status || 'submitted') === 'submitted').length} ${plural(works.filter((w) => (w.status || 'submitted') === 'submitted').length, 'работа подана', 'работы поданы', 'работ подано')}</span></div>`).join('')}</section>`);
   }
   const groups = myGroups(j.id);
@@ -79,7 +79,7 @@ export function list() {
     <section class="card row-between" style="padding:24px 28px">
       <div class="col" style="gap:8px;min-width:0">
         <h1>Здравствуйте, ${esc(j.name.split(' ')[0])}</h1>
-        <p class="muted">${pub ? 'Итоги опубликованы, оценки закрыты для изменений.' : `Судейство открыто до <b style="color:var(--ink)">${esc(s.championship.deadline)}</b>.`} Вы видите только номера работ, имена участников скрыты.</p>
+        <p class="muted">${pub ? 'Итоги опубликованы, оценки закрыты для изменений.' : `Судейство открыто до <b style="color:var(--ink)">${esc(when(s.championship.deadline))}</b>.`} Вы видите только номера работ, имена участников скрыты.</p>
       </div>
       <div class="row" style="gap:20px">
         <div class="kpi" style="align-items:flex-end"><span class="label">Отправлено</span><span class="value">${stats.sent} <span style="font-size:18px;color:var(--muted);font-weight:700">из ${total}</span></span></div>
