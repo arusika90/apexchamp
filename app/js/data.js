@@ -5,7 +5,7 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 1;
+export const VERSION = 2;
 
 const c = (id, group, name, max, hint = '') => ({ id, group, name, max, hint });
 
@@ -328,10 +328,10 @@ export function seed() {
     },
     settings: {
       placeRule: 'thresholds',
-      thresholds: { junior: [70, 65, 60], master: [80, 70, 65], expert: [85, 80, 72] },
+      thresholds: { junior: [70, 60, 55], master: [80, 70, 60], expert: [90, 80, 70] },
+      tieRule: 'shift',
       rankMin: 60,
-      gpCount: 3,
-      gpVice: 2,
+      gpMin: 3,
     },
     blocks: BLOCKS,
     nominations,

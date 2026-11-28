@@ -181,6 +181,7 @@ textarea.input { height: auto; min-height: 120px; padding: 14px; line-height: 1.
 .table .work { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
 .table .pct { font-size: 17px; font-weight: 700; }
 .table-wrap { overflow-x: auto; }
+.table.compact th, .table.compact td { padding: 8px 16px; }
 .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 24px 8px; }
 
 /* Мастер создания */

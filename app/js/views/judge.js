@@ -127,7 +127,10 @@ export function sheet(code) {
   const max = maxOf(nom);
   const pub = s.championship.stage === 'published';
   const recused = sh?.status === 'recused';
-  const locked = pub || recused;
+  const judging = s.championship.stage === 'judging';
+  ui.editSent = ui.editSent || {};
+  const editing = sh?.status === 'sent' && !!ui.editSent[code];
+  const locked = pub || recused || !judging || (sh?.status === 'sent' && !editing);
   if (ui.photoFor !== code) { ui.photoFor = code; ui.photo = 0; }
   const total = sh ? sheetTotal(sh, nom) : 0;
   const siblings = s.works.filter((x) => x.nom === w.nom);
@@ -183,7 +186,7 @@ export function sheet(code) {
         </section>
         <section class="card lemon pad-s col">
           <b class="small">Нет нужного ракурса?</b>
-          <span class="small">Ставьте 0 по этому критерию и напишите об этом в комментарии. Так участник поймёт, что снизило балл.</span>
+          <span class="small">Правило чемпионата: ставьте 0 по этому критерию и напишите об этом в комментарии.</span>
         </section>
         <section class="card stack hide-mobile">
           <div class="row-between"><span class="muted small">Ваша оценка</span><span class="kpi"><span class="value">${num(total)} <span style="font-size:16px;color:var(--muted);font-weight:700">из ${max}</span></span></span></div>
@@ -212,7 +215,8 @@ export function sheet(code) {
   let action;
   if (pub) action = '<span class="chip">' + I.lock.replace('<svg', '<svg width="14" height="14"') + 'Итоги опубликованы — оценка закрыта</span>';
   else if (recused) action = '<span class="chip">Отвод</span>';
-  else if (sh?.status === 'sent') action = `<span class="chip ok">${I.check.replace('<svg', '<svg width="14" height="14"')}Отправлено · правки сохраняются сразу</span>`;
+  else if (sh?.status === 'sent' && editing) action = `<button class="btn s ghost" data-action="edit-sent-cancel" data-code="${esc(code)}">Отмена</button><button id="send-btn" class="btn primary" data-action="send" data-code="${esc(code)}" ${isComplete(sh, nom) ? '' : 'disabled'}>Сохранить изменения</button>`;
+  else if (sh?.status === 'sent') action = `<span class="chip ok">${I.check.replace('<svg', '<svg width="14" height="14"')}Отправлено</span><button class="btn s" data-action="edit-sent" data-code="${esc(code)}">${I.edit}<span>Изменить оценку</span></button>`;
   else action = `<button id="send-btn" class="btn primary" data-action="send" data-code="${esc(code)}" ${isComplete(sh, nom) ? '' : 'disabled'}>Отправить оценку</button>`;
 
   const nav = `
@@ -260,6 +264,14 @@ export const actions = {
     const w = workByCode(code);
     const sh = sheetOf(code, sessionUser().id);
     if (!isComplete(sh, nomOf(w))) { toast('Заполните все критерии и комментарий'); return; }
+    if (sh.status === 'sent') {
+      ui.editSent[code] = false;
+      sh.at = Date.now();
+      save();
+      toast(`Изменения в оценке ${code} сохранены`);
+      rerender();
+      return;
+    }
     sh.status = 'sent';
     sh.at = Date.now();
     save();
@@ -274,6 +286,23 @@ export const actions = {
           details: ['До закрытия судейства оценки можно поправить', 'После оглашения ведомости закроются для правок', 'Участники увидят ваш комментарий с подписью «Судья N»'], detailsTitle: 'Что дальше',
           actions: [{ label: 'К списку', href: '#/judge', primary: true }] };
     location.hash = '#/judge';
+  },
+  'edit-sent': (el) => {
+    if (st().championship.stage !== 'judging') { toast('Менять оценки можно только во время судейства'); return; }
+    ui.editSent = ui.editSent || {};
+    ui.editSent[el.dataset.code] = true;
+    ui.editBackup = ui.editBackup || {};
+    ui.editBackup[el.dataset.code] = JSON.stringify(sheetOf(el.dataset.code, sessionUser().id));
+    rerender();
+  },
+  'edit-sent-cancel': (el) => {
+    const code = el.dataset.code;
+    const sh = sheetOf(code, sessionUser().id);
+    const bak = ui.editBackup?.[code];
+    if (sh && bak) Object.assign(sh, JSON.parse(bak));
+    ui.editSent[code] = false;
+    save();
+    rerender();
   },
   recuse: (el) => {
     const code = el.dataset.code;

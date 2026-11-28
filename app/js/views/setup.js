@@ -66,10 +66,8 @@ function stepBody(step) {
         <span></span><span class="label">1 место от</span><span class="label">2 место от</span><span class="label">3 место от</span>
         ${CATEGORIES.map((cat) => `<b>${cat.name}</b>${[0, 1, 2].map((i) => `<input class="input s num" style="width:100%" inputmode="decimal" value="${num(set.thresholds[cat.id][i])}" data-change="th" data-cat="${cat.id}" data-i="${i}" aria-label="${cat.name}, ${i + 1} место">`).join('')}`).join('')}
       </div>
-      <div class="grid-2" style="max-width:560px">
-        <div class="field"><label for="s-gp">Работ в заявке на Гран-при</label><input id="s-gp" class="input num" style="width:100%" value="${set.gpCount}" data-change="setting" data-key="gpCount"></div>
-        <div class="field"><label for="s-vice">Вице гран-при</label><input id="s-vice" class="input num" style="width:100%" value="${set.gpVice}" data-change="setting" data-key="gpVice"></div>
-      </div>`;
+      <p class="small muted">Если на одно место претендуют несколько работ, места распределяются по баллам.</p>
+      <div class="col" style="gap:6px;padding:14px;border-radius:14px;background:var(--fill);max-width:560px"><b class="small">Гран-при</b><span class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх.</span></div>`;
   }
   return `
     <h2>Всё готово к приёму работ</h2>

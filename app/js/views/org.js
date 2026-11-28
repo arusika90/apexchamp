@@ -1,7 +1,7 @@
 // Кабинет организатора: видит и правит всё.
 import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, resendInvite } from '../store.js';
-import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrix } from '../scoring.js';
-import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip } from '../ui.js';
+import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll } from '../scoring.js';
+import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard } from '../ui.js';
 import { shell, stageChip } from './common.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
@@ -360,7 +360,7 @@ export function participants() {
       <td>${cats.map((c) => `<span class="chip">${catName(c)}</span>`).join(' ') || (p.cat ? `<span class="chip">${catName(p.cat)}</span>` : '')}</td>
       <td>${p.free ? '<span class="chip peach">бесплатно</span>' : p.paid ? '<span class="chip ok">оплачено</span>' : `<button class="btn xs" data-action="mark-paid" data-id="${p.id}">Отметить оплату</button>`}</td>
       <td>${inviteChip('part', p)}</td>
-      <td class="small">${(p.gpWorks || []).length ? p.gpWorks.map(esc).join(' · ') : '<span class="muted">—</span>'}</td>
+      <td class="small">${(() => { const g = grandPrixAll().filter((x) => x.rows.some((r) => r.p.id === p.id)).map((x) => (x.rows.find((r) => r.p.id === p.id).title === 'gp' ? '<b>Гран-при</b> ' : '') + esc(x.block.name.toLowerCase())); return g.length ? g.join('<br>') : '<span class="muted">—</span>'; })()}</td>
       <td><button class="btn xs ghost" data-action="impersonate" data-role="part" data-id="${p.id}">Войти как</button></td>
     </tr>`;
   }).join('');
@@ -473,7 +473,7 @@ export function places() {
   const s = st();
   const set = s.settings;
   const sum = placeSummary();
-  const gp = grandPrix();
+  const gp = grandPrixAll();
   const rule = (id, title, text) => `
     <button class="card stack" style="gap:6px;text-align:left;cursor:pointer;border:2px solid ${set.placeRule === id ? 'var(--brand)' : 'transparent'}" data-action="set-rule" data-rule="${id}" aria-pressed="${set.placeRule === id}">
       <div class="row-between"><b style="font-size:17px">${title}</b>${set.placeRule === id ? `<span class="chip peach">${I.check.replace('<svg', '<svg width="14" height="14"')}выбрано</span>` : ''}</div>
@@ -501,7 +501,11 @@ export function places() {
     </div>
     <div class="two-col">
       <div class="main stack">
-        ${set.placeRule === 'thresholds' ? `<section class="card stack"><div class="row-between"><h3>Пороги по категориям, %</h3><span class="chip peach">предварительно · ждём эксперта</span></div>${thTable}</section>` : ''}
+        ${set.placeRule === 'thresholds' ? `<section class="card stack"><div class="row-between"><h3>Пороги по категориям, %</h3><span class="chip ok">по ответу эксперта</span></div>${thTable}
+          <div class="col" style="gap:8px;padding-top:6px;border-top:1px solid var(--line)"><b class="small">Если на одно место претендуют несколько работ</b>
+            <div class="tabs"><button class="tab s ${set.tieRule !== 'share' ? 'active' : ''}" data-action="set-tie" data-tie="shift">Распределять по баллам</button><button class="tab s ${set.tieRule === 'share' ? 'active' : ''}" data-action="set-tie" data-tie="share">Делить место</button></div>
+            <span class="xs muted">По баллам: лучшая работа берёт место, следующие сдвигаются ниже. Так сказал эксперт.</span></div>
+        </section>` : ''}
         ${set.placeRule === 'ranking' ? `<section class="card stack"><h3>Минимальный процент для места</h3><div class="row"><input class="input num" inputmode="decimal" value="${num(set.rankMin)}" data-change="setting" data-key="rankMin" aria-label="Минимальный процент"><span class="muted">%</span></div></section>` : ''}
         <section class="card stack">
           <h3>Что получится</h3>
@@ -524,14 +528,11 @@ export function places() {
         </section>
       </div>
       <aside class="side">
-        <section class="card stack">
-          <h3>Гран-при</h3>
-          <div class="grid-2">
-            <div class="field"><label for="gp-count">Работ в заявке</label><input id="gp-count" class="input num" style="width:100%" value="${set.gpCount}" data-change="setting" data-key="gpCount"></div>
-            <div class="field"><label for="gp-vice">Вице гран-при</label><input id="gp-vice" class="input num" style="width:100%" value="${set.gpVice}" data-change="setting" data-key="gpVice"></div>
-          </div>
-          <p class="xs muted">Сумма процентов заявленных работ. Больше всех — Гран-при, следующие — вице.</p>
-          ${gp.map((r, i) => `<div class="row-between small" style="padding:8px 0;border-top:1px solid var(--line)"><span>${r.title === 'gp' ? '<span class="place gp" style="height:26px">Гран-при</span> ' : r.title === 'vice' ? '<span class="place p1" style="height:26px">вице</span> ' : `<span class="muted">${i + 1}.</span> `}${esc(r.p.name)}</span><b class="num">${num(r.sum)}</b></div>`).join('') || '<p class="small muted">Нет претендентов с полным набором оценённых работ.</p>'}
+        ${gpBlocksCard(gp, { showAll: true })}
+        <section class="card stack" style="gap:10px">
+          <h3>Правила Гран-при</h3>
+          <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх.</p>
+          <div class="field"><label for="gp-min">Минимум претендентов</label><input id="gp-min" class="input num" style="width:100%" value="${set.gpMin ?? 3}" data-change="setting" data-key="gpMin"></div>
         </section>
       </aside>
     </div>`;
@@ -575,6 +576,7 @@ export const actions = {
     toast(`Критерий «${c.name}» удалён, проценты пересчитаны`);
     rerender();
   },
+  'set-tie': (el) => { st().settings.tieRule = el.dataset.tie; save(); rerender(); },
   'set-rule': (el) => { st().settings.placeRule = el.dataset.rule; save(); rerender(); },
   'add-prize': () => {
     const { code, judgeId } = ui.prizeDraft;

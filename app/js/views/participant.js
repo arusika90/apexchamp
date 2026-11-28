@@ -1,6 +1,6 @@
 // Кабинет участника. На этапе приёма — подача работ, на судействе — ожидание, после оглашения — результаты.
 import { st, ui, save, nomOf, nomById, sessionUser, addWork, removeWork, workStatus } from '../store.js';
-import { result, placeOf, gapToNext, groupBreakdown, grandPrix } from '../scoring.js';
+import { result, placeOf, gapToNext, groupBreakdown, grandPrixAll, groupsOf } from '../scoring.js';
 import { esc, pct, num, I, catName, bar, placeChip, plural, toast, rerender, CATEGORIES } from '../ui.js';
 import { shell, stageChip } from './common.js';
 import { PHOTO_HINTS } from '../data.js';
@@ -116,19 +116,11 @@ function paymentCard(me, works) {
     </section>`;
 }
 
-function gpCardSubmission(me, works) {
-  const s = st();
-  const N = Number(s.settings.gpCount) || 3;
-  const submitted = works.filter((w) => workStatus(w) === 'submitted');
-  const applied = (me.gpWorks || []).length === N;
+function gpCardSubmission() {
   return `
-    <section class="card stack" style="gap:10px">
+    <section class="card stack" style="gap:8px">
       <h3>Гран-при</h3>
-      ${applied
-        ? `<p class="small">Заявка подана: ${me.gpWorks.map(esc).join(' · ')}. Считается сумма процентов этих работ.</p><button class="btn s" data-action="gp-withdraw">Отозвать заявку</button>`
-        : submitted.length >= N
-          ? `<p class="small muted">У вас ${submitted.length} ${plural(submitted.length, 'поданная работа', 'поданные работы', 'поданных работ')}. В зачёт пойдут ${N}: ${submitted.slice(0, N).map((w) => esc(w.code)).join(' · ')}.</p><button class="btn s primary" data-action="gp-apply">Заявиться на Гран-при</button>`
-          : `<p class="small muted">Нужно подать ${N} ${plural(N, 'работу', 'работы', 'работ')}, у вас ${submitted.length}.</p>`}
+      <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх. Заявка не нужна: зачёт считается сам.</p>
     </section>`;
 }
 
@@ -149,7 +141,7 @@ function submissionHome(me, works) {
       </div>
       <aside class="side">
         ${paymentCard(me, works)}
-        ${gpCardSubmission(me, works)}
+        ${gpCardSubmission()}
         ${profileCard(me, works)}
       </aside>
     </div>`;
@@ -157,6 +149,29 @@ function submissionHome(me, works) {
 }
 
 // ---------- Судейство и результаты ----------
+
+// Оценки каждого судьи (анонимно «Судья N») по критериям и их комментарии. Без процента и места.
+function judgeDetail(w) {
+  const nom = nomOf(w);
+  const r = result(w);
+  const sheets = st().sheets[w.code] || {};
+  const ids = r.sentIds.slice().sort((a, b) => nom.judgeIds.indexOf(a) - nom.judgeIds.indexOf(b));
+  if (!ids.length) return '<p class="small muted">Судьи ещё не отправили оценки. Они появятся здесь, как только судья отправит ведомость.</p>';
+  const n = (jid) => nom.judgeIds.indexOf(jid) + 1;
+  const rows = groupsOf(nom).map((g) => `
+    <tr><td colspan="${ids.length + 2}" style="background:var(--bg);padding:8px 16px"><span class="group-title">${esc(g.name)}</span></td></tr>
+    ${g.items.map((c) => `<tr><td class="small">${esc(c.name)}</td><td class="small muted num">${num(c.max)}</td>${ids.map((j) => `<td class="num b">${num(sheets[j].v[c.id])}</td>`).join('')}</tr>`).join('')}`).join('');
+  const cm = ids.map((j) => ({ n: n(j), text: (sheets[j].comment || '').trim() })).filter((x) => x.text);
+  return `
+    <div class="table-wrap" style="border:1px solid var(--line);border-radius:14px"><table class="table compact">
+      <thead><tr><th>Критерий</th><th>Макс</th>${ids.map((j) => `<th style="text-transform:none;letter-spacing:0">Судья ${n(j)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}<tr><td class="small" style="color:var(--danger)">Штраф</td><td class="small muted">−${nom.penaltyMax}</td>${ids.map((j) => `<td class="num b" style="color:var(--danger)">${num(sheets[j].pen || 0)}</td>`).join('')}</tr></tbody>
+    </table></div>
+    <div class="stack" style="gap:8px">
+      <h3 style="font-size:16px">Комментарии судей · ${cm.length}</h3>
+      ${cm.map((c) => `<div class="col" style="gap:4px;padding:12px 14px;border-radius:14px;background:var(--fill)"><span class="xs b muted">Судья ${c.n}</span><span class="small">${esc(c.text)}</span></div>`).join('') || '<span class="small muted">Комментариев пока нет.</span>'}
+    </div>`;
+}
 
 function workPublished(w, open) {
   const nom = nomOf(w);
@@ -183,23 +198,10 @@ function workPublished(w, open) {
   if (!open) {
     return `<button class="card" style="border:0;text-align:left;cursor:pointer;width:100%" data-action="toggle-work" data-code="${esc(w.code)}">${head}<div class="small muted mt-8">${gap ? `До ${gap.place} места не хватило ${num(gap.need)} % · ` : ''}Показать оценки и комментарии</div></button>`;
   }
-  const br = groupBreakdown(w);
-  const cm = comments(w);
   return `
     <section class="card stack" style="gap:20px">
       ${head}
-      <div class="grid-2" style="gap:28px">
-        <div class="stack" style="gap:12px">
-          <h3 style="font-size:16px">Оценки по группам критериев</h3>
-          ${br.groups.map((g) => `<div class="col" style="gap:4px"><div class="row-between small"><span>${esc(g.name)}</span><span class="muted">${num(g.avg)} из ${num(g.max)}</span></div>${bar(g.max ? g.avg / g.max : 0)}</div>`).join('')}
-          <div class="row-between small"><span>Штрафные баллы</span><span style="color:var(--danger);font-weight:700">${num(br.pen)}</span></div>
-          <p class="xs muted">Среднее по ${r.sent} ${plural(r.sent, 'судье', 'судьям', 'судьям')}. Кто из судей что поставил, не показывается.</p>
-        </div>
-        <div class="stack" style="gap:10px">
-          <h3 style="font-size:16px">Комментарии судей · ${cm.length}</h3>
-          ${cm.map((c) => `<div class="col" style="gap:4px;padding:12px 14px;border-radius:14px;background:var(--fill)"><span class="xs b muted">Судья ${c.n}</span><span class="small">${esc(c.text)}</span></div>`).join('') || '<span class="small muted">Комментариев нет.</span>'}
-        </div>
-      </div>
+      ${judgeDetail(w)}
       <div class="row" style="border-top:1px solid var(--line);padding-top:16px">
         ${place >= 1 ? `<button class="btn s" data-action="diploma">${I.download}<span>Диплом за ${place} место, PDF</span></button>` : `<button class="btn s" data-action="diploma">${I.download}<span>Сертификат участника, PDF</span></button>`}
         <button class="btn s ghost" data-action="toggle-work" data-code="${esc(w.code)}">Свернуть</button>
@@ -211,13 +213,23 @@ function workPublished(w, open) {
 function workPending(w) {
   const nom = nomOf(w);
   const draft = workStatus(w) === 'draft';
-  return `
-    <section class="card row-between">
+  const r = result(w);
+  const head = `
+    <div class="row-between">
       <div class="row" style="gap:16px">
         <div class="photo" style="width:64px;height:64px;border-radius:12px">${I.photo}</div>
         <div class="col" style="gap:4px"><span style="font-size:20px;font-weight:800">${esc(w.code)}</span><span class="small muted">${esc(nom.name)} · ${catName(w.cat)}</span></div>
       </div>
-      ${draft ? '<span class="chip">Черновик · не подана</span>' : '<span class="chip warn"><span class="dot"></span>На оценке</span>'}
+      ${draft ? '<span class="chip">Черновик · не подана</span>' : `<span class="chip warn"><span class="dot"></span>На оценке · ${r.sent} из ${r.of}</span>`}
+    </div>`;
+  if (draft) return `<section class="card">${head}</section>`;
+  return `
+    <section class="card stack" style="gap:16px">
+      ${head}
+      <details class="stage-details" ${ui.expanded[w.code] ? 'open' : ''}>
+        <summary data-action="toggle-work" data-code="${esc(w.code)}">Оценки и комментарии судей · ${r.sent}</summary>
+        <div class="stack" style="gap:14px;padding-bottom:14px">${judgeDetail(w)}<p class="xs muted">Процент и место появятся после оглашения итогов.</p></div>
+      </details>
     </section>`;
 }
 
@@ -228,22 +240,18 @@ export function home() {
   if (s.championship.stage === 'submission') return submissionHome(me, works);
   const pub = s.championship.stage === 'published';
   if (pub && !Object.keys(ui.expanded).length && works[0]) ui.expanded[works[0].code] = true;
-  const gp = grandPrix();
-  const myGp = gp.find((r) => r.p.id === me.id);
-  const gpPos = myGp ? gp.indexOf(myGp) + 1 : null;
-
+  const myGps = grandPrixAll().map((g) => ({ g, r: g.rows.find((x) => x.p.id === me.id) })).filter((x) => x.r);
   const gpCard = `
     <section class="card stack" style="gap:10px">
       <h3>Гран-при</h3>
-      ${myGp && pub
-        ? `<div class="col" style="gap:6px;padding:14px;border-radius:14px;background:${myGp.title === 'gp' ? 'var(--brand)' : 'var(--peach)'};color:${myGp.title === 'gp' ? '#fff' : 'var(--ink)'}">
-             <b>${myGp.title === 'gp' ? 'Гран-при чемпионата' : myGp.title === 'vice' ? 'Вице гран-при' : `${gpPos} место в зачёте Гран-при`}</b>
-             <span class="small">${myGp.works.map(esc).join(' · ')} → ${num(myGp.sum)}</span>
-           </div>`
-        : (me.gpWorks || []).length
-          ? `<p class="small muted">Ваша заявка: ${me.gpWorks.map(esc).join(' · ')}. Итог появится после оглашения.</p>`
-          : `<p class="small muted">Претендуют участники, заявившие ${s.settings.gpCount} работы. У вас заявки нет.</p>`}
-      ${pub ? '<a class="small b" href="#/results">Кто получил Гран-при</a>' : ''}
+      ${pub
+        ? (myGps.length
+          ? myGps.map(({ g, r }) => `<div class="col" style="gap:4px;padding:14px;border-radius:14px;background:${r.title === 'gp' ? 'var(--brand)' : 'var(--peach)'};color:${r.title === 'gp' ? '#fff' : 'var(--ink)'}">
+              <b>${r.title === 'gp' ? 'Гран-при' : `${g.rows.indexOf(r) + 1} место в зачёте`} · ${esc(g.block.name)}</b>
+              <span class="small">${r.works.map(esc).join(' · ')} → ${num(r.sum)}${g.awarded ? '' : ' · Гран-при не определяется: мало претендентов'}</span></div>`).join('')
+          : '<p class="small muted">В зачёт Гран-при попадают работы с призовыми местами. У вас их нет.</p>')
+        : '<p class="small muted">Гран-при в каждом направлении: сумма процентов призовых работ. Итог — после оглашения.</p>'}
+      ${pub ? '<a class="small b" href="#/results">Все Гран-при</a>' : ''}
     </section>`;
 
   const body = `
@@ -301,13 +309,9 @@ export const actions = {
     if (!nom.photos.every((p) => w.photos?.[p])) { toast('Загрузите все ракурсы'); return; }
     w.status = 'submitted';
     save();
-    const me = sessionUser();
-    const N = Number(st().settings.gpCount) || 3;
-    const sent = st().works.filter((x) => x.pid === me.id && workStatus(x) === 'submitted').length;
-    const canGp = sent >= N && (me.gpWorks || []).length !== N;
-    ui.bridge = { icon: 'ok', title: `Работа ${w.code} подана`, lead: canGp ? `У вас ${sent} поданных работ — можно заявиться на Гран-при.` : 'До закрытия приёма её можно вернуть в черновик и заменить фото.',
-      details: ['После закрытия приёма работы уходят судьям по номерам, без имени', `Итоги и комментарии появятся ${st().championship.announce}`, `Для Гран-при нужно ${N} поданных работы`], detailsTitle: 'Что дальше',
-      actions: [{ label: 'Подать ещё работу', action: 'work-new' }, canGp ? { label: 'Заявиться на Гран-при', action: 'gp-apply', primary: true } : { label: 'Готово', action: 'bridge-close', primary: true }] };
+    ui.bridge = { icon: 'ok', title: `Работа ${w.code} подана`, lead: 'До закрытия приёма её можно вернуть в черновик и заменить фото.',
+      details: ['После закрытия приёма работа уходит судьям по номеру, без имени', 'Оценки и комментарии судей появятся у вас по мере судейства', `Проценты, места и Гран-при — ${st().championship.announce}, после оглашения`], detailsTitle: 'Что дальше',
+      actions: [{ label: 'Подать ещё работу', action: 'work-new' }, { label: 'Готово', action: 'bridge-close', primary: true }] };
     rerender();
   },
   'work-unsend': (el) => {

@@ -55,17 +55,42 @@ export function result(work) {
 
 const p100 = (frac) => Math.round(frac * 10000) / 100;
 
+// Места внутри номинации и категории. Порог даёт «право» на место; если несколько работ претендуют
+// на одно место, при tieRule = 'shift' места распределяются по баллам: лучшая берёт его, следующие сдвигаются ниже.
+function placesFor(nomId, cat) {
+  const s = st();
+  const th = s.settings.thresholds[cat] || [];
+  const rows = worksOfNom(nomId)
+    .filter((w) => w.cat === cat)
+    .map((w) => ({ w, p: result(w).pct }))
+    .filter((x) => x.p != null)
+    .map((x) => ({ ...x, p: p100(x.p) }))
+    .sort((a, b) => b.p - a.p);
+  const out = {};
+  let prevPlace = 0;
+  let prevP = null;
+  for (const r of rows) {
+    let base = 0;
+    for (let i = 0; i < th.length; i++) if (r.p >= Number(th[i])) { base = i + 1; break; }
+    if (!base) { out[r.w.code] = 0; continue; }
+    let place = base;
+    if (s.settings.tieRule !== 'share' && prevPlace) {
+      place = r.p === prevP ? prevPlace : Math.max(base, prevPlace + 1);
+    }
+    if (place > th.length) place = 0;
+    out[r.w.code] = place;
+    if (place) { prevPlace = place; prevP = r.p; }
+  }
+  return out;
+}
+
 export function autoPlace(work, res = result(work)) {
   const s = st();
   if (res.pct == null) return null;
   const p = p100(res.pct);
   const rule = s.settings.placeRule;
   if (rule === 'manual') return 0;
-  if (rule === 'thresholds') {
-    const th = s.settings.thresholds[work.cat] || [];
-    for (let i = 0; i < th.length; i++) if (p >= Number(th[i])) return i + 1;
-    return 0;
-  }
+  if (rule === 'thresholds') return placesFor(work.nom, work.cat)[work.code] ?? 0;
   // Рейтинг внутри номинации и категории, равные проценты делят место.
   const better = worksOfNom(work.nom)
     .filter((w) => w.cat === work.cat && w.code !== work.code)
@@ -107,21 +132,38 @@ export function groupBreakdown(work) {
   return { groups, pen };
 }
 
-export function grandPrix() {
+// Гран-при — отдельно в каждом направлении (блоке). Претенденты — участники с призовыми местами в блоке,
+// счёт — сумма процентов их призовых работ. Гран-при определяется, только если претендентов не меньше gpMin.
+export function grandPrixBlock(blockId) {
   const s = st();
-  const N = Number(s.settings.gpCount) || 3;
-  const rows = s.participants
-    .filter((p) => (p.gpWorks || []).length === N)
-    .map((p) => {
-      const pcts = p.gpWorks.map((code) => { const w = workByCode(code); return w ? result(w).pct : null; });
-      const ok = pcts.every((x) => x != null);
-      return { p, works: p.gpWorks, pcts, sum: ok ? pcts.reduce((a, b) => a + p100(b), 0) : null };
-    })
-    .filter((r) => r.sum != null)
+  const by = {};
+  for (const w of s.works) {
+    const nom = s.nominations.find((n) => n.id === w.nom);
+    if (!nom || nom.block !== blockId) continue;
+    const { place } = placeOf(w);
+    if (!place || place < 1) continue;
+    const r = result(w);
+    if (r.pct == null) continue;
+    (by[w.pid] = by[w.pid] || { works: [], pcts: [], places: [] });
+    by[w.pid].works.push(w.code); by[w.pid].pcts.push(r.pct); by[w.pid].places.push(place);
+  }
+  const rows = Object.entries(by)
+    .map(([pid, x]) => ({ p: partById(pid), works: x.works, pcts: x.pcts, places: x.places, sum: x.pcts.reduce((a, b) => a + p100(b), 0) }))
+    .filter((r) => r.p)
     .sort((a, b) => b.sum - a.sum);
-  const vice = Number(s.settings.gpVice) || 0;
-  rows.forEach((r, i) => { r.title = i === 0 ? 'gp' : i <= vice ? 'vice' : null; });
-  return rows;
+  const min = Number(s.settings.gpMin) || 3;
+  const awarded = rows.length >= min;
+  rows.forEach((r, i) => { r.title = awarded && i === 0 ? 'gp' : null; });
+  return { block: s.blocks.find((b) => b.id === blockId), rows, awarded, min };
+}
+
+export function grandPrixAll() {
+  return st().blocks.map((b) => grandPrixBlock(b.id));
+}
+
+// Совместимость: список всех победителей Гран-при по направлениям.
+export function grandPrix() {
+  return grandPrixAll().flatMap((g) => g.rows.filter((r) => r.title === 'gp').map((r) => ({ ...r, blockName: g.block?.name })));
 }
 
 export function placeSummary() {

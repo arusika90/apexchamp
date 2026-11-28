@@ -1,7 +1,7 @@
 // Публичная страница результатов: без имён участников, кроме претендентов на Гран-при.
 import { st, ui, nomOf, judgeById, worksOfNom } from '../store.js';
-import { result, placeOf, grandPrix } from '../scoring.js';
-import { esc, pct, num, I, catName, placeChip, plural, CATEGORIES, rerender } from '../ui.js';
+import { result, placeOf, grandPrixAll } from '../scoring.js';
+import { esc, pct, num, I, catName, placeChip, plural, CATEGORIES, rerender, gpBlocksCard } from '../ui.js';
 import { shell } from './common.js';
 
 const catOrder = (c) => CATEGORIES.findIndex((x) => x.id === c);
@@ -28,19 +28,7 @@ function nomSection(nom, hidden) {
 }
 
 function gpCard() {
-  const rows = grandPrix();
-  if (!rows.length) return '';
-  const [first, ...rest] = rows;
-  return `
-    <section class="card dark stack">
-      <div class="row-between"><h3 style="color:#fff">Гран-при</h3><span class="small muted">сумма ${st().settings.gpCount} работ</span></div>
-      <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--brand)">
-        <span class="xs" style="font-weight:800;letter-spacing:.6px;text-transform:uppercase">Гран-при</span>
-        <span style="font-size:20px;font-weight:800">${esc(first.p.name)}</span>
-        <span class="small">${first.works.map(esc).join(' · ')} → <b>${num(first.sum)}</b></span>
-      </div>
-      ${rest.map((r) => `<div class="row-between small"><span>${r.title === 'vice' ? '<b>Вице гран-при</b> · ' : ''}${esc(r.p.name)}</span><span class="muted">${num(r.sum)}</span></div>`).join('')}
-    </section>`;
+  return gpBlocksCard(grandPrixAll(), { showAll: true });
 }
 
 function prizesCard() {
@@ -87,7 +75,6 @@ function landing() {
   const countries = new Set(s.participants.map((p) => p.country).filter(Boolean)).size;
   const th = s.settings.thresholds;
   const step = (n, title, text, cls) => `<div class="step ${cls}"><div class="line"></div><div class="label">${n}. ${title}</div><div class="small muted">${text}</div></div>`;
-  const gpNames = s.participants.filter((p) => (p.gpWorks || []).length === s.settings.gpCount).length;
   return shell('results', `
     <section class="hero stack" style="gap:20px">
       <div class="row" style="gap:16px">
@@ -146,7 +133,7 @@ function landing() {
       <aside class="side">
         <section class="card dark stack" style="gap:10px">
           <h3 style="color:#fff">Гран-при</h3>
-          <p class="small muted">Сумма процентов ${s.settings.gpCount} заявленных работ. Больше всех — Гран-при, следующие ${s.settings.gpVice} — вице. Сейчас претендентов: ${gpNames}.</p>
+          <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх. Три Гран-при: ${s.blocks.map((b) => esc(b.name.toLowerCase())).join(', ')}.</p>
           <div class="sep" style="background:rgba(255,255,255,.12)"></div>
           <h3 style="color:#fff;font-size:17px">Спец-призы судей</h3>
           <p class="small muted">Каждый судья может отметить работу, которая впечатлила лично его, и подарить свой приз.</p>
@@ -182,15 +169,15 @@ export function render() {
   if (!ui.resultsBlock) ui.resultsBlock = s.blocks[0].id;
   const active = ui.resultsBlock;
   const sections = s.nominations.map((n) => nomSection(n, n.block !== active)).join('');
-  const gpRows = grandPrix();
   const gpTable = active === 'gp' ? `
+    ${grandPrixAll().map((g) => `
     <section class="card flat">
-      <div class="section-title"><h3>Зачёт Гран-при</h3><span class="small muted">претенденты заявляют ${s.settings.gpCount} работы</span></div>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Место</th><th>Участник</th><th>Работы</th><th>Итого</th></tr></thead>
-        <tbody>${gpRows.map((r, i) => `<tr><td>${r.title === 'gp' ? '<span class="place gp">Гран-при</span>' : r.title === 'vice' ? '<span class="place p1">Вице гран-при</span>' : `<span class="place p0">${i + 1}</span>`}</td><td class="b">${esc(r.p.name)}</td><td class="small">${r.works.map((c, k) => `${esc(c)} <span class="muted">${pct(r.pcts[k])}</span>`).join('<br>')}</td><td class="pct num">${num(r.sum)}</td></tr>`).join('')}</tbody>
-      </table></div>
-    </section>
+      <div class="section-title"><h3>Гран-при · ${esc(g.block?.name || '')}</h3><span class="small muted">${g.awarded ? `${g.rows.length} претендентов` : `не определяется: претендентов ${g.rows.length} из ${g.min}`}</span></div>
+      ${g.rows.length ? `<div class="table-wrap"><table class="table">
+        <thead><tr><th>Место</th><th>Участник</th><th>Призовые работы</th><th>Сумма</th></tr></thead>
+        <tbody>${g.rows.map((r, i) => `<tr><td>${r.title === 'gp' ? '<span class="place gp">Гран-при</span>' : `<span class="place p0">${i + 1}</span>`}</td><td class="b">${esc(r.p.name)}</td><td class="small">${r.works.map((c, k) => `${esc(c)} <span class="muted">${pct(r.pcts[k])} · ${r.places[k]} место</span>`).join('<br>')}</td><td class="pct num">${num(r.sum)}</td></tr>`).join('')}</tbody>
+      </table></div>` : '<div class="table-empty">Пока нет призовых работ в этом направлении.</div>'}
+    </section>`).join('')}
     ${prizesCard()}` : '';
 
   const body = `

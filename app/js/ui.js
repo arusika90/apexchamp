@@ -74,6 +74,25 @@ export function inviteChip(role, u) {
   return `<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="chip warn" title="Письмо отправлено ${dateTime(u.invite.sentAt)}${u.invite.resent ? `, повторно ${u.invite.resent}` : ''}">ожидает</span><button class="btn xs" data-action="invite-resend" data-role="${role}" data-id="${u.id}">Отправить снова</button></span>`;
 }
 
+// Карточка Гран-при по направлениям (тёмная). groups — результат grandPrixAll().
+export function gpBlocksCard(groups, { showAll = false } = {}) {
+  return `
+    <section class="card dark stack" style="gap:12px">
+      <h3 style="color:#fff">Гран-при</h3>
+      ${groups.map((g) => {
+        const win = g.rows.find((r) => r.title === 'gp');
+        return `<div class="col" style="gap:6px;padding:14px;border-radius:14px;background:${win ? 'var(--brand)' : 'rgba(255,255,255,.06)'}">
+          <span class="xs" style="font-weight:800;letter-spacing:.6px;text-transform:uppercase">Гран-при · ${esc(g.block?.name || '')}</span>
+          ${win
+            ? `<span style="font-size:18px;font-weight:800">${esc(win.p.name)}</span><span class="small">${win.works.map(esc).join(' · ')} → <b>${num(win.sum)}</b></span>`
+            : `<span class="small" style="color:#B6BCC4">Не определяется: претендентов ${g.rows.length} из ${g.min} нужных</span>`}
+          ${showAll && g.rows.length > 1 ? g.rows.slice(win ? 1 : 0).map((r) => `<div class="row-between small" style="color:#D9DDE1"><span>${esc(r.p.name)}</span><span>${num(r.sum)}</span></div>`).join('') : ''}
+        </div>`;
+      }).join('')}
+      <p class="xs" style="color:#B6BCC4">Сумма процентов призовых работ в направлении. Определяется при трёх и более претендентах.</p>
+    </section>`;
+}
+
 export function bar(frac, cls = '') {
   const w = Math.max(0, Math.min(1, frac || 0));
   return `<div class="bar ${cls}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w * 100)}"><i style="width:${(w * 100).toFixed(1)}%"></i></div>`;
