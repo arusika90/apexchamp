@@ -434,7 +434,9 @@ code.tok { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
 .prose .table-wrap { margin: 0 -8px; }
 .prose .table td, .prose .table th { vertical-align: top; font-size: var(--fs-s); }
 
-/* Примерка фирменного цвета (временно) */
-.palette-pick { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-s); color: #B6BCC4; }
-.palette-pick select { height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 700; max-width: 100%; }
-.palette-pick select option { color: #1F1F1F; }
+/* На страницах платформы главная кнопка тёмная, поэтому на тёмных карточках она светлая, а акценты — светло-розовые */
+html.platform .card.dark .btn.primary, html.platform .price-card.top .btn.primary { background: #fff; color: var(--dark); }
+html.platform .card.dark .btn.primary:hover, html.platform .price-card.top .btn.primary:hover { background: var(--peach); }
+html.platform .price-card.top .chip { background: var(--peach-2) !important; color: var(--brand-ink) !important; }
+html.platform .price-card.top .feats svg, html.platform .footer-in nav a:hover { color: var(--peach-2); }
+html.platform .tab.active .dot-now { background: var(--peach-2); }

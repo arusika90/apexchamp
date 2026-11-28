@@ -1,7 +1,6 @@
 // Точка входа: пароль на вход, роутер на hash, делегирование событий, общие действия.
 import { gate } from './gate.js';
 import { initI18n, setNameSource } from './i18n.js';
-import { initPalette } from './palette.js';
 import { applyTheme, resetTheme } from './theme.js';
 import { load, st, ui, save, roleHome, resetData, addParticipant, updateParticipant, sessionUser, confirmInvite } from './store.js';
 import { toast, rerender } from './ui.js';
@@ -263,6 +262,5 @@ function start() {
   render();
 }
 
-initPalette();
 await initI18n();
 if (gate(start)) start();
