@@ -127,6 +127,19 @@ export async function getNomination(q: Queryable, championshipId: string, nomina
   return { ...rows[0], max: criteria.reduce((a: number, c: any) => a + c.maxPoints, 0), criteria, angles, judgeIds: judges.map((j) => j.judgeId) };
 }
 
+/** Открытые сведения о чемпионате: название, этап, направления и номинации с ракурсами. Без людей и оценок. */
+export async function publicInfo(q: Queryable, championshipId: string) {
+  const rows = await q.query<any>(
+    `select id, slug, name, about, contact, stage, submit_until as "submitUntil", judging_until as "judgingUntil", announce_at as "announceAt", theme, locales
+     from championships where id = $1`, [championshipId]);
+  if (!rows[0]) throw notFound('Чемпионат');
+  const all = await listNominations(q, championshipId);
+  return {
+    ...rows[0], disciplines: await listDisciplines(q, championshipId),
+    nominations: all.map((n: any) => ({ id: n.id, disciplineId: n.disciplineId, name: n.name, max: n.max, angles: n.angles })),
+  };
+}
+
 export async function listNominations(q: Queryable, championshipId: string) {
   const rows = await q.query<{ id: string }>('select id from nominations where championship_id = $1 order by sort', [championshipId]);
   return Promise.all(rows.map((r) => getNomination(q, championshipId, r.id)));

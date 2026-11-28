@@ -99,5 +99,8 @@ export async function publicResults(q: Queryable, championshipId: string) {
   const stage = (await q.query<{ stage: string }>('select stage from championships where id = $1', [championshipId]))[0]?.stage;
   if (stage !== 'published') throw notFound('Итоги');
   const r = await computeResults(q, championshipId);
-  return { entries: r.entries.map(({ code, nominationId, division, percent, place }) => ({ code, nominationId, division, percent, place })) };
+  const specialPrizes = await q.query(
+    `select e.code, sp.title, u.name as "from" from special_prizes sp join entries e on e.id = sp.entry_id
+     left join judges j on j.id = sp.judge_id left join users u on u.id = j.user_id where sp.championship_id = $1 order by sp.created_at`, [championshipId]);
+  return { entries: r.entries.map(({ code, nominationId, division, percent, place }) => ({ code, nominationId, division, percent, place })), specialPrizes };
 }

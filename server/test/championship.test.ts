@@ -81,7 +81,8 @@ test('участник подаёт работу: до открытия приё
   assert.equal((await call(ORG, 'POST', `${c}/entries`, { nominationId: ids.nom.id })).statusCode, 403); // организатор не участник
 
   const e1 = ids.entries['p1@example.com'];
-  assert.equal((await call('p1@example.com', 'POST', `/entries/${e1.id}/submit`)).json().error, 'photos_missing');
+  assert.equal((await call('p1@example.com', 'POST', `/entries/${e1.id}/submit`)).json().error, 'model_consent_required');
+  assert.equal((await call('p1@example.com', 'POST', `/entries/${e1.id}/submit`, { modelConsent: true })).json().error, 'photos_missing');
   const [before, afterAngle] = ids.nom.angles;
   // чужую работу трогать нельзя
   assert.equal((await call('p2@example.com', 'PUT', `/entries/${e1.id}/photos/${before.id}`, PNG, { 'content-type': 'image/png' })).statusCode, 404);
@@ -91,7 +92,7 @@ test('участник подаёт работу: до открытия приё
       const res = await call(email, 'PUT', `/entries/${ids.entries[email].id}/photos/${angle.id}`, PNG, { 'content-type': 'image/png' });
       assert.equal(res.statusCode, 200, res.body);
     }
-    await ok(email, 'POST', `/entries/${ids.entries[email].id}/submit`);
+    await ok(email, 'POST', `/entries/${ids.entries[email].id}/submit`, { modelConsent: true });
   }
   assert.equal(storage.files.size, 6);
   // повторная загрузка заменяет фото только у черновика
@@ -117,6 +118,23 @@ test('судья не видит работ до судейства, а пото
 
 const sheet = (points: number[], comment = 'Хорошая работа, следите за чистотой.') => ({
   scores: Object.fromEntries(ids.nom.criteria.map((c: any, i: number) => [c.id, points[i]])), comment,
+});
+
+test('фото отдаются автору, судье номинации и организатору, но не постороннему', async () => {
+  const e1 = ids.entries['p1@example.com'].id;
+  const judgeView = await ok(JUDGES[0], 'GET', `/judge/entries/${e1}`);
+  const fileId = judgeView.photos[0].fileId;
+  for (const who of [JUDGES[0], 'p1@example.com', ORG]) {
+    const res = await call(who, 'GET', `/files/${fileId}`);
+    assert.equal(res.statusCode, 200, who);
+    assert.equal(res.headers['content-type'], 'image/png');
+  }
+  assert.equal((await call('p2@example.com', 'GET', `/files/${fileId}`)).statusCode, 404);
+  assert.equal((await call(null, 'GET', `/files/${fileId}`)).statusCode, 401);
+  // открытые сведения: номинации и ракурсы без людей
+  const info = await ok(null, 'GET', `/championships/${ids.champ}/public`);
+  assert.deepEqual([info.name, info.stage, info.nominations.length], ['Кубок', 'judging', 2]);
+  assert.ok(!/example\.com|Судья 1|Алина/.test(JSON.stringify(info)));
 });
 
 test('ведомость: черновик, проверка баллов, отправка, правка с записью в журнал', async () => {
@@ -168,6 +186,53 @@ test('итоги считаются по отправленным ведомос
   assert.ok(!JSON.stringify(mine).includes('j1@example.com') && !JSON.stringify(mine).includes('judgeId'));
 });
 
+test('организатор: видит ведомости с именами, правит оценку, назначает место, даёт спец-приз, отмечает оплату', async () => {
+  const c = `/championships/${ids.champ}`;
+  const list = await ok(ORG, 'GET', `${c}/entries`);
+  assert.deepEqual(list.map((e: any) => [e.code, e.participant, e.status, e.photos, e.paid]),
+    [['LM-101', 'Алина', 'submitted', 2, false], ['LM-102', 'Мира', 'submitted', 2, false], ['LM-103', 'Юлия', 'submitted', 2, false]]);
+  await ok(ORG, 'PUT', `${c}/participants/${list[0].participantId}/paid`, { paid: true });
+  assert.equal((await ok(ORG, 'GET', `${c}/entries`))[0].paid, true);
+
+  const e3 = ids.entries['p3@example.com'].id;
+  const entry = await ok(ORG, 'GET', `${c}/entries/${e3}`);
+  assert.equal(entry.participant, 'Юлия');
+  assert.deepEqual(entry.sheets.map((s: any) => [s.judge, s.status]), [['Судья 1', 'submitted'], ['Судья 2', 'submitted'], ['Судья 3', 'submitted']]);
+  // правка оценки организатором: LM-103 была 70 + 72 + 74; поднимаем первую ведомость с 30 до 36 по первому критерию → 76
+  const first = entry.sheets[0];
+  const crit = ids.nom.criteria[0].id;
+  assert.equal(first.scores[crit], 30);
+  await ok(ORG, 'PATCH', `${c}/sheets/${first.id}`, { scores: { [crit]: 36 } });
+  const after = await ok(ORG, 'GET', `${c}/entries/${e3}`);
+  assert.deepEqual(after.sheets[0].changes.map((x: any) => [x.field, x.from, x.to, x.by]), [['points', '30', '36', 'Орг']]);
+  assert.equal((await ok(ORG, 'GET', `${c}/results`)).entries.find((e: any) => e.code === 'LM-103').percent, 74);
+  // судья и участник править чужие ведомости не могут
+  assert.equal((await call(JUDGES[1], 'PATCH', `${c}/sheets/${first.id}`, { scores: { [crit]: 1 } })).statusCode, 403);
+  assert.equal((await call('p3@example.com', 'GET', `${c}/entries/${e3}`)).statusCode, 403);
+  // черновик или отвод организатор не правит
+  const recused = (await ok(ORG, 'GET', `${c}/entries/${ids.entries['p1@example.com'].id}`)).sheets.find((s: any) => s.status === 'recused');
+  assert.equal((await call(ORG, 'PATCH', `${c}/sheets/${recused.id}`, { penalty: 1 })).json().error, 'sheet_not_submitted');
+
+  // место вручную важнее расчёта; null возвращает расчёт
+  await ok(ORG, 'PUT', `${c}/entries/${e3}/place`, { place: 0 });
+  let r = (await ok(ORG, 'GET', `${c}/results`)).entries.find((e: any) => e.code === 'LM-103');
+  assert.deepEqual([r.place, r.manual], [0, true]);
+  assert.equal((await call(ORG, 'PUT', `${c}/entries/${e3}/place`, { place: 7 })).json().error, 'bad_place');
+  await ok(ORG, 'PUT', `${c}/entries/${e3}/place`, { place: null });
+  r = (await ok(ORG, 'GET', `${c}/results`)).entries.find((e: any) => e.code === 'LM-103');
+  assert.deepEqual([r.place, r.manual], [3, false]);
+  // возвращаем оценку, чтобы итоги дальше были прежними
+  await ok(ORG, 'PATCH', `${c}/sheets/${first.id}`, { scores: { [crit]: 30 } });
+
+  // спец-приз от судьи и от организатора
+  const prize = await ok(ORG, 'POST', `${c}/special-prizes`, { entryId: e3, judgeId: ids.judges[1], title: 'За чистоту' });
+  const own = await ok(ORG, 'POST', `${c}/special-prizes`, { entryId: ids.entries['p2@example.com'].id });
+  assert.deepEqual((await ok(ORG, 'GET', `${c}/special-prizes`)).map((p: any) => [p.code, p.from, p.title]), [['LM-103', 'Судья 2', 'За чистоту'], ['LM-102', null, null]]);
+  await ok(ORG, 'DELETE', `${c}/special-prizes/${own.id}`);
+  assert.equal((await call(ORG, 'DELETE', `${c}/special-prizes/${own.id}`)).statusCode, 404);
+  assert.ok(prize.id);
+});
+
 test('публикация: снимок итогов, открытая таблица без имён, оценки закрыты', async () => {
   const c = `/championships/${ids.champ}`;
   await ok(ORG, 'POST', `${c}/stage`, { stage: 'published' });
@@ -177,7 +242,10 @@ test('публикация: снимок итогов, открытая табл
 
   const pub = await ok(null, 'GET', `${c}/public-results`);
   assert.deepEqual(pub.entries.map((e: any) => [e.code, e.percent, e.place]), [['LM-101', 91, 1], ['LM-102', 86, 2], ['LM-103', 72, 3]]);
-  assert.ok(!/Алина|participant|example\.com/.test(JSON.stringify(pub)));
+  assert.deepEqual(pub.specialPrizes, [{ code: 'LM-103', title: 'За чистоту', from: 'Судья 2' }]);
+  assert.ok(!/Алина|Юлия|participant|example\.com/.test(JSON.stringify(pub)));
+  // после публикации место вручную не меняется
+  assert.equal((await call(ORG, 'PUT', `${c}/entries/${ids.entries['p3@example.com'].id}/place`, { place: 1 })).json().error, 'published');
 
   const mine = await ok('p2@example.com', 'GET', `${c}/my-entries`);
   assert.deepEqual([mine[0].percent, mine[0].place, mine[0].judges.length], [86, 2, 3]);

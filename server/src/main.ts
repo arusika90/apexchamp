@@ -25,6 +25,7 @@ const consoleMailer: Mailer = {
 };
 
 const port = Number(process.env.PORT ?? 8787);
-const app = buildApp(db, consoleMailer, localStorage(join(here, '..', 'data', 'files')));
+// DEV_LOGIN=1 — вход без письма, только на своём компьютере. На сервере эту переменную не задавать.
+const app = buildApp(db, consoleMailer, localStorage(join(here, '..', 'data', 'files')), { devLogin: process.env.DEV_LOGIN === '1' });
 await app.listen({ port, host: '127.0.0.1' });
 console.log(`ApexChamp API: http://127.0.0.1:${port}`);

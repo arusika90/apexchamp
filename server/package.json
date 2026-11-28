@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
+    "seed": "node src/seed.ts",
     
     
     "test": "node --test test/*.test.ts"

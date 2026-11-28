@@ -11,10 +11,12 @@ import * as nominations from './modules/nominations.ts';
 import * as entries from './modules/entries.ts';
 import * as judging from './modules/judging.ts';
 import * as results from './modules/results.ts';
+import * as org from './modules/organizer.ts';
 
 export interface Mailer { sendLoginLink(email: string, token: string): Promise<void> }
 
-export function buildApp(db: Db, mailer: Mailer, storage: Storage): FastifyInstance {
+/** devLogin — только для локальной разработки: токен входа возвращается прямо в ответе, без письма. */
+export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLogin?: boolean } = {}): FastifyInstance {
   const app = Fastify({ logger: false, bodyLimit: 9 * 1024 * 1024 });
 
   // фото приходят телом запроса как есть
@@ -43,7 +45,7 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage): FastifyInsta
   app.post<{ Body: { email: string } }>('/auth/request-link', async (req) => {
     const token = await requestLoginLink(db, req.body?.email);
     if (token) await mailer.sendLoginLink(req.body.email, token);
-    return { ok: true }; // ответ одинаковый, есть такая почта или нет
+    return opts.devLogin && token ? { ok: true, devToken: token } : { ok: true }; // ответ одинаковый, есть такая почта или нет
   });
   app.post<{ Body: { token: string } }>('/auth/verify', async (req) => verifyLoginToken(db, req.body?.token));
   app.get('/me', async (req) => {
@@ -91,13 +93,22 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage): FastifyInsta
     return nominations.setNominationJudges(db, user.id, req.params.id, req.params.nominationId, req.body?.judgeIds);
   });
 
+  // ---------- открытое: сведения о чемпионате ----------
+  app.get<P>('/championships/:id/public', async (req) => nominations.publicInfo(db, req.params.id));
+
+  // ---------- фото: только тем, кому положено ----------
+  app.get<P>('/files/:id', async (req, reply) => {
+    const file = await entries.photoFile(db, storage, (await me(req)).id, req.params.id);
+    return reply.header('content-type', file.mime).header('cache-control', 'private, max-age=3600').send(file.bytes);
+  });
+
   // ---------- участник: работы ----------
   app.get<P>('/championships/:id/my-entries', async (req) => entries.myEntries(db, (await me(req)).id, req.params.id));
   app.post<P & { Body: { nominationId: string; division?: never } }>('/championships/:id/entries', async (req, reply) =>
     reply.status(201).send(await entries.createEntry(db, (await me(req)).id, req.params.id, req.body ?? ({} as never))));
   app.put<P<{ angleId: string }>>('/entries/:id/photos/:angleId', async (req) =>
     entries.uploadPhoto(db, storage, (await me(req)).id, req.params.id, req.params.angleId, { mime: String(req.headers['content-type'] ?? ''), bytes: req.body as Buffer }));
-  app.post<P>('/entries/:id/submit', async (req) => entries.submitEntry(db, (await me(req)).id, req.params.id));
+  app.post<P & { Body: { modelConsent?: boolean } }>('/entries/:id/submit', async (req) => entries.submitEntry(db, (await me(req)).id, req.params.id, req.body ?? {}));
   app.post<P>('/entries/:id/withdraw', async (req) => entries.withdrawEntry(db, (await me(req)).id, req.params.id));
 
   // ---------- судья: ведомости ----------
@@ -106,6 +117,31 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage): FastifyInsta
   app.put<P & { Body: judging.SheetInput }>('/judge/entries/:id/sheet', async (req) => judging.saveSheet(db, (await me(req)).id, req.params.id, req.body));
   app.post<P & { Body: judging.SheetInput }>('/judge/entries/:id/sheet/submit', async (req) => judging.submitSheet(db, (await me(req)).id, req.params.id, req.body));
   app.post<P & { Body: { recused: boolean } }>('/judge/entries/:id/recuse', async (req) => judging.recuse(db, (await me(req)).id, req.params.id, req.body?.recused !== false));
+
+  // ---------- организатор: работы, оценки, места, призы ----------
+  app.get<P>('/championships/:id/entries', async (req) => { await organizer(req); return org.listEntries(db, req.params.id); });
+  app.get<P<{ entryId: string }>>('/championships/:id/entries/:entryId', async (req) => { await organizer(req); return org.getEntry(db, req.params.id, req.params.entryId); });
+  app.put<P<{ entryId: string }> & { Body: { place: number | null } }>('/championships/:id/entries/:entryId/place', async (req) => {
+    const user = await organizer(req);
+    return org.setManualPlace(db, user.id, req.params.id, req.params.entryId, req.body?.place ?? null);
+  });
+  app.patch<P<{ sheetId: string }> & { Body: judging.SheetInput }>('/championships/:id/sheets/:sheetId', async (req) => {
+    const user = await organizer(req);
+    return org.editSheet(db, user.id, req.params.id, req.params.sheetId, req.body);
+  });
+  app.put<P<{ participantId: string }> & { Body: { paid: boolean } }>('/championships/:id/participants/:participantId/paid', async (req) => {
+    const user = await organizer(req);
+    return org.setPaid(db, user.id, req.params.id, req.params.participantId, req.body?.paid !== false);
+  });
+  app.get<P>('/championships/:id/special-prizes', async (req) => { await organizer(req); return org.listSpecialPrizes(db, req.params.id); });
+  app.post<P & { Body: { entryId: string; judgeId?: string; title?: string } }>('/championships/:id/special-prizes', async (req, reply) => {
+    const user = await organizer(req);
+    return reply.status(201).send(await org.addSpecialPrize(db, user.id, req.params.id, req.body ?? ({} as never)));
+  });
+  app.delete<P<{ prizeId: string }>>('/championships/:id/special-prizes/:prizeId', async (req) => {
+    const user = await organizer(req);
+    return org.removeSpecialPrize(db, user.id, req.params.id, req.params.prizeId);
+  });
 
   // ---------- итоги ----------
   app.get<P>('/championships/:id/results', async (req) => { await organizer(req); return results.organizerResults(db, req.params.id); });

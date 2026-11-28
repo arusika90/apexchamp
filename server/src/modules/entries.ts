@@ -69,8 +69,9 @@ export async function uploadPhoto(db: Db, storage: Storage, userId: string, entr
   return { angleId, fileId };
 }
 
-/** Подать работу на судейство: нужны фото всех ракурсов номинации. */
-export async function submitEntry(db: Db, userId: string, entryId: string) {
+/** Подать работу на судейство: нужны фото всех ракурсов номинации и подтверждение согласия модели. */
+export async function submitEntry(db: Db, userId: string, entryId: string, input: { modelConsent?: boolean } = {}) {
+  if (input?.modelConsent !== true) throw badRequest('model_consent_required', 'Подтвердите, что модель согласна на публикацию фото');
   return db.tx(async (q) => {
     const entry = await ownEntry(q, userId, entryId);
     const c = await championship(q, entry.championshipId);
@@ -80,7 +81,7 @@ export async function submitEntry(db: Db, userId: string, entryId: string) {
       `select a.name from nomination_angles a where a.nomination_id = $1
        and not exists (select 1 from entry_photos p where p.entry_id = $2 and p.angle_id = a.id) order by a.sort`, [entry.nominationId, entry.id]);
     if (missing.length) throw conflict('photos_missing', `Не хватает фото: ${missing.map((m) => m.name).join(', ')}`);
-    await q.query(`update entries set status = 'submitted', submitted_at = now() where id = $1`, [entry.id]);
+    await q.query(`update entries set status = 'submitted', submitted_at = now(), model_consent_at = now() where id = $1`, [entry.id]);
     await audit(q, entry.championshipId, userId, 'entry.submitted', 'entry', entry.id, { code: entry.code });
     return { id: entry.id, code: entry.code, status: 'submitted' };
   });
@@ -95,6 +96,23 @@ export async function withdrawEntry(db: Db, userId: string, entryId: string) {
     await q.query(`update entries set status = 'draft', submitted_at = null where id = $1`, [entry.id]);
     return { id: entry.id, code: entry.code, status: 'draft' };
   });
+}
+
+/**
+ * Фото работы. Его получают: организатор чемпионата, автор работы и судьи этой номинации.
+ * Остальным отвечаем «не найдено», как будто файла нет.
+ */
+export async function photoFile(q: Queryable, storage: Storage, userId: string, fileId: string) {
+  const rows = await q.query<{ key: string; mime: string }>(
+    `select f.storage_key as key, f.mime
+     from files f join entry_photos ph on ph.file_id = f.id join entries e on e.id = ph.entry_id
+     where f.id = $1 and (
+       exists (select 1 from organizers o where o.championship_id = e.championship_id and o.user_id = $2)
+       or exists (select 1 from participants p where p.id = e.participant_id and p.user_id = $2)
+       or exists (select 1 from judges j join nomination_judges nj on nj.judge_id = j.id
+                  where j.user_id = $2 and nj.nomination_id = e.nomination_id and e.status = 'submitted'))`, [fileId, userId]);
+  if (!rows[0]) throw notFound('Файл');
+  return { mime: rows[0].mime, bytes: await storage.get(rows[0].key) };
 }
 
 /**

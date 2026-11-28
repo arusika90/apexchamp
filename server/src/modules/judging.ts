@@ -59,7 +59,8 @@ export async function getForJudge(q: Queryable, userId: string, entryId: string)
 
 export interface SheetInput { scores?: Record<string, number | null>; penalty?: number; comment?: string }
 
-async function writeSheet(q: Queryable, actorId: string, e: any, input: SheetInput, submit: boolean) {
+/** Общая запись ведомости: её вызывает и судья, и организатор (modules/organizer.ts). e — работа вместе с judgeId владельца ведомости. */
+export async function writeSheet(q: Queryable, actorId: string, e: any, input: SheetInput, submit: boolean) {
   const c = await championship(q, e.championshipId);
   if (c.stage !== 'judging') throw conflict('judging_closed', 'Менять оценки можно только во время судейства');
   const nomination = await getNomination(q, e.championshipId, e.nominationId);
