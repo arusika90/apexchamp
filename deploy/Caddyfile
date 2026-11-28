@@ -1,0 +1,25 @@
+# Веб-сервер: HTTPS получает сам, /api отдаёт приложению, всё остальное — рабочие экраны.
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle_path /api/* {
+		reverse_proxy app:8787
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# фото до 8 МБ плюс запас
+	request_body {
+		max_size 10MB
+	}
+}

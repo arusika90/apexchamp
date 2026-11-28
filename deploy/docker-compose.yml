@@ -1,0 +1,56 @@
+# Один сервер: база, приложение и веб-сервер с автоматическим HTTPS.
+# Запуск из папки deploy:  docker compose up -d --build
+# Настройки — в файле .env рядом (образец: .env.example).
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: apexchamp
+      POSTGRES_USER: apexchamp
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apexchamp"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://apexchamp:${DB_PASSWORD}@db:5432/apexchamp
+      APP_URL: https://${DOMAIN:?задайте DOMAIN в .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?задайте ADMIN_EMAIL в .env}
+      ADMIN_NAME: ${ADMIN_NAME:-Владелец платформы}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes:
+      - files:/data/files          # фото работ
+
+  caddy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: webserver
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - caddy-data:/data           # сертификаты HTTPS
+
+volumes:
+  db-data:
+  files:
+  caddy-data:

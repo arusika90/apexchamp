@@ -13,3 +13,7 @@ notes/02-данные-из-ведомостей.md
 server/data/
 
 web/dist/
+
+# Развёртывание: секреты и копии
+deploy/.env
+deploy/backups/

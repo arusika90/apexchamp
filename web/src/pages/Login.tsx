@@ -1,5 +1,5 @@
 // Вход по ссылке из письма.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, session } from '../api';
 import { t } from '../i18n';
@@ -42,7 +42,11 @@ export function Verify({ onDone }: { onDone: () => Promise<void> }) {
   const { token } = useParams();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const sent = useRef<string | undefined>(undefined);
   useEffect(() => {
+    // ссылка одноразовая: второй запрос с тем же токеном сервер отклонит, поэтому на каждый токен — ровно один запрос
+    if (sent.current === token) return;
+    sent.current = token;
     api.post<{ sessionToken: string }>('/auth/verify', { token })
       .then(async (res) => { session.set(res.sessionToken); await onDone(); navigate('/', { replace: true }); })
       .catch((e) => setError(e.message));
