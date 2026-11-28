@@ -136,7 +136,7 @@ export function settings() {
         <section class="card stack">
           <div class="row-between"><h3>Оформление</h3><span class="small muted">видят судьи, участники и гости этого чемпионата</span></div>
           <div class="theme-grid">
-            ${THEMES.map((th) => { const v = themeVars({ preset: th.id }); const on = (c.theme?.preset || 'orange') === th.id && !c.theme?.brand && !c.theme?.cta; return `
+            ${THEMES.map((th) => { const v = themeVars({ preset: th.id }); const on = (c.theme?.preset || 'berry') === th.id && !c.theme?.brand && !c.theme?.cta; return `
               <button type="button" class="theme-card ${on ? 'on' : ''}" data-action="theme-preset" data-id="${th.id}" aria-pressed="${on}">
                 <span class="theme-preview" style="background:${v['--bg']}"><span style="background:${th.brand}"></span><span style="background:${th.cta}"></span><span style="background:${v['--peach']}"></span></span>
                 <b class="small">${th.name}</b>
@@ -658,8 +658,8 @@ export const forms = {
 };
 
 export const changes = {
-  'theme-color': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'orange' }), [el.dataset.key]: el.value }; save(); rerender(); },
-  'theme-bg': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'orange' }), bg: el.value }; save(); rerender(); },
+  'theme-color': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'berry' }), [el.dataset.key]: el.value }; save(); rerender(); },
+  'theme-bg': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'berry' }), bg: el.value }; save(); rerender(); },
   'champ-lang': (el) => {
     const c = st().championship;
     const set = new Set(c.langs || []);

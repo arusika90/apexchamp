@@ -1,5 +1,7 @@
 // Оформление чемпионата: готовые темы и свои цвета. Применяется через CSS-переменные.
 export const THEMES = [
+  // первая тема — по умолчанию: фирменные цвета платформы
+  { id: 'berry', name: 'Ягодная роза', brand: '#C4476E', cta: '#1F1F1F', bg: '#F8F8F8' },
   { id: 'orange', name: 'Апельсин', brand: '#ED5C1E', cta: '#FFDB19', bg: '#F8F8F8' },
   { id: 'raspberry', name: 'Малина', brand: '#D6336C', cta: '#FFD166', bg: '#FBF5F7' },
   { id: 'lavender', name: 'Лаванда', brand: '#6D4AFF', cta: '#FFE066', bg: '#F6F5FB' },
@@ -33,12 +35,13 @@ export function themeVars(theme) {
     '--brand-ink': mix(brand, '#000000', 0.28),
     '--peach': mix(brand, '#ffffff', 0.9),
     '--peach-2': mix(brand, '#ffffff', 0.72),
-    '--cloudberry': mix(cta, brand, 0.25),
+    '--cloudberry': luma(cta) > 0.6 ? mix(cta, brand, 0.25) : mix(brand, '#ffffff', 0.5),
     '--cta': cta,
     '--cta-hover': mix(cta, '#000000', 0.08),
     '--cta-ink': luma(cta) > 0.6 ? '#1F1F1F' : '#ffffff',
-    '--place-1': cta,
-    '--place-3': mix(cta, brand, 0.25),
+    // цвет первого места — от кнопки, только если она светлая; при тёмной кнопке остаётся золото
+    '--place-1': luma(cta) > 0.6 ? cta : '#FFDB19',
+    '--place-3': luma(cta) > 0.6 ? mix(cta, brand, 0.25) : mix('#FFDB19', brand, 0.25),
     '--bg': bg,
   };
 }

@@ -1,5 +1,8 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { scrollbar-gutter: stable; }
+/* Страница прокручивается только по вертикали: без сдвига вбок и без «резинки», от которой отрывается шапка на телефоне.
+   clip, а не hidden: hidden сделал бы body отдельной областью прокрутки и сломал бы прилипающую нижнюю панель. */
+html { scrollbar-gutter: stable; overflow-x: clip; overscroll-behavior: none; }
+body { overflow-x: clip; overscroll-behavior: none; max-width: 100vw; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: var(--fs-m); line-height: 1.45; -webkit-font-smoothing: antialiased; }
 a { color: var(--brand); text-decoration: none; } a:hover { color: var(--brand-ink); }
 button, input, select, textarea { font: inherit; color: inherit; }

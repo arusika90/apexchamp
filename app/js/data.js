@@ -5,7 +5,7 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 4;
+export const VERSION = 5;
 
 const c = (id, group, name, max, hint = '') => ({ id, group, name, max, hint });
 
@@ -321,7 +321,7 @@ export function seed() {
       logo: null,
       about: 'Международный онлайн-чемпионат по наращиванию и ламинированию ресниц и оформлению бровей. Участвуйте из любой точки мира: нужны только фото работы по ракурсам регламента. Работы оценивают независимые судьи, каждый оставляет развёрнутый комментарий.',
       contact: '@lashbrowcup',
-      theme: { preset: 'orange', brand: null, cta: null, bg: 'theme' },
+      theme: { preset: 'berry', brand: null, cta: null, bg: 'theme' },
       submitUntil: '2026-10-15T23:59', // даты хранятся в виде ГГГГ-ММ-ДД[TЧЧ:ММ], показываются через when() из ui.js
       acceptClosed: '15 октября',
       deadline: '2026-10-28T23:59',

@@ -367,7 +367,7 @@ function samplePhoto(label, i) {
   const cv = document.createElement('canvas');
   cv.width = 600; cv.height = 450;
   const x = cv.getContext('2d');
-  const hues = ['#FACFBC', '#FCC379', '#FDEEE7', '#F1E3D3', '#FFE2E9', '#E9E9E9'];
+  const hues = ['#F0C2D0', '#E29DB3', '#FBE8EE', '#F1E3D3', '#FFE2E9', '#E9E9E9'];
   x.fillStyle = hues[i % hues.length]; x.fillRect(0, 0, 600, 450);
   x.fillStyle = 'rgba(0,0,0,.45)'; x.font = 'bold 36px Manrope, sans-serif'; x.textAlign = 'center';
   x.fillText(label, 300, 235);

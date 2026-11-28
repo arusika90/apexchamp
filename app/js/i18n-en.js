@@ -1197,6 +1197,7 @@ export const DICT = {
   "Юниор, # место, процент": (v) => `Junior, ${ord(v[0])} place, percent`,
   "Юниор: # / # / # %": "Junior: # / # / #%",
   "Юниоры": "Juniors",
+  "Ягодная роза": "Berry rose",
   "Язык отключён": "Language removed",
   "Язык подключён": "Language added",
   "Языки": "Languages",

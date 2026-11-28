@@ -37,7 +37,7 @@ function stepBody(step) {
   if (step === 2) return `
     <h2>Оформление</h2>
     <p class="muted">Тема красит кабинеты и публичную страницу чемпионата. Логотип можно загрузить сейчас или позже.</p>
-    <div class="theme-grid">${THEMES.map((th) => { const v = themeVars({ preset: th.id }); const on = (c.theme?.preset || 'orange') === th.id && !c.theme?.brand; return `<button type="button" class="theme-card ${on ? 'on' : ''}" data-action="theme-preset" data-id="${th.id}" aria-pressed="${on}"><span class="theme-preview" style="background:${v['--bg']}"><span style="background:${th.brand}"></span><span style="background:${th.cta}"></span><span style="background:${v['--peach']}"></span></span><b class="small">${th.name}</b></button>`; }).join('')}</div>
+    <div class="theme-grid">${THEMES.map((th) => { const v = themeVars({ preset: th.id }); const on = (c.theme?.preset || 'berry') === th.id && !c.theme?.brand; return `<button type="button" class="theme-card ${on ? 'on' : ''}" data-action="theme-preset" data-id="${th.id}" aria-pressed="${on}"><span class="theme-preview" style="background:${v['--bg']}"><span style="background:${th.brand}"></span><span style="background:${th.cta}"></span><span style="background:${v['--peach']}"></span></span><b class="small">${th.name}</b></button>`; }).join('')}</div>
     <div class="row" style="gap:16px">
       ${c.logo ? `<img class="logo-preview" src="${c.logo}" alt="Логотип">` : `<span class="logo-fallback">${esc(c.short || '?')}</span>`}
       <label class="btn s file-btn">${I.plus}<span>${c.logo ? 'Заменить логотип' : 'Загрузить логотип'}</span><input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-change="champ-logo"></label>
