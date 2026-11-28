@@ -7,9 +7,9 @@ import { shell } from './common.js';
 const ic = (svg, bg, color) => `<span class="icon-sq" style="background:${bg};color:${color}">${svg}</span>`;
 
 const NOW = [
-  ['Фото в мессенджерах', 'Работы приходят в чаты, на почту и в файлообменники. Что-то теряется, участник не знает, дошло ли.'],
-  ['Таблицы и бумага', 'Баллы переносят вручную из форм и листов. Одна ошибка в формуле — и место уходит не тому.'],
-  ['Споры об оценках', 'Участник видит только итог. Почему такой балл и что сказал судья — непонятно.'],
+  [I.chat, 'Фото в мессенджерах', 'Работы приходят в чаты, на почту и в файлообменники. Что-то теряется, участник не знает, дошло ли.'],
+  [I.table, 'Таблицы и бумага', 'Баллы переносят вручную из форм и листов. Одна ошибка в формуле — и место уходит не тому.'],
+  [I.help, 'Споры об оценках', 'Участник видит только итог. Почему такой балл и что сказал судья — непонятно.'],
 ];
 
 const STEPS = [
@@ -26,10 +26,10 @@ const ROLES = [
 ];
 
 const TRUST = [
-  ['Слепое судейство', 'Судьи видят работу только по номеру и не знают оценок друг друга.'],
-  ['Журнал правок', 'Организатор может исправить оценку, но всегда видно кто, когда и что поменял.'],
-  ['Оценки закрываются', 'Судья меняет оценку только во время судейства. После публикации итоги не «едут».'],
-  ['Обратная связь каждому', 'Комментарий судьи обязателен. Участник получает разбор, а не только место.'],
+  [I.eyeOff, 'Слепое судейство', 'Судьи видят работу только по номеру и не знают оценок друг друга.'],
+  [I.history, 'Журнал правок', 'Организатор может исправить оценку, но всегда видно кто, когда и что поменял.'],
+  [I.lock, 'Оценки закрываются', 'Судья меняет оценку только во время судейства. После публикации итоги не «едут».'],
+  [I.chat, 'Обратная связь каждому', 'Комментарий судьи обязателен. Участник получает разбор, а не только место.'],
 ];
 
 const FAQ = [
@@ -42,40 +42,59 @@ const FAQ = [
   ['Сколько времени на запуск?', 'Чемпионат по шаблону собирается за вечер: мастер из шести шагов ведёт от названия до открытия приёма работ.'],
 ];
 
+// Мини-ведомость в первом экране: показывает продукт в действии. Чистый CSS, без данных и без смысла для скринридера.
+function heroDemo() {
+  const rows = [['Изгиб', 92], ['Чистота', 84], ['Симметричность', 97]];
+  return `
+    <div class="hero-demo" aria-hidden="true">
+      <div class="hd-card">
+        <div class="row-between"><b>Работа LM-104</b><span class="chip ok hd-sent">Отправлено</span></div>
+        ${rows.map(([name, v], i) => `<div class="hd-row"><span class="small">${name}</span><span class="hd-bar"><i style="--w:${v}%;--i:${i}"></i></span></div>`).join('')}
+        <div class="row-between hd-total"><span class="small muted">Средний процент</span><b class="hd-pct">91,0 %</b></div>
+      </div>
+      <div class="hd-place"><span class="place p1">1 место</span></div>
+      <div class="hd-note"><span class="small"><b>Судья 2</b></span><span class="xs muted">Отличная работа.</span></div>
+    </div>`;
+}
+
 export function render() {
   const s = st();
   const works = (s.works || []).length;
   const noms = (s.nominations || []).length;
   const judges = (s.judges || []).length;
   const body = `
-    <section class="hero stack land-hero">
-      <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start">Для организаторов бьюти-чемпионатов</span>
-      <h1>Чемпионат без таблиц,<br>чатов и ручного подсчёта</h1>
-      <p class="muted" style="max-width:700px;font-size:18px">ApexChamp принимает работы, проводит слепое судейство и сам считает проценты, места и Гран-при. Участник получает оценки и комментарии каждого судьи.</p>
-      <div class="row" style="gap:12px">
-        <a class="btn primary" href="#/roles">Посмотреть демо-чемпионат</a>
-        <a class="btn" style="background:rgba(255,255,255,.16);color:#fff" href="#/pricing">Тарифы</a>
+    <section class="hero land-hero">
+      <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
+      <div class="stack land-hero-text">
+        <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start"><span class="live-dot"></span>Для организаторов бьюти-чемпионатов</span>
+        <h1>Чемпионат без таблиц,<br>чатов и ручного подсчёта</h1>
+        <p class="muted" style="max-width:560px;font-size:18px">ApexChamp принимает работы, проводит слепое судейство и сам считает проценты, места и Гран-при. Участник получает оценки и комментарии каждого судьи.</p>
+        <div class="row" style="gap:12px">
+          <a class="btn primary" href="#/roles">Посмотреть демо-чемпионат</a>
+          <a class="btn" style="background:rgba(255,255,255,.16);color:#fff" href="#/pricing">Тарифы</a>
+        </div>
       </div>
+      ${heroDemo()}
     </section>
 
     <section class="stack" style="gap:16px">
       <div class="col" style="gap:6px"><h2>Как чемпионаты проходят сейчас</h2><p class="muted">Форма для заявки, почта для чека, файлообменник для фото, таблица для баллов.</p></div>
-      <div class="grid-3">${NOW.map(([t, d]) => `<section class="card stack" style="gap:8px"><h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
+      <div class="grid-3">${NOW.map(([icon, t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${i * 90}ms">${ic(icon, 'var(--peach)', 'var(--brand)')}<h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
     </section>
 
     <section class="stack" style="gap:16px">
       <div class="col" style="gap:6px"><h2>Как это работает</h2><p class="muted">Четыре шага от пустой страницы до оглашения итогов.</p></div>
-      <div class="grid-4 land-steps">${STEPS.map(([t, d], i) => `<section class="card stack" style="gap:10px"><span class="num-badge">${i + 1}</span><h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
+      <div class="grid-4 land-steps">${STEPS.map(([t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${i * 90}ms"><span class="num-badge">${i + 1}</span><h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
     </section>
 
     <section class="stack" style="gap:16px">
       <div class="col" style="gap:6px"><h2>Каждому — свой кабинет</h2><p class="muted">Никто не видит лишнего и не ищет нужное.</p></div>
-      <div class="grid-3">${ROLES.map(([icon, bg, color, t, list]) => `<section class="card stack" style="gap:12px">${ic(icon, bg, color)}<h3>${t}</h3><ul class="land-list">${list.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>
+      <div class="grid-3">${ROLES.map(([icon, bg, color, t, list], i) => `<section class="card stack lift" data-reveal style="gap:12px;--d:${i * 90}ms">${ic(icon, bg, color)}<h3>${t}</h3><ul class="land-list">${list.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>
     </section>
 
-    <section class="card dark stack" style="gap:20px;padding:32px">
+    <section class="card dark stack" data-reveal style="gap:20px;padding:32px">
       <div class="col" style="gap:6px"><h2 style="color:#fff">Судейство, которому верят</h2><p class="muted">Главная причина участвовать в чемпионате — честная оценка и разбор работы.</p></div>
-      <div class="grid-4">${TRUST.map(([t, d]) => `<div class="col" style="gap:6px"><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</div>
+      <div class="grid-4">${TRUST.map(([icon, t, d], i) => `<div class="col" data-reveal style="gap:8px;--d:${i * 90}ms"><span class="trust-ic">${icon}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</div>
     </section>
 
     <div class="grid-2">
@@ -94,9 +113,9 @@ export function render() {
         <h2>Проверено на настоящей ведомости</h2>
         <p class="small">Правила подсчёта сверены с ведомостью прошедшего чемпионата: проценты сошлись до сотых.</p>
         <div class="grid-3" style="gap:12px">
-          <div class="kpi"><span class="value">${noms}</span><span class="label">номинаций</span></div>
-          <div class="kpi"><span class="value">${works}</span><span class="label">работ</span></div>
-          <div class="kpi"><span class="value">${judges}</span><span class="label">судей</span></div>
+          <div class="kpi"><span class="value" data-count="${noms}">${noms}</span><span class="label">номинаций</span></div>
+          <div class="kpi"><span class="value" data-count="${works}">${works}</span><span class="label">работ</span></div>
+          <div class="kpi"><span class="value" data-count="${judges}">${judges}</span><span class="label">судей</span></div>
         </div>
         <p class="xs muted">Это данные демо-чемпионата: его можно открыть и пройти за любую роль.</p>
         <a class="btn s" style="align-self:flex-start" href="#/roles">Открыть демо</a>

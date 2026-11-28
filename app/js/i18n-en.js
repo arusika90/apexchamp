@@ -677,6 +677,7 @@ export const DICT = {
   "Открыть приём работ": "Open submissions",
   "Открыть приём работ?": "Open submissions?",
   "Открыть судейство": "Open judging",
+  "Отличная работа.": "Excellent work.",
   "Отличный результат, моделирование подобрано точно под модель. Обратите внимание на равномерность отступа.": "Excellent result, the styling is matched precisely to the model. Pay attention to keeping the distance from the lid even.",
   "Отмена": "Cancel",
   "Отметить оплату": "Mark as paid",

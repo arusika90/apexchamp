@@ -76,10 +76,38 @@ function render() {
   document.getElementById('app').innerHTML = m.r.v(...m.params);
   document.title = `${m.r.t} · ApexChamp`;
   applyTableFilters();
+  motion();
   document.body.classList.toggle('modal-open', !!ui.roleModal || !!ui.navOpen || !!ui.stageAsk || !!ui.bridge);
   if (ui.bridge) document.getElementById('bridge-dialog')?.focus();
   if (ui.roleModal && !wasOpen) document.getElementById('role-modal')?.focus();
   if (path !== lastPath) { window.scrollTo(0, 0); lastPath = path; }
+}
+
+// Оживление страниц: блоки с data-reveal появляются при прокрутке, числа с data-count досчитываются до значения.
+// Кто просил в системе «меньше движения», получает всё сразу, без анимации.
+let revealer = null;
+function motion() {
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window);
+  revealer?.disconnect();
+  const items = document.querySelectorAll('[data-reveal], [data-count]');
+  if (calm) { items.forEach((el) => el.classList.add('in')); return; }
+  revealer = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      revealer.unobserve(e.target);
+      e.target.classList.add('in');
+      const to = Number(e.target.dataset.count);
+      if (!to) continue;
+      const t0 = performance.now();
+      const tick = (now) => {
+        const k = Math.min(1, (now - t0) / 900);
+        e.target.textContent = String(Math.round(to * (1 - (1 - k) ** 3)));
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }, { threshold: 0.2 });
+  items.forEach((el) => revealer.observe(el));
 }
 
 // Применяет сохранённые поиск и чип к таблицам на странице.
