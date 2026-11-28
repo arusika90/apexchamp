@@ -901,7 +901,7 @@ export const DICT = {
   "Ресницы параллельны друг другу": "Las pestañas están paralelas entre sí",
   "Ресницы параллельны, без эффекта «Х»": "Las pestañas están paralelas, sin efecto «X»",
   "Ресницы разделены, без «сосулек» и склеек": "Las pestañas están separadas, sin «picos» ni pestañas pegadas",
-  "Ритм и структура — как у Т-Банка: белые карточки, тёмная активная вкладка, одна главная кнопка на экран. Цвет — ягодная роза с тёмным винным акцентом и светло-розовыми подложками. Шрифт Manrope — свободная замена Gilroy.": "El ritmo y la estructura siguen a T-Bank: tarjetas blancas, pestaña activa oscura y un botón principal por pantalla. El color es rosa frambuesa con acento vino oscuro y fondos rosa claro. La fuente Manrope es una alternativa libre a Gilroy.",
+  "Ритм и структура — как у Т-Банка: белые карточки, тёмная активная вкладка, одна главная кнопка на экран. Цвет — ягодная роза с чёрным акцентом и светло-розовыми подложками. Шрифт Manrope — свободная замена Gilroy.": "El ritmo y la estructura siguen a T-Bank: tarjetas blancas, pestaña activa oscura y un botón principal por pantalla. El color es rosa frambuesa con acento negro y fondos rosa claro. La fuente Manrope es una alternativa libre a Gilroy.",
   "Ритм и структура — как у Т-Банка: белые карточки, чёрная активная вкладка, одна жёлтая кнопка на экран. Цвет — живой, от elementaree: оранжевый бренд, персиковые подложки. Шрифт Manrope — свободная замена Gilroy.": "El ritmo y la estructura siguen a T-Bank: tarjetas blancas, pestaña activa negra, un botón amarillo por pantalla. El color es vivo, tomado de elementaree: naranja de marca, fondos melocotón. La fuente Manrope es una alternativa libre a Gilroy.",
   "Роли": "Roles",
   "Роли и состояния": "Roles y estados",

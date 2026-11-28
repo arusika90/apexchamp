@@ -901,7 +901,7 @@ export const DICT = {
   "Ресницы параллельны друг другу": "Lashes are parallel to each other",
   "Ресницы параллельны, без эффекта «Х»": "Lashes are parallel, no crossing",
   "Ресницы разделены, без «сосулек» и склеек": "Lashes are separated, no spikes or stickies",
-  "Ритм и структура — как у Т-Банка: белые карточки, тёмная активная вкладка, одна главная кнопка на экран. Цвет — ягодная роза с тёмным винным акцентом и светло-розовыми подложками. Шрифт Manrope — свободная замена Gilroy.": "Rhythm and structure follow T-Bank: white cards, a dark active tab, one primary button per screen. The colour is berry rose with a dark wine accent and light rose backdrops. The Manrope font is a free alternative to Gilroy.",
+  "Ритм и структура — как у Т-Банка: белые карточки, тёмная активная вкладка, одна главная кнопка на экран. Цвет — ягодная роза с чёрным акцентом и светло-розовыми подложками. Шрифт Manrope — свободная замена Gilroy.": "Rhythm and structure follow T-Bank: white cards, a dark active tab, one primary button per screen. The colour is berry rose with a black accent and light rose backdrops. The Manrope font is a free alternative to Gilroy.",
   "Ритм и структура — как у Т-Банка: белые карточки, чёрная активная вкладка, одна жёлтая кнопка на экран. Цвет — живой, от elementaree: оранжевый бренд, персиковые подложки. Шрифт Manrope — свободная замена Gilroy.": "Rhythm and structure follow T-Bank: white cards, a black active tab, one yellow button per screen. The colour is lively, borrowed from elementaree: orange brand, peach backdrops. The Manrope font is a free alternative to Gilroy.",
   "Роли": "Roles",
   "Роли и состояния": "Roles and states",
