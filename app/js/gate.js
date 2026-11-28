@@ -1,6 +1,7 @@
 // Простой пароль на вход. Защита от случайных глаз, не от взлома: проверка идёт в браузере.
 // Чтобы сменить пароль, положите сюда SHA-256 нового пароля (в терминале: printf 'пароль' | shasum -a 256).
 import { esc, I } from './ui.js';
+import { langSwitch } from './i18n.js';
 
 export const GATE = {
   enabled: true,
@@ -33,6 +34,7 @@ export function renderGate(error = '') {
         <span id="gate-err" class="small" style="color:var(--danger);min-height:18px">${esc(error)}</span>
       </div>
       <button class="btn primary" type="submit">Войти</button>
+      <div style="align-self:center">${langSwitch()}</div>
     </form>
   </div>`;
 }

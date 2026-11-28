@@ -1,10 +1,11 @@
 // Общая шапка и каркас страниц.
 import { st, ui, sessionUser, judgeById, partById, roleHome } from '../store.js';
 import { esc, I } from '../ui.js';
+import { langSwitch } from '../i18n.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
 
 // Страница чемпионата (белый лейбл) или страница платформы.
-const inChamp = (role, active) => !['roles', 'design', 'owner'].includes(active) && role !== 'owner' && role !== 'designer';
+const inChamp = (role, active) => !['roles', 'design', 'owner', 'pricing'].includes(active) && role !== 'owner' && role !== 'designer';
 
 export const ROLE_NAME = { org: 'Организатор', judge: 'Судья', part: 'Участник', guest: 'Гость', designer: 'Дизайн-система', owner: 'Владелец платформы' };
 
@@ -48,7 +49,7 @@ export function header(active) {
       ${nav.length ? `<button type="button" class="btn icon burger" data-action="nav-open" aria-label="Меню" aria-expanded="${ui.navOpen ? 'true' : 'false'}">${I.menu}</button>` : ''}
       ${inChamp(role, active) ? `<a class="logo" href="#/${role ? roleHome(role) : 'results'}">${champBrand()}</a>` : `<a class="logo" href="#/roles">${logoMark()}${wordmark()}</a>`}
       <nav class="nav" aria-label="Разделы">${navHtml}</nav>
-      <div class="user">${userHtml}</div>
+      <div class="user">${langSwitch()}${userHtml}</div>
     </div>
   </header>`;
 }
@@ -63,6 +64,7 @@ export function footer() {
       </div>
       <nav class="row" style="gap:16px" aria-label="Подвал">
         <a href="#/roles">Роли и состояния</a>
+        <a href="#/pricing">Тарифы</a>
         <a href="#/results">Результаты</a>
         <a href="#/design">Дизайн-система</a>
       </nav>

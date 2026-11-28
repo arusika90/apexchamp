@@ -1,0 +1,31 @@
+// Правила для фраз, в которые подставляются имена, роли и состояния.
+// Каждое правило: шаблон и функция, которая собирает перевод; tr переводит вложенный кусок.
+export const RULES = [
+  [/^(.+)\. Нажмите, чтобы сменить роль или выйти$/, (m, tr) => `${tr(m[1])}. Click to switch role or sign out`],
+  [/^(.+), ([^,]+)\. Сменить роль или выйти$/, (m, tr) => `${tr(m[1])}, ${tr(m[2])}. Switch role or sign out`],
+  [/^Сейчас: (.+)\. Выберите роль, затем её состояние\.$/, (m, tr) => `Now: ${m[1].split(', ').map(tr).join(', ')}. Pick a role, then its state.`],
+  [/^Войти как (.+)$/, (m, tr) => `Sign in as ${tr(m[1])}`],
+  [/^Здравствуйте, (.+)$/, (m, tr) => `Hello, ${tr(m[1])}`],
+  [/^Привет, (.+)$/, (m, tr) => `Hi, ${tr(m[1])}`],
+  [/^от (.+)$/, (m, tr) => `from ${tr(m[1])}`],
+  [/^Чемпионат (.+)\. Имя и инстаграм увидит только организатор, в таблицах вы будете номером работы\.$/, (m) => `${m[1]} championship. Your name and Instagram are visible only to the organizer; in the tables you are an entry number.`],
+  [/^Вы вошли как (.+)$/, (m, tr) => `Signed in as ${tr(m[1])}`],
+  [/^Отвод: (.+)$/, (m, tr) => `Recusal: ${tr(m[1])}`],
+  [/^Судья (.+) добавлен$/, (m, tr) => `Judge ${tr(m[1])} added`],
+  [/^Участник (.+) добавлен$/, (m, tr) => `Participant ${tr(m[1])} added`],
+  [/^Критерий «(.+)» удалён, проценты пересчитаны$/, (m, tr) => `Criterion “${tr(m[1])}” deleted, percentages recalculated`],
+  [/^Номинация «(.+)» убрана$/, (m, tr) => `Category “${tr(m[1])}” removed`],
+  [/^Номинация «(.+)» добавлена$/, (m, tr) => `Category “${tr(m[1])}” added`],
+  [/^Фото «(.+)» загружено$/, (m, tr) => `Photo “${tr(m[1])}” uploaded`],
+  [/^Приглашение отправлено на (\S+)\. Статус «ожидает» сменится на «подтверждено» после первого входа\.$/, (m) => `Invitation sent to ${m[1]}. The “pending” status will change to “confirmed” after the first sign-in.`],
+  [/^Приглашение отправлено на (\S+)\. Участник сам подаст работы и загрузит фото\.$/, (m) => `Invitation sent to ${m[1]}. The participant will submit entries and upload photos themselves.`],
+  [/^Приглашение отправлено на (\S+)\. Организатор войдёт по ссылке и пройдёт мастер создания чемпионата\.$/, (m) => `Invitation sent to ${m[1]}. The organizer will sign in via the link and go through the championship setup wizard.`],
+  [/^Доступ для «(.+)» создан$/, (m, tr) => `Access for “${tr(m[1])}” created`],
+  [/^Демо: заявка на «(.+)» записана, оплаты здесь нет$/, (m, tr) => `Demo: your request for “${tr(m[1])}” is noted; there is no payment here`],
+  [/^Адрес: (.+)$/, (m) => `Address: ${m[1]}`],
+  [/^(.+): доступ приостановлен$/, (m, tr) => `${tr(m[1])}: access paused`],
+  [/^(.+): доступ активен$/, (m, tr) => `${tr(m[1])}: access active`],
+  [/^(.+) удалён$/, (m, tr) => `${tr(m[1])} deleted`],
+  // история правок организатора: «Критерий 3 → 5 (28.11, 14:30); …»
+  [/^(.+ \S+ → \S+ \([^)]*\))$/, (m, tr) => m[1].split('; ').map((x) => { const k = x.match(/^(.+?) (\S+ → \S+ \([^)]*\))$/); return k ? `${tr(k[1])} ${k[2].replace(/(\d),(\d)/g, '$1.$2')}` : x; }).join('; ')],
+];

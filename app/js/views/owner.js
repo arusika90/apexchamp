@@ -8,8 +8,9 @@ import { progress } from '../scoring.js';
 
 const PLANS = [
   { id: 'trial', name: 'Пробный', desc: 'до 30 работ, 1 чемпионат' },
-  { id: 'start', name: 'Старт', desc: 'до 150 работ, 1 чемпионат' },
-  { id: 'pro', name: 'Про', desc: 'без лимита работ, несколько чемпионатов, свой домен' },
+  { id: 'count', name: 'Подсчёт', desc: 'организатор вносит оценки, система считает места' },
+  { id: 'start', name: 'Судейство', desc: 'кабинеты судей, стандартное оформление' },
+  { id: 'pro', name: 'Полный', desc: 'кабинеты участников, своя тема, дипломы' },
 ];
 export const planName = (id) => PLANS.find((p) => p.id === id)?.name || id;
 
@@ -86,6 +87,7 @@ export function console_() {
           <h3>Тарифы</h3>
           ${PLANS.map((p) => `<div class="row-between small" style="padding:8px 0;border-top:1px solid var(--line)"><b>${p.name}</b><span class="muted">${p.desc}</span></div>`).join('')}
           <p class="xs muted">Цены и лимиты — черновик для обсуждения.</p>
+          <a class="btn s" style="align-self:flex-start" href="#/pricing">Страница тарифов</a>
         </section>
       </aside>
     </div>`;

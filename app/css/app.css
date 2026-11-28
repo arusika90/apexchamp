@@ -377,3 +377,29 @@ code.tok { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
 .mt-8 { margin-top: 8px; } .mt-16 { margin-top: 16px; } .mb-8 { margin-bottom: 8px; }
 .empty { padding: 32px; border-radius: var(--r-l); border: 1px dashed var(--line-2); color: var(--muted); text-align: center; }
 .badge-n { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 800; }
+
+/* Переключатель языка */
+.lang-btn { height: 32px; min-width: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .4px; cursor: pointer; }
+.lang-btn:hover { background: var(--fill-2); }
+.lang-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Тарифы */
+.price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.price-card { background: var(--card); border-radius: var(--r-l); padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.price-card h2 { font-size: 22px; }
+.price-card .price { font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -.5px; white-space: nowrap; }
+.price-card .price-lead, .price-card .price-per { color: var(--muted); }
+.price-card .feats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-s); flex: 1; }
+.price-card .feats li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.4; }
+.price-card .feats svg { flex: none; margin-top: 2px; color: var(--ok); }
+.price-card .price-meta { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.price-card .price-meta .row-between { align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
+.price-card .price-meta span { color: var(--muted); flex: none; }
+.price-card .price-meta b { text-align: right; font-weight: 700; }
+.price-card.top { background: var(--dark); color: #fff; }
+.price-card.top h2 { color: #fff; }
+.price-card.top .price-lead, .price-card.top .price-per, .price-card.top .price-meta span { color: #B6BCC4; }
+.price-card.top .price-meta { border-top-color: rgba(255, 255, 255, .14); }
+.price-card.top .feats svg { color: var(--cta); }
+.table .yes { color: var(--ok); display: inline-flex; }
+@media (max-width: 900px) { .price-grid { grid-template-columns: minmax(0, 1fr); } }
