@@ -1,7 +1,7 @@
 // Мастер создания чемпионата: организатор впервые заходит на площадку и заводит мероприятие.
 import { st, ui, save, worksOfNom, addNomination } from '../store.js';
 import { esc, I, toast, rerender, num, parseNum, CATEGORIES } from '../ui.js';
-import { shell } from './common.js';
+import { shell, langsField } from './common.js';
 import { THEMES, themeVars } from '../theme.js';
 import { TEMPLATE_NAMES } from '../data.js';
 
@@ -28,7 +28,8 @@ function stepBody(step) {
     <p class="muted">Название увидят участники, судьи и гости. Адрес страницы уже выдан владельцем платформы.</p>
     <div class="grid-2">${field('s-name', 'Название', 'name', { req: true })}${field('s-short', 'Короткий код', 'short', { hint: 'До трёх букв, пока нет логотипа' })}</div>
     ${field('s-about', 'Описание для гостей', 'about', { area: true, hint: 'Пара предложений: формат, для кого, что получат участники' })}
-    ${field('s-contact', 'Контакт для участников', 'contact', { hint: 'Инстаграм, телеграм или почта' })}`;
+    ${field('s-contact', 'Контакт для участников', 'contact', { hint: 'Инстаграм, телеграм или почта' })}
+    ${langsField()}`;
   if (step === 1) return `
     <h2>Сроки</h2>
     <p class="muted">Три даты задают этапы: приём работ, судейство, оглашение.</p>

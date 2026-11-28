@@ -1,0 +1,31 @@
+// Reglas para frases con nombres, roles y estados (español).
+// Mismo orden y los mismos patrones que en i18n-en-rules.js; tr traduce el fragmento interno.
+export const RULES = [
+  [/^(.+)\. Нажмите, чтобы сменить роль или выйти$/, (m, tr) => `${tr(m[1])}. Haz clic para cambiar de rol o salir`],
+  [/^(.+), ([^,]+)\. Сменить роль или выйти$/, (m, tr) => `${tr(m[1])}, ${tr(m[2])}. Cambiar de rol o salir`],
+  [/^Сейчас: (.+)\. Выберите роль, затем её состояние\.$/, (m, tr) => `Ahora: ${m[1].split(', ').map(tr).join(', ')}. Elige un rol y después su estado.`],
+  [/^Войти как (.+)$/, (m, tr) => `Entrar como ${tr(m[1])}`],
+  [/^Здравствуйте, (.+)$/, (m, tr) => `Hola, ${tr(m[1])}`],
+  [/^Привет, (.+)$/, (m, tr) => `Hola, ${tr(m[1])}`],
+  [/^от (.+)$/, (m, tr) => `de ${tr(m[1])}`],
+  [/^Чемпионат (.+)\. Имя и инстаграм увидит только организатор, в таблицах вы будете номером работы\.$/, (m) => `Campeonato ${m[1]}. Solo el organizador verá tu nombre e Instagram; en las tablas aparecerás como un número de trabajo.`],
+  [/^Вы вошли как (.+)$/, (m, tr) => `Has entrado como ${tr(m[1])}`],
+  [/^Отвод: (.+)$/, (m, tr) => `Abstención: ${tr(m[1])}`],
+  [/^Судья (.+) добавлен$/, (m, tr) => `Juez ${tr(m[1])} añadido`],
+  [/^Участник (.+) добавлен$/, (m, tr) => `Participante ${tr(m[1])} añadido`],
+  [/^Критерий «(.+)» удалён, проценты пересчитаны$/, (m, tr) => `Criterio «${tr(m[1])}» eliminado, porcentajes recalculados`],
+  [/^Номинация «(.+)» убрана$/, (m, tr) => `Categoría «${tr(m[1])}» quitada`],
+  [/^Номинация «(.+)» добавлена$/, (m, tr) => `Categoría «${tr(m[1])}» añadida`],
+  [/^Фото «(.+)» загружено$/, (m, tr) => `Foto «${tr(m[1])}» subida`],
+  [/^Приглашение отправлено на (\S+)\. Статус «ожидает» сменится на «подтверждено» после первого входа\.$/, (m) => `Invitación enviada a ${m[1]}. El estado «pendiente» cambiará a «confirmado» tras el primer acceso.`],
+  [/^Приглашение отправлено на (\S+)\. Участник сам подаст работы и загрузит фото\.$/, (m) => `Invitación enviada a ${m[1]}. El participante presentará sus trabajos y subirá las fotos por su cuenta.`],
+  [/^Приглашение отправлено на (\S+)\. Организатор войдёт по ссылке и пройдёт мастер создания чемпионата\.$/, (m) => `Invitación enviada a ${m[1]}. El organizador entrará con el enlace y completará el asistente de creación del campeonato.`],
+  [/^Доступ для «(.+)» создан$/, (m, tr) => `Acceso para «${tr(m[1])}» creado`],
+  [/^Демо: заявка на «(.+)» записана, оплаты здесь нет$/, (m, tr) => `Demo: tu solicitud de «${tr(m[1])}» queda anotada; aquí no hay pago`],
+  [/^Адрес: (.+)$/, (m) => `Dirección: ${m[1]}`],
+  [/^(.+): доступ приостановлен$/, (m, tr) => `${tr(m[1])}: acceso en pausa`],
+  [/^(.+): доступ активен$/, (m, tr) => `${tr(m[1])}: acceso activo`],
+  [/^(.+) удалён$/, (m, tr) => `${tr(m[1])} eliminado`],
+  // historial de cambios del organizador: «Criterio 3 → 5 (28.11, 14:30); …»
+  [/^(.+ \S+ → \S+ \([^)]*\))$/, (m, tr) => m[1].split('; ').map((x) => { const k = x.match(/^(.+?) (\S+ → \S+ \([^)]*\))$/); return k ? `${tr(k[1])} ${k[2]}` : x; }).join('; ')],
+];

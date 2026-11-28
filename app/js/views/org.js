@@ -2,7 +2,7 @@
 import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, resendInvite } from '../store.js';
 import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll } from '../scoring.js';
 import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard } from '../ui.js';
-import { shell, stageChip } from './common.js';
+import { shell, stageChip, langsField } from './common.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
 import { TEMPLATE_NAMES } from '../data.js';
@@ -117,6 +117,10 @@ export function settings() {
           </div>
           <div class="field"><label for="c-about">Описание для гостей <span class="opt">необязательно</span></label><textarea id="c-about" class="input" data-change="champ-field" data-key="about">${esc(c.about || '')}</textarea><span class="xs muted">Показывается на публичной странице до оглашения итогов.</span></div>
           ${field('c-contact', 'Контакт для участников', 'contact', 'Инстаграм, телеграм или почта')}
+        </section>
+        <section class="card stack">
+          <h3>Языки</h3>
+          ${langsField()}
         </section>
       </div>` : tab === 'dates' ? `<div class="main stack" style="max-width:820px">
         <section class="card stack">
@@ -656,6 +660,15 @@ export const forms = {
 export const changes = {
   'theme-color': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'orange' }), [el.dataset.key]: el.value }; save(); rerender(); },
   'theme-bg': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'orange' }), bg: el.value }; save(); rerender(); },
+  'champ-lang': (el) => {
+    const c = st().championship;
+    const set = new Set(c.langs || []);
+    if (el.checked) set.add(el.dataset.lang); else set.delete(el.dataset.lang);
+    c.langs = [...set];
+    save();
+    toast(el.checked ? 'Язык подключён' : 'Язык отключён');
+    rerender();
+  },
   'champ-field': (el) => {
     const key = el.dataset.key;
     const v = el.value.trim();

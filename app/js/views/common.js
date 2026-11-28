@@ -1,11 +1,11 @@
 // Общая шапка и каркас страниц.
 import { st, ui, sessionUser, judgeById, partById, roleHome } from '../store.js';
 import { esc, I } from '../ui.js';
-import { langSwitch } from '../i18n.js';
+import { langSwitch, LANGS, PLATFORM_LANGS, EXTRA_LANGS } from '../i18n.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
 
 // Страница чемпионата (белый лейбл) или страница платформы.
-const inChamp = (role, active) => !['roles', 'design', 'owner', 'pricing'].includes(active) && role !== 'owner' && role !== 'designer';
+const inChamp = (role, active) => !['roles', 'design', 'owner', 'pricing', 'landing'].includes(active) && role !== 'owner' && role !== 'designer';
 
 export const ROLE_NAME = { org: 'Организатор', judge: 'Судья', part: 'Участник', guest: 'Гость', designer: 'Дизайн-система', owner: 'Владелец платформы' };
 
@@ -30,6 +30,19 @@ export const champBrand = () => {
     : `<span class="champ-name solo">${label}</span>`;
 };
 
+// Языки чемпионата: два языка платформы есть всегда, остальные организатор подключает сам.
+export function langsField() {
+  const on = st().championship.langs || [];
+  return `<div class="field">
+    <span class="label">Языки чемпионата</span>
+    <div class="row" style="gap:8px">
+      ${PLATFORM_LANGS.map((l) => `<span class="chip" data-no-i18n>${LANGS[l].name}</span>`).join('')}
+      ${EXTRA_LANGS.map((l) => `<label class="check small"><input type="checkbox" data-change="champ-lang" data-lang="${l}" ${on.includes(l) ? 'checked' : ''}><span data-no-i18n>${LANGS[l].name}</span></label>`).join('')}
+    </div>
+    <span class="xs muted">Русский и английский есть у всех чемпионатов. Остальные языки подключаются здесь: участники, судьи и гости выбирают язык в шапке. Названия номинаций и критериев организатор переводит сам, в демо они уже переведены.</span>
+  </div>`;
+}
+
 export const wordmark = () => `<span class="wordmark">apex<span>champ</span></span>`;
 
 export function header(active) {
@@ -49,7 +62,7 @@ export function header(active) {
       ${nav.length ? `<button type="button" class="btn icon burger" data-action="nav-open" aria-label="Меню" aria-expanded="${ui.navOpen ? 'true' : 'false'}">${I.menu}</button>` : ''}
       ${inChamp(role, active) ? `<a class="logo" href="#/${role ? roleHome(role) : 'results'}">${champBrand()}</a>` : `<a class="logo" href="#/roles">${logoMark()}${wordmark()}</a>`}
       <nav class="nav" aria-label="Разделы">${navHtml}</nav>
-      <div class="user">${langSwitch()}${userHtml}</div>
+      <div class="user">${langSwitch(inChamp(role, active) ? s.championship.langs || [] : [])}${userHtml}</div>
     </div>
   </header>`;
 }
@@ -64,6 +77,7 @@ export function footer() {
       </div>
       <nav class="row" style="gap:16px" aria-label="Подвал">
         <a href="#/roles">Роли и состояния</a>
+        <a href="#/landing">О платформе</a>
         <a href="#/pricing">Тарифы</a>
         <a href="#/results">Результаты</a>
         <a href="#/design">Дизайн-система</a>

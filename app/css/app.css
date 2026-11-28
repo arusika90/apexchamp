@@ -379,9 +379,9 @@ code.tok { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
 .badge-n { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 800; }
 
 /* Переключатель языка */
-.lang-btn { height: 32px; min-width: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .4px; cursor: pointer; }
-.lang-btn:hover { background: var(--fill-2); }
-.lang-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.lang-select { height: 32px; padding: 0 6px 0 10px; border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .4px; cursor: pointer; }
+.lang-select:hover { background: var(--fill-2); }
+.lang-select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* Тарифы */
 .price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
@@ -403,3 +403,18 @@ code.tok { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
 .price-card.top .feats svg { color: var(--cta); }
 .table .yes { color: var(--ok); display: inline-flex; }
 @media (max-width: 900px) { .price-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Лендинг платформы */
+.land-hero { padding: 48px 40px; gap: 18px; }
+.land-hero h1 { font-size: 44px; line-height: 1.08; letter-spacing: -.8px; }
+.land-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-s); }
+.land-list li { position: relative; padding-left: 18px; line-height: 1.45; }
+.land-list li::before { content: ''; position: absolute; left: 0; top: .6em; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.land-faq details { padding: 16px 24px; border-top: 1px solid var(--line); }
+.land-faq details:first-child { border-top: 0; }
+.land-faq summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.land-faq summary::-webkit-details-marker { display: none; }
+.land-faq summary::after { content: '+'; font-weight: 800; color: var(--muted); flex: none; }
+.land-faq details[open] summary::after { content: '−'; }
+.land-faq details p { margin-top: 8px; max-width: 760px; }
+@media (max-width: 560px) { .land-hero { padding: 28px 22px; } .land-hero h1 { font-size: 30px; } }

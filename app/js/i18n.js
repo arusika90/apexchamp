@@ -1,15 +1,42 @@
-// Английский язык портала.
-// Интерфейс написан по-русски. При языке «en» готовая страница переводится на лету:
-// каждый текстовый кусок ищется в словаре i18n-en.js. Числа, даты и номера работ в ключах заменены на «#».
-// Введённое людьми (имена, комментарии судей) не переводится.
-import { EN } from './i18n-en.js';
-import { RULES } from './i18n-rules.js';
+// Языки портала.
+// Интерфейс написан по-русски. При другом языке готовая страница переводится на лету:
+// каждый текстовый кусок ищется в словаре i18n-<язык>.js, фразы с именами и ролями — в i18n-<язык>-rules.js.
+// Числа, даты, номера работ и имена в ключах словаря заменены на «#».
+// Введённое людьми (комментарии судей, названия, которые придумал организатор) не переводится.
+//
+// Как добавить язык: положить рядом i18n-xx.js (export const DICT) и i18n-xx-rules.js (export const RULES)
+// с теми же ключами, что в английском, и дописать язык в LANGS ниже.
 
 const KEY = 'predragovic.lang';
 const CYR = /[А-Яа-яЁё]/;
-const MONTHS = { января: 'January', февраля: 'February', марта: 'March', апреля: 'April', мая: 'May', июня: 'June', июля: 'July', августа: 'August', сентября: 'September', октября: 'October', ноября: 'November', декабря: 'December' };
+const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+// decimal — знак дроби; date — как писать «31 декабря 2026»; pctSpace — пробел перед знаком процента.
+export const LANGS = {
+  ru: { name: 'Русский' },
+  en: {
+    name: 'English', decimal: '.', pctSpace: false,
+    months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    date: (d, m, y) => `${m} ${d}${y ? ', ' + y : ''}`,
+  },
+  es: {
+    name: 'Español', decimal: ',', pctSpace: true,
+    months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    date: (d, m, y) => `${d} de ${m}${y ? ' de ' + y : ''}`,
+  },
+};
+// Языки самой платформы — есть всегда. Остальные организатор подключает к своему чемпионату.
+export const PLATFORM_LANGS = ['ru', 'en'];
+export const EXTRA_LANGS = Object.keys(LANGS).filter((l) => !PLATFORM_LANGS.includes(l));
+
+let lang = 'ru';
+let F = LANGS.ru;
+let DICT = {};
+let RULES = [];
+const has = (k) => Object.prototype.hasOwnProperty.call(DICT, k);
+
 // Дата «31 декабря 2026», номер работы «ВК-303» или «LM -101», число «71,38».
-const BASE = `(\\d{1,2}) (${Object.keys(MONTHS).join('|')})(?: (\\d{4}))?|[A-ZА-ЯЁ]{1,3} ?- ?\\d+|\\d+(?:[.,]\\d+)?`;
+const BASE = `(\\d{1,2}) (${RU_MONTHS.join('|')})(?: (\\d{4}))?|[A-ZА-ЯЁ]{1,3} ?- ?\\d+|\\d+(?:[.,]\\d+)?`;
 let TOKEN = new RegExp(BASE, 'g');
 
 // Имена людей не переводятся, а пишутся латиницей и подставляются в перевод как есть.
@@ -39,7 +66,7 @@ function refreshNames() {
 export function getLang() {
   try {
     const v = localStorage.getItem(KEY);
-    if (v === 'ru' || v === 'en') return v;
+    if (v && LANGS[v]) return v;
   } catch (e) { /* приватный режим */ }
   const nav = (globalThis.navigator?.language || 'ru').toLowerCase();
   return nav.startsWith('ru') || nav.startsWith('be') || nav.startsWith('uk') || nav.startsWith('kk') ? 'ru' : 'en';
@@ -49,11 +76,20 @@ export function setLang(l) {
   try { localStorage.setItem(KEY, l); } catch (e) { /* приватный режим */ }
 }
 
+// Загружает словарь и правила языка. Для русского ничего не нужно.
+export async function loadLang(l) {
+  lang = LANGS[l] ? l : 'ru';
+  F = LANGS[lang];
+  if (lang === 'ru') { DICT = {}; RULES = []; return; }
+  const [d, r] = await Promise.all([import(`./i18n-${lang}.js`), import(`./i18n-${lang}-rules.js`)]);
+  DICT = d.DICT; RULES = r.RULES;
+}
+
 export const misses = new Set();
 
 const fmtToken = (m, d, mon, y) => {
-  if (mon) return `${MONTHS[mon]} ${d}${y ? ', ' + y : ''}`;
-  if (/^\d+,\d+$/.test(m)) return m.replace(',', '.');
+  if (mon) return F.date(d, F.months[RU_MONTHS.indexOf(mon)], y);
+  if (/^\d+,\d+$/.test(m)) return m.replace(',', F.decimal);
   if (CYR.test(m) && !/\d/.test(m)) return translit(m);
   return m;
 };
@@ -68,16 +104,16 @@ const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const upperFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function lookup(core) {
-  if (Object.prototype.hasOwnProperty.call(EN, core)) return fill(EN[core], []);
+  if (has(core)) return fill(DICT[core], []);
   const vals = [];
   const key = core.replace(TOKEN, (...a) => { vals.push(fmtToken(...a)); return '#'; });
   if (!CYR.test(key)) return fill(key, vals);
-  if (Object.prototype.hasOwnProperty.call(EN, key)) return fill(EN[key], vals);
+  if (has(key)) return fill(DICT[key], vals);
   // тот же текст с другой первой буквой: «судья» ↔ «Судья»
   const up = upperFirst(key);
   const low = lowerFirst(key);
-  if (up !== key && Object.prototype.hasOwnProperty.call(EN, up)) return lowerFirst(fill(EN[up], vals));
-  if (low !== key && Object.prototype.hasOwnProperty.call(EN, low)) return upperFirst(fill(EN[low], vals));
+  if (up !== key && has(up)) return lowerFirst(fill(DICT[up], vals));
+  if (low !== key && has(low)) return upperFirst(fill(DICT[low], vals));
   for (const [re, fn] of RULES) {
     const m = core.match(re);
     if (m) return fn(m, core1);
@@ -97,7 +133,7 @@ export function translate(text, quiet = false) {
   const lead = text.match(/^\s*/)[0];
   const trail = text.match(/\s*$/)[0];
   const core = text.slice(lead.length, text.length - trail.length).replace(/\s+/g, ' ');
-  let r = /^[А-ЯЁ]{1,3}$/.test(core) && !Object.prototype.hasOwnProperty.call(EN, core) ? translit(core).toUpperCase().slice(0, 3) : lookup(core);
+  let r = /^[А-ЯЁ]{1,3}$/.test(core) && !has(core) ? translit(core).toUpperCase().slice(0, 3) : lookup(core);
   if (r == null) {
     // хвостовой знак: «Категория:» → «Category:»
     const p = core.match(/^(.*?)([:.…,!?]+)$/);
@@ -129,6 +165,9 @@ export function translate(text, quiet = false) {
   return lead + r + trail;
 }
 
+// Числа в тексте без слов: «71,38 %» → «71.38%» для английского.
+const plainNumbers = (v) => { let r = F.decimal === ',' ? v : v.replace(/(\d),(\d)/g, `$1${F.decimal}$2`); if (!F.pctSpace) r = r.replace(/(\d) %/g, '$1%'); return r; };
+
 const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA']);
 
@@ -137,7 +176,7 @@ function walk(node) {
     if (node.parentNode && SKIP.has(node.parentNode.nodeName)) return;
     const v = node.nodeValue;
     if (CYR.test(v) || /\d,\d/.test(v)) {
-      const t = CYR.test(v) ? translate(v) : v.replace(/(\d),(\d)/g, '$1.$2').replace(/(\d) %/g, '$1%');
+      const t = CYR.test(v) ? translate(v) : plainNumbers(v);
       if (t !== v) node.nodeValue = t;
     }
     return;
@@ -151,19 +190,18 @@ function walk(node) {
   for (let c = node.firstChild; c; c = c.nextSibling) walk(c);
 }
 
-// Включает перевод страницы. Вызывается один раз при старте.
-export function initI18n() {
-  const lang = getLang();
-  document.documentElement.lang = lang;
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest?.('[data-lang]');
-    if (!b) return;
-    e.preventDefault();
-    e.stopPropagation();
-    setLang(b.dataset.lang);
+// Включает перевод страницы. Вызывается один раз при старте, до первого показа.
+export async function initI18n() {
+  const l = getLang();
+  document.documentElement.lang = l;
+  document.addEventListener('change', (e) => {
+    const sel = e.target.closest?.('[data-lang-select]');
+    if (!sel) return;
+    setLang(sel.value);
     location.reload();
-  }, true);
-  if (lang !== 'en') return;
+  });
+  await loadLang(l);
+  if (l === 'ru') return;
   window.__i18nMiss = misses;
   const fixTitle = () => { const t = translate(document.title); if (t !== document.title) document.title = t; };
   new MutationObserver((list) => {
@@ -171,6 +209,7 @@ export function initI18n() {
       if (m.type === 'childList') m.addedNodes.forEach(walk);
       else if (m.type === 'characterData') walk(m.target);
       else if (m.type === 'attributes') {
+        if (m.target.closest?.('[data-no-i18n]')) continue;
         const v = m.target.getAttribute(m.attributeName);
         if (v && CYR.test(v)) { const t = translate(v); if (t !== v) m.target.setAttribute(m.attributeName, t); }
       }
@@ -181,9 +220,9 @@ export function initI18n() {
   fixTitle();
 }
 
-// Кнопка переключения языка для шапки и экрана пароля.
-export function langSwitch() {
-  const lang = getLang();
-  const other = lang === 'ru' ? 'en' : 'ru';
-  return `<button type="button" class="lang-btn" data-lang="${other}" data-no-i18n title="${lang === 'ru' ? 'Switch to English' : 'Переключить на русский'}" aria-label="${lang === 'ru' ? 'Switch to English' : 'Переключить на русский'}">${other.toUpperCase()}</button>`;
+// Выбор языка для шапки и экрана пароля. extra — языки, которые подключил организатор чемпионата.
+export function langSwitch(extra = []) {
+  const cur = getLang();
+  const list = [...new Set([...PLATFORM_LANGS, ...extra.filter((l) => LANGS[l]), cur])];
+  return `<select class="lang-select" data-lang-select data-no-i18n aria-label="Language">${list.map((l) => `<option value="${l}" ${l === cur ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select>`;
 }
