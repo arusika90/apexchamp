@@ -2,6 +2,7 @@
 import { st, ui, sessionUser, judgeById, partById, roleHome } from '../store.js';
 import { esc, I } from '../ui.js';
 import { langSwitch, LANGS, PLATFORM_LANGS, EXTRA_LANGS } from '../i18n.js';
+import { paletteSwitch } from '../palette.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
 
 // Страница чемпионата (белый лейбл) или страница платформы.
@@ -85,6 +86,7 @@ export function footer() {
         <a href="#/design">Дизайн-система</a>
       </nav>
       <span class="xs muted">© 2026 ApexChamp · демо, данные живут в этом браузере</span>
+      ${paletteSwitch()}
     </div>
   </footer>`;
 }
