@@ -4,16 +4,10 @@ import type { Db, Queryable } from '../db.ts';
 import { badRequest, conflict, notFound } from '../errors.ts';
 import { DEFAULT_THRESHOLDS, type Division } from '../domain/scoring.ts';
 import { upsertUser } from './auth.ts';
+import { audit } from './nominations.ts';
 
 const DIVISIONS: Division[] = ['junior', 'master', 'expert'];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
-async function audit(q: Queryable, championshipId: string | null, actorId: string, action: string, entity: string, entityId: string, data: object = {}) {
-  await q.query(
-    'insert into audit_log (id, championship_id, actor_user_id, action, entity, entity_id, data) values ($1, $2, $3, $4, $5, $6, $7)',
-    [randomUUID(), championshipId, actorId, action, entity, entityId, JSON.stringify(data)],
-  );
-}
 
 export interface NewChampionship { name: string; slug: string; plan?: 'trial' | 'judging' | 'full'; organizer: { name: string; email: string } }
 

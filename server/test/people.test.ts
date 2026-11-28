@@ -5,6 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import { createDb, migrate, type Db } from '../src/db.ts';
 import { upsertUser } from '../src/modules/auth.ts';
+import { memoryStorage } from '../src/storage.ts';
 
 let db: Db;
 let app: FastifyInstance;
@@ -13,7 +14,7 @@ const mail = new Map<string, string>(); // почта → последний т�
 before(async () => {
   db = await createDb(); // база в памяти
   await migrate(db);
-  app = buildApp(db, { async sendLoginLink(email, token) { mail.set(email, token); } });
+  app = buildApp(db, { async sendLoginLink(email, token) { mail.set(email, token); } }, memoryStorage());
   const owner = await upsertUser(db, { email: 'owner@example.com', name: 'Владелец' });
   await db.query('insert into platform_admins (user_id) values ($1)', [owner.id]);
 });

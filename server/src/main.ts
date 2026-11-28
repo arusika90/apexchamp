@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildApp, type Mailer } from './app.ts';
 import { createDb, migrate } from './db.ts';
 import { upsertUser } from './modules/auth.ts';
+import { localStorage } from './storage.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const db = await createDb({ dataDir: join(here, '..', 'data', 'pglite') });
@@ -24,6 +25,6 @@ const consoleMailer: Mailer = {
 };
 
 const port = Number(process.env.PORT ?? 8787);
-const app = buildApp(db, consoleMailer);
+const app = buildApp(db, consoleMailer, localStorage(join(here, '..', 'data', 'files')));
 await app.listen({ port, host: '127.0.0.1' });
 console.log(`ApexChamp API: http://127.0.0.1:${port}`);
