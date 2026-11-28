@@ -15,6 +15,7 @@ import * as owner from './views/owner.js';
 import * as setup from './views/setup.js';
 import * as pricing from './views/pricing.js';
 import * as landing from './views/landing.js';
+import * as research from './views/research.js';
 
 const ROUTES = [
   { p: 'roles', v: roles.render, t: 'Выбор роли' },
@@ -22,6 +23,8 @@ const ROUTES = [
   { p: 'design', v: design.render, t: 'Дизайн-система' },
   { p: 'pricing', v: pricing.render, t: 'Тарифы' },
   { p: 'landing', v: landing.render, t: 'О платформе' },
+  { p: 'research', v: research.list, t: 'Исследования' },
+  { p: 'research/:id', v: research.doc, t: 'Исследование' },
   { p: 'results', v: results.render, t: 'Результаты' },
   { p: 'org', v: org.dashboard, role: 'org', t: 'Обзор' },
   { p: 'org/settings', v: org.settings, role: 'org', t: 'Чемпионат' },
@@ -67,7 +70,7 @@ function render() {
   if (path !== lastPath && ui.bridge && !ui.bridge.keep) ui.bridge = null;
   if (ui.bridge) ui.bridge.keep = false;
   const wasOpen = !!document.getElementById('role-modal');
-  const platformPage = ['roles', 'design', 'owner', 'register', 'pricing', 'landing'].includes(m.r.p);
+  const platformPage = ['roles', 'design', 'owner', 'register', 'pricing', 'landing', 'research', 'research/:id'].includes(m.r.p);
   if (platformPage) resetTheme(); else applyTheme(s.championship.theme);
   document.getElementById('app').innerHTML = m.r.v(...m.params);
   document.title = `${m.r.t} · ApexChamp`;

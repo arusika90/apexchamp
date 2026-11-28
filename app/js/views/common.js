@@ -5,9 +5,9 @@ import { langSwitch, LANGS, PLATFORM_LANGS, EXTRA_LANGS } from '../i18n.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
 
 // Страница чемпионата (белый лейбл) или страница платформы.
-const inChamp = (role, active) => !['roles', 'design', 'owner', 'pricing', 'landing'].includes(active) && role !== 'owner' && role !== 'designer';
+const inChamp = (role, active) => !['roles', 'design', 'owner', 'pricing', 'landing', 'research'].includes(active) && role !== 'owner' && role !== 'designer' && role !== 'researcher';
 
-export const ROLE_NAME = { org: 'Организатор', judge: 'Судья', part: 'Участник', guest: 'Гость', designer: 'Дизайн-система', owner: 'Владелец платформы' };
+export const ROLE_NAME = { org: 'Организатор', judge: 'Судья', part: 'Участник', guest: 'Гость', designer: 'Дизайн-система', owner: 'Владелец платформы', researcher: 'Исследователь' };
 
 const NAV = {
   org: [['org', 'Обзор'], ['org/settings', 'Чемпионат'], ['org/nominations', 'Номинации'], ['org/judges', 'Судьи'], ['org/participants', 'Участники'], ['org/places', 'Места и Гран-при'], ['results', 'Результаты']],
@@ -15,6 +15,7 @@ const NAV = {
   part: [['me', 'Мои работы'], ['results', 'Общая таблица']],
   guest: [['results', 'Результаты']],
   designer: [['design', 'Дизайн-система'], ['results', 'Результаты']],
+  researcher: [['research', 'Исследования'], ['landing', 'О платформе'], ['pricing', 'Тарифы']],
   owner: [['owner', 'Платформа'], ['org', 'Демо-чемпионат']],
 };
 
@@ -54,7 +55,7 @@ export function header(active) {
   const impersonated = !!s.session?.by;
   const userHtml = u
     ? `${impersonated ? `<button class="btn xs" style="background:var(--peach);color:var(--brand-ink)" data-action="back-to-org">${s.session.by === 'owner' ? 'Вернуться к платформе' : 'Вернуться к организатору'}</button>` : ''}
-       <button type="button" class="avatar-btn" data-action="open-role-modal" title="${esc(u.name)} · ${ROLE_NAME[role]}${currentState() ? ' · ' + esc(currentState()) : ''}. Нажмите, чтобы сменить роль или выйти" aria-label="${esc(u.name)}, ${ROLE_NAME[role]}. Сменить роль или выйти" aria-haspopup="dialog"><span class="avatar ${role === 'org' || role === 'designer' || role === 'owner' ? 'brand' : ''}">${esc(u.initials)}</span></button>`
+       <button type="button" class="avatar-btn" data-action="open-role-modal" title="${esc(u.name)} · ${ROLE_NAME[role]}${currentState() ? ' · ' + esc(currentState()) : ''}. Нажмите, чтобы сменить роль или выйти" aria-label="${esc(u.name)}, ${ROLE_NAME[role]}. Сменить роль или выйти" aria-haspopup="dialog"><span class="avatar ${role === 'org' || role === 'designer' || role === 'owner' || role === 'researcher' ? 'brand' : ''}">${esc(u.initials)}</span></button>`
     : `<button type="button" class="avatar-btn" data-action="open-role-modal" title="Роль не выбрана. Нажмите, чтобы войти" aria-label="Выбрать роль" aria-haspopup="dialog"><span class="avatar" style="background:var(--fill-2);color:var(--ink)">?</span></button>`;
   return `
   <header class="topbar">
@@ -78,6 +79,7 @@ export function footer() {
       <nav class="row" style="gap:16px" aria-label="Подвал">
         <a href="#/roles">Роли и состояния</a>
         <a href="#/landing">О платформе</a>
+        <a href="#/research">Исследования</a>
         <a href="#/pricing">Тарифы</a>
         <a href="#/results">Результаты</a>
         <a href="#/design">Дизайн-система</a>
@@ -99,7 +101,7 @@ export function navDrawer(active) {
         ${inChamp(role, active) ? `<span class="logo">${champBrand()}</span>` : `<a class="logo" href="#/roles">${logoMark()}${wordmark()}</a>`}
         <button class="btn icon ghost" data-action="nav-close" aria-label="Закрыть">${I.plus.replace('<svg', '<svg style="transform:rotate(45deg)"')}</button>
       </div>
-      ${u ? `<div class="row" style="gap:10px;padding:4px 0"><span class="avatar ${role === 'org' || role === 'designer' || role === 'owner' ? 'brand' : ''}">${esc(u.initials)}</span><span class="col" style="gap:0;line-height:1.2"><b class="small">${esc(u.name)}</b><span class="xs muted">${ROLE_NAME[role]}${currentState() ? ' · ' + esc(currentState()) : ''}</span></span></div>` : ''}
+      ${u ? `<div class="row" style="gap:10px;padding:4px 0"><span class="avatar ${role === 'org' || role === 'designer' || role === 'owner' || role === 'researcher' ? 'brand' : ''}">${esc(u.initials)}</span><span class="col" style="gap:0;line-height:1.2"><b class="small">${esc(u.name)}</b><span class="xs muted">${ROLE_NAME[role]}${currentState() ? ' · ' + esc(currentState()) : ''}</span></span></div>` : ''}
       <nav class="nav-list" aria-label="Разделы">${nav.map(([r, label]) => `<a href="#/${r}" class="${active === r ? 'active' : ''}" data-action="nav-go">${label}</a>`).join('')}</nav>
       <div class="row-between" style="border-top:1px solid var(--line);padding-top:14px;margin-top:auto">
         <button class="btn s" data-action="nav-roles">${I.swap}<span>Сменить роль</span></button>
@@ -201,6 +203,7 @@ export function roleModal() {
     ['guest', 'Гость', I.globe, 'Публичная таблица без имён'],
     ['owner', 'Владелец платформы', I.star, 'Чемпионаты, организаторы, доступы'],
     ['designer', 'Дизайн-система', I.palette, 'Цвета, шрифты, компоненты'],
+    ['researcher', 'Исследователь', I.search, 'Рынок, конкуренты, чемпионаты'],
   ];
   const cur = ui.modalRole;
   let body;

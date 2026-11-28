@@ -168,6 +168,7 @@ export function resendInvite(role, id) {
 export const ORG_USER = { id: 'org', name: 'Организатор', initials: 'ОР' };
 export const GUEST_USER = { id: 'guest', name: 'Гость', initials: 'Г' };
 export const DESIGNER_USER = { id: 'designer', name: 'Дизайн-система', initials: 'ДС' };
+export const RESEARCHER_USER = { id: 'researcher', name: 'Исследователь', initials: 'ИС' };
 export const OWNER_USER = { id: 'owner', name: 'Владелец ApexChamp', initials: 'AC' };
 
 export function sessionUser() {
@@ -179,9 +180,10 @@ export function sessionUser() {
   if (s.role === 'guest') return GUEST_USER;
   if (s.role === 'designer') return DESIGNER_USER;
   if (s.role === 'owner') return OWNER_USER;
+  if (s.role === 'researcher') return RESEARCHER_USER;
   return null;
 }
 
 export function roleHome(role) {
-  return { org: 'org', judge: 'judge', part: 'me', guest: 'results', designer: 'design', owner: 'owner' }[role] || 'roles';
+  return { org: 'org', judge: 'judge', part: 'me', guest: 'results', designer: 'design', owner: 'owner', researcher: 'research' }[role] || 'roles';
 }
