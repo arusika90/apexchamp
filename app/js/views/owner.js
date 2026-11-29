@@ -29,6 +29,7 @@ export const slugify = (s) => String(s || '').toLowerCase()
   .replace(/[ё]/g, 'e').replace(/[а-я]/g, (ch) => ({ а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' }[ch] || ''))
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
+import { ownerSection as distSection } from './dist.js';
 export function console_() {
   const s = st();
   const preset = s.ownerPreset || 'all';
@@ -56,6 +57,7 @@ export function console_() {
       <section class="card kpi"><span class="label">Работ в системе</span><span class="value">${s.works.length}</span><span class="small muted">в реальном демо-чемпионате</span></section>
       <section class="card kpi"><span class="label">Ждут оплаты</span><span class="value">${tenants.filter((t) => t.status === 'draft' || t.status === 'expired').length}</span></section>
     </div>
+    ${preset === 'empty' ? '' : distSection()}
     <div class="two-col">
       <div class="main stack">
         ${preset === 'empty' && !tenants.length ? `<section class="card peach stack" style="align-items:flex-start;padding:32px"><h2>Платформа пустая</h2><p>Добавьте первого организатора: впишите название чемпионата, адрес вида <b>название.apexchamp.beauty</b> подставится сам. Организатор получит ссылку и настроит номинации, критерии и судей.</p></section>` : ''}

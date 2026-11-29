@@ -18,6 +18,7 @@ import * as setup from './views/setup.js';
 import * as pricing from './views/pricing.js';
 import * as landing from './views/landing.js';
 import * as research from './views/research.js';
+import * as dist from './views/dist.js';
 
 const ROUTES = [
   { p: 'login', v: () => renderLogin(ui.loginError || ''), t: 'Вход' },
@@ -43,6 +44,8 @@ const ROUTES = [
   { p: 'me', v: participant.home, role: 'part', t: 'Мои работы' },
   { p: 'owner', v: owner.console_, role: 'owner', t: 'Платформа' },
   { p: 'owner/tenant/:id', v: owner.tenant, role: 'owner', t: 'Чемпионат' },
+  { p: 'owner/dist/:id', v: dist.ownerView, role: 'owner', t: 'Дистрибьютор' },
+  { p: 'dist', v: dist.home, role: 'dist', t: 'Мой рынок' },
 ];
 
 function match(path) {
@@ -78,7 +81,7 @@ function render() {
   if (path !== lastPath && ui.bridge && !ui.bridge.keep) ui.bridge = null;
   if (ui.bridge) ui.bridge.keep = false;
   const wasOpen = !!document.getElementById('role-modal');
-  const platformPage = ['login', 'roles', 'design', 'owner', 'register', 'pricing', 'landing', 'research', 'research/:id'].includes(m.r.p);
+  const platformPage = ['login', 'dist', 'owner/dist/:id', 'roles', 'design', 'owner', 'register', 'pricing', 'landing', 'research', 'research/:id'].includes(m.r.p);
   if (platformPage) resetTheme(); else applyTheme(s.championship.theme);
   document.documentElement.classList.toggle('platform', platformPage);
   document.getElementById('app').innerHTML = m.r.v(...m.params);
@@ -308,14 +311,14 @@ const FORMS = {
   },
 };
 
-Object.assign(FORMS, participant.forms, owner.forms, org.forms, setup.forms);
-const ACTIONS = { ...common, ...design.actions, ...results.actions, ...org.actions, ...judge.actions, ...participant.actions, ...owner.actions, ...setup.actions, ...pricing.actions };
+Object.assign(FORMS, dist.forms, participant.forms, owner.forms, org.forms, setup.forms);
+const ACTIONS = { ...common, ...dist.actions, ...design.actions, ...results.actions, ...org.actions, ...judge.actions, ...participant.actions, ...owner.actions, ...setup.actions, ...pricing.actions };
 const CHANGES = { ...org.changes, ...judge.changes, ...owner.changes, ...participant.changes, ...setup.changes };
 const INPUTS = { ...results.inputs, ...judge.inputs, ...owner.inputs, 'table-search': (el) => { const id = el.dataset.table; ui.tf[id] = { ...(ui.tf[id] || { tag: '' }), q: el.value }; applyTableFilters(); } };
 
 function start() {
   load();
-  setNameSource(() => [...(st().participants || []), ...(st().judges || []), ...(st().judgeApps || [])].map((x) => x.name).concat((st().tenants || []).map((x) => x.orgName)));
+  setNameSource(() => [...(st().participants || []), ...(st().judges || []), ...(st().judgeApps || []), ...(st().distributors || []).flatMap((d) => [{ name: d.person }, ...d.orgs])].map((x) => x.name).concat((st().tenants || []).map((x) => x.orgName)));
   document.addEventListener('click', (e) => {
     if (e.target.hasAttribute?.('data-stage-backdrop')) { ui.stageAsk = null; render(); return; }
     if (e.target.hasAttribute?.('data-bridge-backdrop')) { ui.bridge = null; render(); return; }

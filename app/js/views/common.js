@@ -6,9 +6,9 @@ import { isUnlocked } from '../gate.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
 
 // Страница чемпионата (белый лейбл) или страница платформы.
-const inChamp = (role, active) => !['roles', 'design', 'owner', 'pricing', 'landing', 'research'].includes(active) && role !== 'owner' && role !== 'designer' && role !== 'researcher';
+const inChamp = (role, active) => !['roles', 'design', 'owner', 'dist', 'pricing', 'landing', 'research'].includes(active) && role !== 'owner' && role !== 'dist' && role !== 'designer' && role !== 'researcher';
 
-export const ROLE_NAME = { org: 'Организатор', judge: 'Судья', part: 'Участник', guest: 'Гость', designer: 'Дизайн-система', owner: 'Владелец платформы', researcher: 'Исследователь' };
+export const ROLE_NAME = { org: 'Организатор', judge: 'Судья', part: 'Участник', guest: 'Гость', designer: 'Дизайн-система', owner: 'Владелец платформы', dist: 'Дистрибьютор', researcher: 'Исследователь' };
 
 const NAV = {
   org: [['org', 'Обзор'], ['org/settings', 'Чемпионат'], ['org/nominations', 'Номинации'], ['org/judges', 'Судьи'], ['org/participants', 'Участники'], ['org/places', 'Места и Гран-при'], ['results', 'Результаты']],
@@ -18,6 +18,7 @@ const NAV = {
   designer: [['design', 'Дизайн-система'], ['results', 'Результаты']],
   researcher: [['research', 'Исследования'], ['landing', 'О платформе'], ['pricing', 'Тарифы']],
   owner: [['owner', 'Платформа'], ['org', 'Демо-чемпионат']],
+  dist: [['dist', 'Мой рынок'], ['pricing', 'Тарифы']],
 };
 
 export const logoMark = () => `<span class="logo-mark">${I.lash}</span>`;
@@ -61,7 +62,7 @@ export function header(active) {
   // Обычный вход (по паролю роли): имя и «Выйти», без смены ролей. Смена ролей и этапов — только в полном демо-режиме.
   const demo = isUnlocked();
   const portalUser = u
-    ? `<span class="avatar ${role === 'org' || role === 'owner' ? 'brand' : ''}" title="${esc(u.name)} · ${ROLE_NAME[role]}">${esc(u.initials)}</span><button type="button" class="btn s" data-action="logout">Выйти</button>`
+    ? `<span class="avatar ${role === 'org' || role === 'owner' || role === 'dist' ? 'brand' : ''}" title="${esc(u.name)} · ${ROLE_NAME[role]}">${esc(u.initials)}</span><button type="button" class="btn s" data-action="logout">Выйти</button>`
     : active === 'login' ? '' : `<a class="btn s primary" href="#/login">Войти</a>`;
   const platformHome = demo ? 'roles' : 'landing';
   return `
@@ -209,6 +210,7 @@ export function roleModal() {
     ['part', 'Участник', I.user, 'Подаёт работы, видит свои оценки'],
     ['guest', 'Гость', I.globe, 'Публичная таблица без имён'],
     ['owner', 'Владелец платформы', I.star, 'Чемпионаты, организаторы, доступы'],
+    ['dist', 'Дистрибьютор', I.users, 'Свои организаторы, активации, баланс'],
     ['designer', 'Дизайн-система', I.palette, 'Цвета, шрифты, компоненты'],
     ['researcher', 'Исследователь', I.search, 'Рынок, конкуренты, чемпионаты'],
   ];

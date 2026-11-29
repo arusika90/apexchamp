@@ -32,6 +32,7 @@ const ROLE_WORDS = {
   judge: ['judge', 'судья'],
   part: ['participant', 'участник', 'участница'],
   owner: ['owner', 'admin', 'владелец', 'админ'],
+  dist: ['distributor', 'дистрибьютор', 'дистрибьютер'],
   researcher: ['researcher', 'исследователь'],
   designer: ['designer', 'дизайнер'],
 };
@@ -63,7 +64,7 @@ export function renderLogin(error = '') {
         <span id="gate-err" class="small" role="alert" style="color:var(--danger);min-height:18px">${esc(error)}</span>
       </div>
       <button class="btn primary" type="submit">Войти</button>
-      <p class="xs muted">Демо-доступ: пароль совпадает с названием роли — <b data-no-i18n>organizer</b>, <b data-no-i18n>judge</b>, <b data-no-i18n>participant</b>, <b data-no-i18n>owner</b>.</p>
+      <p class="xs muted">Демо-доступ: пароль совпадает с названием роли — <b data-no-i18n>organizer</b>, <b data-no-i18n>judge</b>, <b data-no-i18n>participant</b>, <b data-no-i18n>distributor</b>, <b data-no-i18n>owner</b>.</p>
       <div class="row-between"><a class="small" href="#/landing">← На главную</a>${langSwitch()}</div>
     </form>
   </div>`;

@@ -5,7 +5,41 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 6;
+export const VERSION = 7;
+
+// Дистрибьютор на рынке РФ: 12 организаторов, 23 чемпионата, 875 человек. Все имена и названия вымышленные.
+// Чемпионат: [название, людей внутри, тариф (null — ещё не активирован)].
+const DIST_ORGS = [
+  ['Марина Соколова', [['Lash Stars Москва 2026', 62, 'full'], ['Lash Stars Весна 2027', 0, null]]],
+  ['Дарья Ветрова', [['Brow Battle Казань', 48, 'judging'], ['Brow Battle Онлайн', 41, 'judging']]],
+  ['Алёна Крюкова', [['Северное сияние', 55, 'full']]],
+  ['Инна Белова', [['Золотая ресница', 71, 'full'], ['Золотая ресница Junior', 33, 'judging'], ['Золотая ресница Зима 2027', 0, null]]],
+  ['Светлана Орлова', [['Lami Cup', 38, 'judging']]],
+  ['Юлия Громова', [['Взгляд года', 64, 'full'], ['Взгляд года Онлайн', 29, 'judging']]],
+  ['Карина Юсупова', [['Volga Lash Fest', 52, 'full']]],
+  ['Нина Зайцева', [['Beauty Battle Сибирь', 47, 'judging'], ['Beauty Battle Урал', 36, 'judging']]],
+  ['Ольга Литвинова', [['Brow Queen', 44, 'full'], ['Brow Queen Онлайн', 0, null]]],
+  ['Татьяна Мельник', [['Черноморский кубок', 58, 'full'], ['Черноморский кубок Junior', 27, 'judging']]],
+  ['Вера Данилова', [['Lash Art Питер', 49, 'full'], ['Lash Art Онлайн', 31, 'judging']]],
+  ['Элина Сафина', [['Tatar Lash Cup', 42, 'judging'], ['Tatar Brow Cup', 48, 'judging'], ['Tatar Cup Весна', 0, null]]],
+];
+const WHOLESALE = { judging: 14900, full: 23900 }; // оптовая цена за активацию; розница — 24 900 и 39 900
+function seedDistributor() {
+  const day = 86400000;
+  const ledger = [{ kind: 'topup', amount: 200000, what: 'оплата по счёту', at: Date.now() - 200 * day }];
+  let n = 0;
+  const orgs = DIST_ORGS.map(([name, champs], oi) => ({
+    id: 'o' + (oi + 1), name, email: `org${oi + 1}@example.com`,
+    champs: champs.map(([cname, people, plan], ci) => {
+      const at = Date.now() - (190 - n * 9) * day;
+      if (plan) { n += 1; ledger.push({ kind: 'activation', plan, amount: -WHOLESALE[plan], what: `${cname} · ${name}`, at }); }
+      if (n === 9 && ledger.filter((x) => x.kind === 'topup').length === 1) ledger.push({ kind: 'topup', amount: 200000, what: 'оплата картой', at: at + day });
+      return { id: `c${oi + 1}-${ci + 1}`, name: cname, people, plan, at: plan ? at : null };
+    }),
+  }));
+  ledger.sort((a, b) => a.at - b.at);
+  return { id: 'd1', name: 'ApexChamp Россия', market: 'Россия', person: 'Екатерина Лаврова', email: 'partner@example.com', wholesale: WHOLESALE, orgs, ledger };
+}
 
 // Регалии и описание судей для страницы чемпионата. Вымышленные, как и имена.
 const JUDGE_ABOUT = [
@@ -346,6 +380,7 @@ export function seed() {
       page: { tagline: 'Онлайн-чемпионат для мастеров ресниц и бровей. Судьи оценивают вслепую, каждый участник получает разбор своей работы.', judgeApps: true, showJudges: true, siteUrl: '' },
     },
     // заявки «Стать судьёй» со страницы чемпионата; имена вымышленные
+    distributors: [seedDistributor()],
     judgeApps: [
       { id: 'ja1', name: 'Регина Ахметова', email: 'regina@example.com', country: 'Казахстан', about: '9 лет в наращивании, тренер, судила два региональных чемпионата в 2025 году.', at: Date.now() - 86400000 },
       { id: 'ja2', name: 'Ольга Немчинова', email: 'nemchinova@example.com', country: 'Беларусь', about: 'Бровист с 2017 года, призёр Brow Battle, веду курсы по окрашиванию.', at: Date.now() - 3 * 3600000 },
