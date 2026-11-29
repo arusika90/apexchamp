@@ -322,7 +322,7 @@ const FORMS = {
 Object.assign(FORMS, dist.forms, participant.forms, owner.forms, org.forms, setup.forms);
 const ACTIONS = { ...common, ...dist.actions, ...design.actions, ...results.actions, ...org.actions, ...judge.actions, ...participant.actions, ...owner.actions, ...setup.actions, ...pricing.actions };
 const CHANGES = { ...org.changes, ...judge.changes, ...owner.changes, ...participant.changes, ...setup.changes };
-const INPUTS = { ...results.inputs, ...judge.inputs, ...owner.inputs, 'table-search': (el) => { const id = el.dataset.table; ui.tf[id] = { ...(ui.tf[id] || { tag: '' }), q: el.value }; applyTableFilters(); } };
+const INPUTS = { ...pricing.inputs, ...results.inputs, ...judge.inputs, ...owner.inputs, 'table-search': (el) => { const id = el.dataset.table; ui.tf[id] = { ...(ui.tf[id] || { tag: '' }), q: el.value }; applyTableFilters(); } };
 
 function start() {
   load();

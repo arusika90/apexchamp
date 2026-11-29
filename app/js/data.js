@@ -5,58 +5,60 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 10;
+export const VERSION = 11;
+import { price, minimum, wholesale, agentFee } from './tariffs.js';
 
 // Дистрибьютор на рынке РФ: 12 организаторов, 23 чемпионата, 875 человек. Все имена и названия вымышленные.
 // Чемпионат: [название, людей внутри, тариф (null — ещё не активирован)].
 const DIST_ORGS = [
   // первая строка — сама дистрибьютор: она же организатор своих чемпионатов и активирует их со своего баланса
-  ['Екатерина Лаврова', [['Lash & Brow Cup 2026', 40, 'full'], ['Lash & Brow Cup Весна 2027', 0, null]]],
-  ['Дарья Ветрова', [['Brow Battle Казань', 48, 'judging'], ['Brow Battle Онлайн', 41, 'judging']]],
-  ['Алёна Крюкова', [['Северное сияние', 31, 'full']]],
-  ['Инна Белова', [['Золотая ресница', 163, 'full'], ['Золотая ресница Junior', 33, 'judging'], ['Золотая ресница Зима 2027', 0, null]]],
-  ['Светлана Орлова', [['Lami Cup', 38, 'judging']]],
-  ['Юлия Громова', [['Взгляд года', 40, 'full'], ['Взгляд года Онлайн', 29, 'judging']]],
-  ['Карина Юсупова', [['Volga Lash Fest', 52, 'full']]],
-  ['Нина Зайцева', [['Beauty Battle Сибирь', 47, 'judging'], ['Beauty Battle Урал', 36, 'judging']]],
-  ['Ольга Литвинова', [['Brow Queen', 44, 'full'], ['Brow Queen Онлайн', 0, null]]],
-  ['Татьяна Мельник', [['Черноморский кубок', 36, 'full'], ['Черноморский кубок Junior', 27, 'judging']]],
-  ['Вера Данилова', [['Lash Art Питер', 49, 'full'], ['Lash Art Онлайн', 31, 'judging']]],
-  ['Элина Сафина', [['Tatar Lash Cup', 42, 'judging'], ['Tatar Brow Cup', 48, 'judging'], ['Tatar Cup Весна', 0, null]]],
+  ['Екатерина Лаврова', [['Lash & Brow Cup 2026', 40, 'full', 'online'], ['Lash & Brow Cup Весна 2027', 0, null, 'online']]],
+  ['Дарья Ветрова', [['Brow Battle Казань', 48, 'judging', 'offline'], ['Brow Battle Онлайн', 41, 'judging', 'online']]],
+  ['Алёна Крюкова', [['Северное сияние', 31, 'full', 'online']]],
+  ['Инна Белова', [['Золотая ресница', 163, 'full', 'offline'], ['Золотая ресница Junior', 33, 'judging', 'online'], ['Золотая ресница Зима 2027', 0, null, 'offline']]],
+  ['Светлана Орлова', [['Lami Cup', 38, 'count', 'online']]],
+  ['Юлия Громова', [['Взгляд года', 40, 'full', 'online'], ['Взгляд года Онлайн', 29, 'judging', 'online']]],
+  ['Карина Юсупова', [['Volga Lash Fest', 52, 'full', 'offline']]],
+  ['Нина Зайцева', [['Beauty Battle Сибирь', 47, 'judging', 'offline'], ['Beauty Battle Урал', 36, 'count', 'offline']]],
+  ['Ольга Литвинова', [['Brow Queen', 44, 'full', 'online'], ['Brow Queen Онлайн', 0, null, 'online']]],
+  ['Татьяна Мельник', [['Черноморский кубок', 36, 'full', 'offline'], ['Черноморский кубок Junior', 27, 'judging', 'online']]],
+  ['Вера Данилова', [['Lash Art Питер', 49, 'full', 'offline'], ['Lash Art Онлайн', 31, 'judging', 'online']]],
+  ['Элина Сафина', [['Tatar Lash Cup', 42, 'judging', 'online'], ['Tatar Brow Cup', 48, 'count', 'online'], ['Tatar Cup Весна', 0, null, 'online']]],
 ];
 // Организаторы, которые покупают у портала напрямую (страны без дистрибьютора). ref — кто привёл: агент получает вознаграждение.
-export const RETAIL = { judging: 24900, full: 39900 };
-export const AGENT_RATE = 0.2;
+// units — сколько работ (онлайн) или участников (офлайн): от них зависит цена.
 export const HOLD_DAYS = 14; // вознаграждение агента начисляется через столько дней после оплаты — на случай возврата
 export const DIRECT_ORGS = [
-  { id: 'x1', name: 'Айше Йылмаз', country: 'Турция', ref: 'd1', champs: [{ name: 'Istanbul Lash Cup', plan: 'full', paid: true, daysAgo: 64 }] },
-  { id: 'x2', name: 'Лейла Мамедова', country: 'Азербайджан', ref: 'd1', champs: [{ name: 'Baku Brow Fest', plan: 'judging', paid: true, daysAgo: 6 }, { name: 'Baku Lash Open', plan: 'full', paid: false, daysAgo: 3 }] },
-  { id: 'x3', name: 'Мария Лопес', country: 'Мексика', ref: null, champs: [{ name: 'México Lash Masters', plan: 'full', paid: true, daysAgo: 48 }] },
+  { id: 'x1', name: 'Айше Йылмаз', country: 'Турция', ref: 'd1', champs: [{ name: 'Istanbul Lash Cup', plan: 'full', format: 'online', units: 120, paid: true, daysAgo: 64 }] },
+  { id: 'x2', name: 'Лейла Мамедова', country: 'Азербайджан', ref: 'd1', champs: [{ name: 'Baku Brow Fest', plan: 'judging', format: 'online', units: 45, paid: true, daysAgo: 6 }, { name: 'Baku Lash Open', plan: 'full', format: 'offline', units: 80, paid: false, daysAgo: 3 }] },
+  { id: 'x3', name: 'Мария Лопес', country: 'Мексика', ref: null, champs: [{ name: 'México Lash Masters', plan: 'full', format: 'online', units: 90, paid: true, daysAgo: 48 }] },
 ];
-const WHOLESALE = { judging: 14900, full: 23900 }; // оптовая цена за активацию; розница — 24 900 и 39 900
-// Лимит тарифа и оптовая цена за каждого человека сверх него (в рознице — 100 и 250 ₽).
-export const PLAN_LIMIT = 150;
-export const WHOLESALE_OVER = { judging: 60, full: 150 };
 function seedDistributor() {
   const day = 86400000;
-  const ledger = [{ kind: 'topup', amount: 200000, what: 'оплата по счёту', at: Date.now() - 200 * day }];
+  const ledger = [{ kind: 'topup', amount: 80000, what: 'оплата по счёту', at: Date.now() - 200 * day }];
   let n = 0;
   const orgs = DIST_ORGS.map(([name, champs], oi) => ({
     id: 'o' + (oi + 1), name, email: `org${oi + 1}@example.com`, own: oi === 0,
-    champs: champs.map(([cname, people, plan], ci) => {
+    champs: champs.map(([cname, people, plan, format], ci) => {
       const at = Date.now() - (190 - n * 9) * day;
-      if (plan) { n += 1; ledger.push({ kind: 'activation', plan, amount: -WHOLESALE[plan], what: `${cname} · ${name}`, at }); }
-      if (plan && people > PLAN_LIMIT) ledger.push({ kind: 'overage', plan, count: people - PLAN_LIMIT, amount: -(people - PLAN_LIMIT) * WHOLESALE_OVER[plan], what: `${cname} · ${name}`, at: at + 30 * day });
-      if (n === 9 && ledger.filter((x) => x.kind === 'topup').length === 1) ledger.push({ kind: 'topup', amount: 200000, what: 'оплата картой', at: at + day });
-      return { id: `c${oi + 1}-${ci + 1}`, name: cname, people, plan, at: plan ? at : null };
+      if (plan) {
+        n += 1;
+        // при активации списывается оптовый минимум тарифа, после закрытия приёма — остаток по фактическому размеру
+        const base = wholesale(minimum(plan, format));
+        const rest = wholesale(price(plan, format, people)) - base;
+        ledger.push({ kind: 'activation', plan, format, amount: -base, what: `${cname} · ${name}`, at });
+        if (rest > 0) ledger.push({ kind: 'usage', plan, format, count: people, amount: -rest, what: `${cname} · ${name}`, at: at + 30 * day });
+        if (n === 9) ledger.push({ kind: 'topup', amount: 80000, what: 'оплата картой', at: at + day });
+      }
+      return { id: `c${oi + 1}-${ci + 1}`, name: cname, people, plan, format, at: plan ? at : null };
     }),
   }));
-  // вознаграждение агента: 20 % от оплаченных чемпионатов, которые она привела напрямую; зачисляется на баланс после удержания
+  // вознаграждение агента: доля от оплаченных чемпионатов, которые она привела напрямую; зачисляется на баланс после удержания
   for (const o of DIRECT_ORGS.filter((x) => x.ref === 'd1')) for (const c of o.champs.filter((x) => x.paid && x.daysAgo >= HOLD_DAYS)) {
-    ledger.push({ kind: 'reward', amount: Math.round(RETAIL[c.plan] * AGENT_RATE), what: `${c.name} · ${o.name}, ${o.country}`, at: Date.now() - (c.daysAgo - HOLD_DAYS) * day });
+    ledger.push({ kind: 'reward', amount: agentFee(price(c.plan, c.format, c.units)), what: `${c.name} · ${o.name}, ${o.country}`, at: Date.now() - (c.daysAgo - HOLD_DAYS) * day });
   }
   ledger.sort((a, b) => a.at - b.at);
-  return { id: 'd1', name: 'ApexChamp Россия', market: 'Россия', person: 'Екатерина Лаврова', email: 'partner@example.com', wholesale: WHOLESALE, over: WHOLESALE_OVER, limit: PLAN_LIMIT, orgs, ledger };
+  return { id: 'd1', name: 'ApexChamp Россия', market: 'Россия', person: 'Екатерина Лаврова', email: 'partner@example.com', orgs, ledger };
 }
 
 // Регалии и описание судей для страницы чемпионата. Вымышленные, как и имена.

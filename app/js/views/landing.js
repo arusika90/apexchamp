@@ -125,8 +125,8 @@ export function render() {
 
     <section class="card row-between" style="gap:20px;padding:28px 32px">
       <div class="col" style="gap:6px;max-width:640px">
-        <h2>От 24 900 ₽ за чемпионат</h2>
-        <p class="muted">Платите за мероприятие, а не за каждого участника. На 100 участников полный пакет — 399 ₽ с человека.</p>
+        <h2>От 2 900 ₽ за чемпионат</h2>
+        <p class="muted">Цена зависит от размера: онлайн — от 50 ₽ за работу, офлайн — от 50 ₽ за участника. Полный чемпионат на 60 работ — 15 000 ₽.</p>
       </div>
       <a class="btn dark" href="#/pricing">Смотреть тарифы</a>
     </section>
