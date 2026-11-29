@@ -12,6 +12,8 @@ const icon = (svg, size = 22) => svg.replace('<svg', `<svg width="${size}" heigh
 // picture — что стоит в шапке: 'none', готовая картинка (её id из hero-art.js) или 'photo' — своё фото из cover.
 // coverFit — как показывать своё фото: 'side' — карточкой справа, 'full' — на весь фон под цветом чемпионата.
 export const pageOf = (c) => ({ tagline: '', judgeApps: true, showJudges: true, siteUrl: '', picture: 'trophy', cover: null, coverFit: 'side', gallery: [], ...(c.page || {}) });
+export const venueOf = (c) => ({ city: '', place: '', address: '', schedule: '', ...(c.venue || {}) });
+const isOffline = (c) => c.format === 'offline';
 const fullCover = (page) => page.picture === 'photo' && page.cover && page.coverFit === 'full';
 const coverStyle = (page) => (fullCover(page) ? ` style="background-image:linear-gradient(100deg, color-mix(in srgb, var(--brand) 92%, transparent) 0%, color-mix(in srgb, var(--brand) 62%, transparent) 55%, rgba(31,31,31,.35) 100%), url('${page.cover}')"` : '');
 /** Картинка в правой части шапки: своё фото карточкой или готовая картинка. */
@@ -55,12 +57,34 @@ const stat = (value, label, sub, i) => `
 function timeline(c, stage) {
   const at = ['submission', 'judging', 'check', 'published'].indexOf(stage);
   const step = (i, title, text) => `<div class="step ${i < at ? 'done' : i === at ? 'now' : ''}"><div class="line"></div><div class="label">${i + 1}. ${title}</div><div class="small muted">${text}</div></div>`;
+  if (isOffline(c)) {
+    return `
+    <section class="card stage" data-reveal>
+      ${step(0, 'Регистрация', `до ${esc(when(c.submitUntil))} · выбор номинаций и оплата`)}
+      ${step(1, 'День чемпионата', `${esc(when(c.deadline))} · работы выполняются в зале`)}
+      ${step(2, 'Судейство', 'в тот же день · судьи видят только номера работ')}
+      ${step(3, 'Награждение', `${esc(when(c.announce))} · места, Гран-при, комментарии судей`)}
+    </section>`;
+  }
   return `
     <section class="card stage" data-reveal>
       ${step(0, 'Приём работ', `до ${esc(when(c.submitUntil))} · фото по ракурсам регламента`)}
       ${step(1, 'Судейство', `до ${esc(when(c.deadline))} · судьи видят только номера работ`)}
       ${step(2, 'Проверка', 'разброс оценок, места, Гран-при')}
       ${step(3, 'Оглашение', `${esc(when(c.announce))} · проценты, места, комментарии судей`)}
+    </section>`;
+}
+
+// Офлайн: где и когда, расписание дня.
+function venueCard(c) {
+  const v = venueOf(c);
+  const items = String(v.schedule || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const m = x.match(/^(\d{1,2}[:.]\d{2})\s+(.*)$/); return m ? [m[1], m[2]] : ['', x]; });
+  return `
+    <section class="card dark stack" style="gap:12px" data-reveal>
+      <h3 style="color:#fff">Где и когда</h3>
+      <div class="col" style="gap:2px"><b style="font-size:20px">${esc(when(c.deadline))}</b><span class="small muted" data-no-i18n>${[v.city, v.place].filter(Boolean).map(esc).join(' · ')}</span>${v.address ? `<span class="xs muted" data-no-i18n>${esc(v.address)}</span>` : ''}</div>
+      ${items.length ? `<div class="sep" style="background:rgba(255,255,255,.12)"></div>
+      <div class="col" style="gap:8px">${items.map(([time, text]) => `<div class="row" style="gap:12px;flex-wrap:nowrap;align-items:baseline"><b class="num" style="min-width:48px" data-no-i18n>${esc(time)}</b><span class="small" data-no-i18n>${esc(text)}</span></div>`).join('')}</div>` : ''}
     </section>`;
 }
 
@@ -190,14 +214,17 @@ function judgeApply() {
 
 function participateCard(c, stage) {
   const open = stage === 'submission';
-  const steps = ['Зарегистрируйтесь — займёт минуту', 'Выберите номинации и загрузите фото по ракурсам', 'В день оглашения читайте оценки и комментарии судей'];
+  const off = isOffline(c);
+  const steps = off
+    ? ['Зарегистрируйтесь и выберите номинации', 'Приезжайте в день чемпионата с моделью — номер работы получите на месте', 'После награждения читайте оценки и комментарии судей в кабинете']
+    : ['Зарегистрируйтесь — займёт минуту', 'Выберите номинации и загрузите фото по ракурсам', 'В день оглашения читайте оценки и комментарии судей'];
   return `
     <section class="card peach stack" style="gap:12px" data-reveal>
-      <h3>${open ? 'Как участвовать' : 'Приём работ закрыт'}</h3>
+      <h3>${open ? 'Как участвовать' : off ? 'Регистрация закрыта' : 'Приём работ закрыт'}</h3>
       ${open ? `<ol class="ev-steps">${steps.map((x) => `<li class="small">${x}</li>`).join('')}</ol>
         <a class="btn primary" href="#/register">Участвовать</a>
         <a class="small" href="${cabinet()}">Уже зарегистрированы? Войти</a>`
-    : `<p class="small">Работы принимались до ${esc(when(c.submitUntil))}. Если вы участник, в кабинете видно, что ваши работы на оценке.</p>
+    : `<p class="small">${off ? `Регистрация шла до ${esc(when(c.submitUntil))}. Если вы участник, ваши номинации и номера работ — в кабинете.` : `Работы принимались до ${esc(when(c.submitUntil))}. Если вы участник, в кабинете видно, что ваши работы на оценке.`}</p>
         <a class="btn primary" href="${cabinet()}">Войти в кабинет</a>`}
       ${c.contact ? `<span class="xs muted">Вопросы оргкомитету: <b>${esc(c.contact)}</b></span>` : ''}
     </section>`;
@@ -222,7 +249,11 @@ export function before() {
   const stage = c.stage === 'submission' ? 'submission' : 'judging';
   const works = s.works.filter(submitted).length;
   const countries = new Set(s.participants.map((p) => p.country).filter(Boolean)).size;
-  const cd = stage === 'submission' ? countdown('До конца приёма работ', c.submitUntil) : countdown('До оглашения итогов', c.announce);
+  const off = isOffline(c);
+  const cd = stage === 'submission' ? (off ? countdown('До чемпионата', c.deadline) : countdown('До конца приёма работ', c.submitUntil)) : countdown(off ? 'До награждения' : 'До оглашения итогов', c.announce);
+  const chip = off
+    ? (stage === 'submission' ? `Идёт регистрация · до ${esc(when(c.submitUntil))}` : `Чемпионат идёт · награждение ${esc(when(c.announce))}`)
+    : (stage === 'submission' ? `Идёт приём работ · до ${esc(when(c.submitUntil))}` : `Идёт судейство · итоги ${esc(when(c.announce))}`);
   return `
     <section class="hero ev-hero ${fullCover(page) ? 'has-cover' : ''} ${heroPicture(page) ? 'has-pic' : ''}"${coverStyle(page)}>
       <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
@@ -230,7 +261,8 @@ export function before() {
         <div class="stack ev-hero-text" style="gap:18px">
           <div class="row" style="gap:14px">
             ${logo(c)}
-            <span class="chip" style="background:rgba(255,255,255,.2);color:#fff"><span class="live-dot"></span>${stage === 'submission' ? `Идёт приём работ · до ${esc(when(c.submitUntil))}` : `Идёт судейство · итоги ${esc(when(c.announce))}`}</span>
+            <span class="chip" style="background:rgba(255,255,255,.2);color:#fff"><span class="live-dot"></span>${chip}</span>
+            <span class="chip" style="background:#fff;color:var(--ink)">${off ? `Офлайн${venueOf(c).city ? ` · <span data-no-i18n>${esc(venueOf(c).city)}</span>` : ''}` : 'Онлайн'}</span>
           </div>
           <h1 class="ev-title">${esc(c.name)}</h1>
           <p class="muted ev-lead">${esc(page.tagline || c.about || '')}</p>
@@ -247,8 +279,8 @@ export function before() {
 
     <div class="grid-4">
       ${stat(s.nominations.length, 'Номинаций', `в ${s.blocks.length} ${plural(s.blocks.length, 'направлении', 'направлениях', 'направлениях')}`, 0)}
-      ${stat(works, 'Работ подано', stage === 'submission' ? 'приём ещё идёт' : 'приём закрыт', 1)}
-      ${stat(countries, plural(countries, 'Страна', 'Страны', 'Стран'), 'участники онлайн', 2)}
+      ${stat(works, off ? 'Работ заявлено' : 'Работ подано', stage === 'submission' ? (off ? 'регистрация ещё идёт' : 'приём ещё идёт') : (off ? 'регистрация закрыта' : 'приём закрыт'), 1)}
+      ${stat(countries, plural(countries, 'Страна', 'Страны', 'Стран'), off ? 'откуда приедут участники' : 'участники онлайн', 2)}
       ${stat(s.judges.length, 'Судей', 'оценивают вслепую', 3)}
     </div>
 
@@ -265,6 +297,7 @@ export function before() {
         ${faq(c, stage, page)}
       </div>
       <aside class="side">
+        ${off ? venueCard(c) : ''}
         ${participateCard(c, stage)}
         ${prizesInfo()}
         ${page.judgeApps ? judgeApply() : ''}

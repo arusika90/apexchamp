@@ -19,6 +19,7 @@ import * as pricing from './views/pricing.js';
 import * as landing from './views/landing.js';
 import * as research from './views/research.js';
 import * as dist from './views/dist.js';
+import * as ceremony from './views/ceremony.js';
 
 const ROUTES = [
   { p: 'login', v: () => renderLogin(ui.loginError || ''), t: 'Вход' },
@@ -39,6 +40,7 @@ const ROUTES = [
   { p: 'org/participants', v: org.participants, role: 'org', t: 'Участники' },
   { p: 'org/work/:code', v: org.work, role: 'org', t: 'Работа' },
   { p: 'org/places', v: org.places, role: 'org', t: 'Места и Гран-при' },
+  { p: 'org/ceremony', v: ceremony.render, role: 'org', t: 'Церемония' },
   { p: 'judge', v: judge.list, role: 'judge', t: 'Мои работы' },
   { p: 'judge/work/:code', v: judge.sheet, role: 'judge', t: 'Ведомость' },
   { p: 'me', v: participant.home, role: 'part', t: 'Мои работы' },
@@ -320,7 +322,7 @@ const FORMS = {
 };
 
 Object.assign(FORMS, dist.forms, participant.forms, owner.forms, org.forms, setup.forms);
-const ACTIONS = { ...common, ...dist.actions, ...design.actions, ...results.actions, ...org.actions, ...judge.actions, ...participant.actions, ...owner.actions, ...setup.actions, ...pricing.actions };
+const ACTIONS = { ...common, ...ceremony.actions, ...dist.actions, ...design.actions, ...results.actions, ...org.actions, ...judge.actions, ...participant.actions, ...owner.actions, ...setup.actions, ...pricing.actions };
 const CHANGES = { ...org.changes, ...judge.changes, ...owner.changes, ...participant.changes, ...setup.changes };
 const INPUTS = { ...pricing.inputs, ...results.inputs, ...judge.inputs, ...owner.inputs, 'table-search': (el) => { const id = el.dataset.table; ui.tf[id] = { ...(ui.tf[id] || { tag: '' }), q: el.value }; applyTableFilters(); } };
 
@@ -355,6 +357,7 @@ function start() {
     if (el && INPUTS[el.dataset.input]) INPUTS[el.dataset.input](el, e);
   });
   document.addEventListener('keydown', (e) => {
+    if (ceremony.onKey(e)) return;
     if (e.key === 'Escape' && ui.bridge) { ui.bridge = null; render(); return; }
     if (e.key === 'Escape' && ui.stageAsk) { ui.stageAsk = null; render(); return; }
     if (e.key === 'Escape' && ui.navOpen) { ui.navOpen = false; render(); return; }

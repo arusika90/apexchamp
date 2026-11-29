@@ -1,9 +1,9 @@
 // Кабинет организатора: видит и правит всё.
-import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, updateJudge, resendInvite } from '../store.js';
+import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, updateJudge, resendInvite, addWork } from '../store.js';
 import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll } from '../scoring.js';
 import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
 import { shell, stageChip, langsField } from './common.js';
-import { pageOf, judgeFace } from './event.js';
+import { pageOf, judgeFace, venueOf } from './event.js';
 import { HERO_ART } from '../hero-art.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
@@ -111,7 +111,17 @@ export function settings() {
   const tab = ui.settingsTab || 'main';
   const tabs = [['main', 'Основное'], ['dates', 'Сроки'], ['page', 'Страница'], ['design', 'Оформление']];
   const page = pageOf(c);
+  const off = c.format === 'offline';
+  const venue = venueOf(c);
+  const fmt = (id, title, text) => `<button type="button" class="card stack" style="gap:6px;text-align:left;cursor:pointer;border:2px solid ${(c.format || 'online') === id ? 'var(--brand)' : 'transparent'};background:var(--fill)" data-action="champ-format" data-format="${id}" aria-pressed="${(c.format || 'online') === id}"><b style="font-size:17px">${title}</b><span class="small muted">${text}</span></button>`;
   const content = tab === 'main' ? `<div class="main stack" style="max-width:820px">
+        <section class="card stack">
+          <div class="col" style="gap:4px"><h3>Формат</h3><span class="small muted">От формата зависят страница чемпионата, подача работ и цена.</span></div>
+          <div class="grid-2">
+            ${fmt('online', 'Онлайн', 'Участники сами загружают фото работ. Судьи оценивают из дома в течение нескольких дней.')}
+            ${fmt('offline', 'Офлайн', 'Работы выполняют в зале в день чемпионата. Номера выдаёте вы, судьи оценивают на месте, награждение — вечером.')}
+          </div>
+        </section>
         <section class="card stack">
           <h3>Название</h3>
           <div class="grid-2">
@@ -129,12 +139,21 @@ export function settings() {
         <section class="card stack">
           <h3>Сроки</h3>
           <div class="grid-3">
-            ${field('c-submit', 'Приём работ до', 'submitUntil', '', true, 'datetime-local')}
-            ${field('c-deadline', 'Судейство до', 'deadline', '', true, 'datetime-local')}
-            ${field('c-announce', 'Оглашение', 'announce', '', true, 'date')}
+            ${field('c-submit', off ? 'Регистрация до' : 'Приём работ до', 'submitUntil', '', true, 'datetime-local')}
+            ${field('c-deadline', off ? 'День чемпионата' : 'Судейство до', 'deadline', '', true, 'datetime-local')}
+            ${field('c-announce', off ? 'Награждение' : 'Оглашение', 'announce', '', true, 'date')}
           </div>
           <p class="xs muted">Даты видят участники и судьи. Этапы организатор пока переключает сам; автоматическое закрытие по дате появится вместе с сервером.</p>
         </section>
+        ${off ? `<section class="card stack">
+          <div class="col" style="gap:4px"><h3>Площадка и расписание</h3><span class="small muted">Показываются на странице чемпионата в блоке «Где и когда».</span></div>
+          <div class="grid-3">
+            <div class="field"><label for="v-city">Город</label><input id="v-city" class="input" value="${esc(venue.city)}" data-change="venue-field" data-key="city"></div>
+            <div class="field"><label for="v-place">Площадка</label><input id="v-place" class="input" value="${esc(venue.place)}" data-change="venue-field" data-key="place"></div>
+            <div class="field"><label for="v-address">Адрес</label><input id="v-address" class="input" value="${esc(venue.address)}" data-change="venue-field" data-key="address"></div>
+          </div>
+          <div class="field"><label for="v-schedule">Расписание дня</label><textarea id="v-schedule" class="input" style="min-height:130px" data-change="venue-field" data-key="schedule">${esc(venue.schedule)}</textarea><span class="xs muted">Каждый пункт с новой строки: время и что происходит.</span></div>
+        </section>` : ''}
       </div>` : tab === 'page' ? `<div class="main stack" style="max-width:820px">
         <section class="card stack">
           <div class="row-between"><h3>Страница чемпионата</h3><a class="btn s" href="#/results">Открыть страницу</a></div>
@@ -454,8 +473,18 @@ export function participants() {
   const body = `
     <div class="page-head">
       <div class="col" style="gap:8px"><h1>Участники</h1><p class="muted">Имена, инстаграм и страна видит только организатор. Судьи и публика видят номера работ.</p></div>
-      <div class="row"><button class="btn" data-action="demo-only">Импорт из Excel</button><button class="btn primary" data-action="part-new">${I.plus}<span>Добавить участника</span></button></div>
+      <div class="row"><button class="btn" data-action="demo-only">Импорт из Excel</button>${s.championship.format === 'offline' ? `<button class="btn" data-action="hall-new">${I.plus}<span>Зарегистрировать работу в зале</span></button>` : ''}<button class="btn primary" data-action="part-new">${I.plus}<span>Добавить участника</span></button></div>
     </div>
+    ${ui.hallWork ? `
+    <form class="card stack" data-form="hall-work" style="border:2px solid var(--brand)">
+      <div class="row-between"><div class="col" style="gap:4px"><h3>Работа в зале</h3><span class="small muted">Участник пришёл с моделью: выберите его и номинацию — система выдаст номер работы. Фото не нужны, судьи оценивают на месте.</span></div><button class="btn xs ghost" type="button" data-action="hall-cancel">Отмена</button></div>
+      <div class="grid-3">
+        <div class="field req"><label for="hw-part">Участник</label><select id="hw-part" name="pid" class="input" required>${s.participants.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+        <div class="field req"><label for="hw-nom">Номинация</label><select id="hw-nom" name="nomId" class="input" required>${s.nominations.map((n) => `<option value="${n.id}">${esc(n.name)}</option>`).join('')}</select></div>
+        <div class="field req"><label for="hw-cat">Категория</label><select id="hw-cat" name="cat" class="input">${CATEGORIES.map((x) => `<option value="${x.id}">${x.name}</option>`).join('')}</select></div>
+      </div>
+      <div class="row"><button class="btn primary" type="submit">Выдать номер</button></div>
+    </form>` : ''}
     ${ui.newParticipant ? `
     <form class="card stack" data-form="org-participant" style="border:2px solid var(--brand)">
       <div class="row-between"><h3>Новый участник</h3><button class="btn xs ghost" type="button" data-action="part-cancel">Отмена</button></div>
@@ -579,6 +608,7 @@ export function places() {
   const body = `
     <div class="page-head">
       <div class="col" style="gap:8px"><h1>Места и Гран-при</h1><p class="muted">Правило мест — настройка чемпионата. Всё пересчитывается сразу.</p></div>
+      <a class="btn" href="#/org/ceremony">${I.trophy}<span>Экран церемонии</span></a>
       ${pubBtn()}
     </div>
     <div class="grid-3">
@@ -634,6 +664,9 @@ function critName(n, critId) {
 
 export const actions = {
   'org-nom-tab': (el) => { ui.orgNomTab = el.dataset.tab; rerender(); },
+  'champ-format': (el) => { st().championship.format = el.dataset.format; save(); toast(el.dataset.format === 'offline' ? 'Формат: офлайн. Заполните площадку и расписание во вкладке «Сроки»' : 'Формат: онлайн'); rerender(); },
+  'hall-new': () => { ui.newParticipant = false; ui.hallWork = true; rerender(); },
+  'hall-cancel': () => { ui.hallWork = false; rerender(); },
   'part-new': () => { ui.bridge = null; ui.newParticipant = true; rerender(); },
   'nom-new': () => { ui.setupNomForm = true; rerender(); },
   'settings-tab': (el) => { ui.settingsTab = el.dataset.tab; rerender(); },
@@ -776,6 +809,16 @@ export const forms = {
       actions: [{ label: 'Добавить ещё судью', action: 'judge-new' }, { label: 'К участникам', href: '#/org/participants', primary: true }] };
     rerender();
   },
+  'hall-work': (form) => {
+    const d = Object.fromEntries(new FormData(form).entries());
+    const code = addWork({ nomId: d.nomId, pid: d.pid, cat: d.cat });
+    if (!code) { toast('Выберите номинацию'); return; }
+    const w = workByCode(code);
+    Object.assign(w, { status: 'submitted', hall: true });
+    save();
+    toast(`Номер работы: ${code}`);
+    rerender();
+  },
   'org-participant': (form) => {
     const d = Object.fromEntries(new FormData(form).entries());
     if (!d.name?.trim()) { toast('Укажите имя и фамилию'); form.name.focus(); return; }
@@ -829,6 +872,7 @@ export const changes = {
       savePage({ ...p, gallery }, files.length > 1 ? 'Фото добавлены' : 'Фото добавлено');
     } catch (e) { toast(e.message || 'Не удалось загрузить фото'); }
   },
+  'venue-field': (el) => { const c = st().championship; c.venue = { ...venueOf(c), [el.dataset.key]: el.value.trim() }; save(); toast('Сохранено'); rerender(); },
   'page-field': (el) => {
     const c = st().championship;
     const v = el.value.trim();
