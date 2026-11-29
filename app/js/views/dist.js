@@ -4,6 +4,7 @@
 import { st, ui, save } from '../store.js';
 import { esc, I, plural, rerender, toast, dateTime } from '../ui.js';
 import { shell } from './common.js';
+import { RETAIL, AGENT_RATE } from '../data.js';
 
 export const rub = (n) => `${n < 0 ? '−' : ''}${String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₽`;
 /** Сумма в вёрстке: не переводится и не разбирается словарём. */
@@ -19,7 +20,7 @@ export function totals(d) {
   const sum = (kind) => d.ledger.filter((x) => x.kind === kind).reduce((a, x) => a + Math.abs(x.amount), 0);
   return {
     orgs: d.orgs.length, champs: champs.length, active: champs.filter((c) => c.plan).length,
-    people: champs.reduce((a, c) => a + c.people, 0), charged: sum('activation') + sum('overage'), paid: sum('topup'),
+    people: champs.reduce((a, c) => a + c.people, 0), charged: sum('activation') + sum('overage'), reward: sum('reward'), paid: sum('topup'),
     balance: d.ledger.reduce((a, x) => a + x.amount, 0),
   };
 }
@@ -41,8 +42,8 @@ export function ledgerTable(d, limit = 0) {
       <thead><tr><th>Когда</th><th>Операция</th><th style="text-align:right">Сумма</th><th style="text-align:right">Остаток</th></tr></thead>
       <tbody>${(limit ? rows.slice(0, limit) : rows).map((x) => `
         <tr><td class="small muted">${dateTime(x.at)}</td>
-          <td class="small">${x.kind === 'topup' ? '<b>Пополнение баланса</b>' : x.kind === 'overage' ? `Сверх лимита · ${x.count} чел.` : `Активация · ${PLAN_NAME[x.plan]}`}${x.what ? `<div class="xs muted" ${x.kind === 'topup' ? '' : 'data-no-i18n'}>${esc(x.what)}</div>` : ''}</td>
-          <td class="num" style="text-align:right;color:${x.amount > 0 ? 'var(--ok)' : 'inherit'}"><b>${x.amount > 0 ? '+' : ''}${money(x.amount)}</b></td>
+          <td class="small">${x.kind === 'topup' ? '<b>Пополнение баланса</b>' : x.kind === 'reward' ? '<b>Вознаграждение агента</b>' : x.kind === 'grant' ? 'Активация за счёт платформы' : x.kind === 'overage' ? `Сверх лимита · ${x.count} чел.` : `Активация · ${PLAN_NAME[x.plan]}`}${x.what ? `<div class="xs muted" ${x.kind === 'topup' ? '' : 'data-no-i18n'}>${esc(x.what)}</div>` : ''}</td>
+          <td class="num" style="text-align:right;color:${x.amount > 0 ? 'var(--ok)' : 'inherit'}"><b>${x.amount > 0 ? '+' : ''}${x.kind === 'grant' ? '—' : money(x.amount)}</b></td>
           <td class="num small muted" style="text-align:right">${money(x.after)}</td></tr>`).join('')}</tbody>
     </table></div>`;
 }
@@ -51,10 +52,10 @@ export function ledgerTable(d, limit = 0) {
 export function champsTable(d, actions) {
   const rows = d.orgs.flatMap((o) => o.champs.map((c) => `
     <tr data-search="${esc((c.name + ' ' + o.name).toLowerCase())}" data-tags="${c.plan ? 'active' : 'draft'}">
-      <td><b data-no-i18n>${esc(c.name)}</b><div class="xs muted">${esc(o.name)}</div></td>
+      <td><b data-no-i18n>${esc(c.name)}</b><div class="xs muted">${esc(o.name)}</div>${o.own ? `<span class="chip peach" style="margin-top:6px">${actions ? 'ваш чемпионат' : 'чемпионат самого дистрибьютора'}</span>` : ''}</td>
       <td class="num" style="min-width:120px">${c.people ? `${c.people} <span class="xs muted">из ${d.limit}</span><div class="bar thin ${c.people > d.limit ? 'warn' : 'ok'}" style="margin-top:6px"><i style="width:${Math.min(100, Math.round((c.people / d.limit) * 100))}%"></i></div>${c.people > d.limit ? `<div class="xs" style="color:var(--warn);margin-top:4px">сверх лимита: ${c.people - d.limit}</div>` : ''}` : '—'}</td>
       <td>${c.plan ? `<span class="chip ok">${PLAN_NAME[c.plan]}</span>` : '<span class="chip warn">не активирован</span>'}</td>
-      <td>${c.plan || !actions ? (c.plan ? `<span class="xs muted">${dateTime(c.at)}</span>` : '<span class="xs muted">ждёт активации</span>')
+      <td>${c.plan || !actions ? (c.plan ? `<span class="xs muted">${dateTime(c.at)}</span>${c.free ? '<div class="xs" style="color:var(--brand)">за счёт платформы</div>' : ''}` : `<div class="col" style="gap:6px;align-items:flex-start"><span class="xs muted">ждёт активации</span><button class="btn xs" data-action="owner-grant" data-dist="${d.id}" data-org="${o.id}" data-champ="${c.id}">Активировать за счёт платформы</button></div>`)
     : `<div class="col" style="gap:6px;align-items:flex-start">${['judging', 'full'].map((p) => `<button class="btn xs ${p === 'full' ? 'primary' : ''}" data-action="dist-activate" data-org="${o.id}" data-champ="${c.id}" data-plan="${p}">${PLAN_NAME[p]} · ${rub(d.wholesale[p])}</button>`).join('')}</div>`}</td>
     </tr>`)).join('');
   return `
@@ -70,7 +71,7 @@ export function home() {
   const low = t.balance < d.wholesale.judging;
   const body = `
     <div class="page-head">
-      <div class="col" style="gap:8px"><h1 data-no-i18n>${esc(d.name)}</h1><p class="muted">Ваши организаторы и чемпионаты на рынке «${esc(d.market)}». Чемпионат начинает работать после активации — она списывает оптовую цену с баланса.</p></div>
+      <div class="col" style="gap:8px"><h1>Дистрибьютор · <span data-no-i18n>${esc(d.market)}</span></h1><p class="muted">Ваши организаторы и чемпионаты на рынке «${esc(d.market)}». Чемпионат начинает работать после активации — она списывает оптовую цену с баланса.</p></div>
     </div>
     ${kpis(t)}
     ${low ? `<section class="card lemon row-between"><span><b>Баланса не хватит на следующую активацию.</b> Пополните его, чтобы открывать новые чемпионаты.</span></section>` : ''}
@@ -113,6 +114,81 @@ export function home() {
   return shell('dist', body);
 }
 
+/** Организаторы, которых этот человек привёл как агент: продаёт портал, ей идёт вознаграждение. */
+const refsOf = (d) => (st().directOrgs || []).filter((o) => o.ref === d.id);
+const reward = (c) => Math.round(RETAIL[c.plan] * AGENT_RATE);
+
+export function agent() {
+  const d = mine();
+  const refs = refsOf(d);
+  const champs = refs.flatMap((o) => o.champs.map((c) => ({ o, c })));
+  const earned = champs.filter((x) => x.c.paid).reduce((a, x) => a + reward(x.c), 0);
+  const pending = champs.filter((x) => !x.c.paid).reduce((a, x) => a + reward(x.c), 0);
+  const link = `apexchamp.com/join?ref=${d.id}`;
+  const body = `
+    <div class="page-head">
+      <div class="col" style="gap:8px"><h1>Агент</h1><p class="muted">Организаторы из стран, где вы не дистрибьютор. Продаёт им портал напрямую, а вы получаете ${Math.round(AGENT_RATE * 100)} % от оплаты каждого их чемпионата.</p></div>
+    </div>
+    <div class="grid-4">
+      <section class="card kpi"><span class="label">Привели организаторов</span><span class="value">${refs.length}</span><span class="small muted">${[...new Set(refs.map((o) => o.country))].map((x) => `<span>${esc(x)}</span>`).join(', ')}</span></section>
+      <section class="card kpi"><span class="label">Их чемпионатов</span><span class="value">${champs.length}</span></section>
+      <section class="card kpi"><span class="label">Начислено</span><span class="value" style="font-size:30px">${money(earned)}</span><span class="small muted">зачислено на баланс дистрибьютора</span></section>
+      <section class="card kpi"><span class="label">Ожидает оплаты</span><span class="value" style="font-size:30px">${money(pending)}</span><span class="small muted">начислится, когда организатор оплатит</span></section>
+    </div>
+    <div class="two-col">
+      <div class="main stack">
+        <section class="card flat">
+          <div class="section-title"><h3>Кого вы привели</h3><span class="small muted">имён участников и оценок здесь нет</span></div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>Чемпионат и организатор</th><th>Тариф</th><th>Оплата</th><th style="text-align:right">Вознаграждение</th></tr></thead>
+            <tbody>${champs.map(({ o, c }) => `<tr>
+              <td><b data-no-i18n>${esc(c.name)}</b><div class="xs muted"><span>${esc(o.name)}</span> · <span>${esc(o.country)}</span></div></td>
+              <td>${PLAN_NAME[c.plan]} <span class="xs muted">· ${money(RETAIL[c.plan])}</span></td>
+              <td>${c.paid ? '<span class="chip ok">оплачен</span>' : '<span class="chip warn">ждёт оплаты</span>'}</td>
+              <td class="num" style="text-align:right"><b style="color:${c.paid ? 'var(--ok)' : 'var(--muted)'}">${c.paid ? '+' : ''}${money(reward(c))}</b></td>
+            </tr>`).join('')}</tbody>
+          </table></div>
+        </section>
+      </div>
+      <aside class="side">
+        <section class="card dark stack" style="gap:10px">
+          <h3 style="color:#fff">Ваша ссылка</h3>
+          <code class="small" style="background:rgba(255,255,255,.12);padding:10px 12px;border-radius:10px;word-break:break-all" data-no-i18n>${link}</code>
+          <span class="xs muted">Организатор, который оставит заявку по этой ссылке, закрепится за вами. Если он из России — попадёт к вам как дистрибьютору, из другой страны — как к агенту.</span>
+        </section>
+        <section class="card stack" style="gap:8px">
+          <h3>Как это работает</h3>
+          <ol class="ev-steps">
+            <li class="small">Вы даёте организатору ссылку или называете его владельцу платформы.</li>
+            <li class="small">Он покупает доступ у портала по обычной цене.</li>
+            <li class="small">После оплаты ${Math.round(AGENT_RATE * 100)} % зачисляются на ваш баланс дистрибьютора — ими можно оплачивать активации в России.</li>
+          </ol>
+          <p class="xs muted">Вознаграждение идёт за все чемпионаты приведённого организатора в течение года после первого.</p>
+        </section>
+      </aside>
+    </div>`;
+  return shell('dist/agent', body);
+}
+
+/** Все организаторы платформы по каналам: через дистрибьютора, напрямую, и кто кого привёл. */
+function channels() {
+  const s = st();
+  const list = s.distributors || [];
+  const direct = s.directOrgs || [];
+  const name = (id) => list.find((d) => d.id === id)?.person;
+  return `
+    <section class="card flat">
+      <div class="section-title"><h3>Каналы продаж</h3><span class="small muted">канал определяет страна организатора; менять его можете только вы</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Организатор</th><th>Страна</th><th>Канал</th><th>Кто привёл</th><th>Чемпионатов</th></tr></thead>
+        <tbody>
+          ${list.map((d) => `<tr><td><b>${d.orgs.length} ${plural(d.orgs.length, 'организатор', 'организатора', 'организаторов')}</b><div class="xs muted">список — в карточке дистрибьютора</div></td><td>${esc(d.market)}</td><td><span class="chip dark">Дистрибьютор</span> <span class="small" data-no-i18n>${esc(d.name)}</span></td><td class="muted">—</td><td class="num">${d.orgs.reduce((a, o) => a + o.champs.length, 0)}</td></tr>`).join('')}
+          ${direct.map((o) => `<tr><td><b>${esc(o.name)}</b></td><td>${esc(o.country)}</td><td><span class="chip">Напрямую</span></td><td>${o.ref ? `<span data-no-i18n>${esc(name(o.ref))}</span> <span class="xs muted">· агент, ${Math.round(AGENT_RATE * 100)} %</span>` : '<span class="muted">—</span>'}</td><td class="num">${o.champs.length}</td></tr>`).join('')}
+        </tbody>
+      </table></div>
+    </section>`;
+}
+
 /** Раздел «Дистрибьюторы» в кабинете владельца платформы. */
 export function ownerSection() {
   const list = st().distributors || [];
@@ -132,9 +208,10 @@ export function ownerSection() {
             <div class="col" style="gap:0"><span class="xs muted">Людей внутри</span><b style="font-size:22px">${t.people}</b></div>
             <div class="col" style="gap:0"><span class="xs muted">Списано за активации</span><b style="font-size:22px">${money(t.charged)}</b></div>
           </div>
-          <span class="small muted">Оплачено ${money(t.paid)} · на балансе ${money(t.balance)} · не активировано: ${t.champs - t.active}</span>
+          <span class="small muted">Оплачено ${money(t.paid)} · вознаграждение агента ${money(t.reward)} · на балансе ${money(t.balance)} · не активировано: ${t.champs - t.active}</span>
         </article>`; }).join('')}
-    </section>`;
+    </section>
+    ${channels()}`;
 }
 
 /** Дистрибьютор глазами владельца: те же цифры и тот же журнал, без права активировать. */
@@ -152,6 +229,18 @@ export function ownerView(id) {
 }
 
 export const actions = {
+  // Владелец открывает чемпионат бесплатно — для пилота. Запись остаётся в журнале, деньги не списываются.
+  'owner-grant': (el) => {
+    const d = distById(el.dataset.dist);
+    const org = d?.orgs.find((o) => o.id === el.dataset.org);
+    const champ = org?.champs.find((c) => c.id === el.dataset.champ);
+    if (!champ || champ.plan) return;
+    Object.assign(champ, { plan: 'full', at: Date.now(), free: true });
+    d.ledger.push({ kind: 'grant', plan: 'full', amount: 0, what: `${champ.name} · ${org.name}`, at: Date.now() });
+    save();
+    toast('Чемпионат активирован за счёт платформы');
+    rerender();
+  },
   'dist-activate': (el) => {
     const d = mine();
     const org = d.orgs.find((o) => o.id === el.dataset.org);

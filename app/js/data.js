@@ -5,12 +5,13 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 8;
+export const VERSION = 9;
 
 // Дистрибьютор на рынке РФ: 12 организаторов, 23 чемпионата, 875 человек. Все имена и названия вымышленные.
 // Чемпионат: [название, людей внутри, тариф (null — ещё не активирован)].
 const DIST_ORGS = [
-  ['Марина Соколова', [['Lash Stars Москва 2026', 40, 'full'], ['Lash Stars Весна 2027', 0, null]]],
+  // первая строка — сама дистрибьютор: она же организатор своих чемпионатов и активирует их со своего баланса
+  ['Екатерина Лаврова', [['Lash & Brow Cup 2026', 40, 'full'], ['Lash & Brow Cup Весна 2027', 0, null]]],
   ['Дарья Ветрова', [['Brow Battle Казань', 48, 'judging'], ['Brow Battle Онлайн', 41, 'judging']]],
   ['Алёна Крюкова', [['Северное сияние', 31, 'full']]],
   ['Инна Белова', [['Золотая ресница', 163, 'full'], ['Золотая ресница Junior', 33, 'judging'], ['Золотая ресница Зима 2027', 0, null]]],
@@ -23,6 +24,14 @@ const DIST_ORGS = [
   ['Вера Данилова', [['Lash Art Питер', 49, 'full'], ['Lash Art Онлайн', 31, 'judging']]],
   ['Элина Сафина', [['Tatar Lash Cup', 42, 'judging'], ['Tatar Brow Cup', 48, 'judging'], ['Tatar Cup Весна', 0, null]]],
 ];
+// Организаторы, которые покупают у портала напрямую (страны без дистрибьютора). ref — кто привёл: агент получает вознаграждение.
+export const RETAIL = { judging: 24900, full: 39900 };
+export const AGENT_RATE = 0.2;
+export const DIRECT_ORGS = [
+  { id: 'x1', name: 'Айше Йылмаз', country: 'Турция', ref: 'd1', champs: [{ name: 'Istanbul Lash Cup', plan: 'full', paid: true, daysAgo: 64 }] },
+  { id: 'x2', name: 'Лейла Мамедова', country: 'Азербайджан', ref: 'd1', champs: [{ name: 'Baku Brow Fest', plan: 'judging', paid: true, daysAgo: 31 }, { name: 'Baku Lash Open', plan: 'full', paid: false, daysAgo: 3 }] },
+  { id: 'x3', name: 'Мария Лопес', country: 'Мексика', ref: null, champs: [{ name: 'México Lash Masters', plan: 'full', paid: true, daysAgo: 48 }] },
+];
 const WHOLESALE = { judging: 14900, full: 23900 }; // оптовая цена за активацию; розница — 24 900 и 39 900
 // Лимит тарифа и оптовая цена за каждого человека сверх него (в рознице — 100 и 250 ₽).
 export const PLAN_LIMIT = 150;
@@ -32,7 +41,7 @@ function seedDistributor() {
   const ledger = [{ kind: 'topup', amount: 200000, what: 'оплата по счёту', at: Date.now() - 200 * day }];
   let n = 0;
   const orgs = DIST_ORGS.map(([name, champs], oi) => ({
-    id: 'o' + (oi + 1), name, email: `org${oi + 1}@example.com`,
+    id: 'o' + (oi + 1), name, email: `org${oi + 1}@example.com`, own: oi === 0,
     champs: champs.map(([cname, people, plan], ci) => {
       const at = Date.now() - (190 - n * 9) * day;
       if (plan) { n += 1; ledger.push({ kind: 'activation', plan, amount: -WHOLESALE[plan], what: `${cname} · ${name}`, at }); }
@@ -41,6 +50,10 @@ function seedDistributor() {
       return { id: `c${oi + 1}-${ci + 1}`, name: cname, people, plan, at: plan ? at : null };
     }),
   }));
+  // вознаграждение агента: 20 % от розничной цены оплаченных чемпионатов, которые она привела напрямую; зачисляется на баланс
+  for (const o of DIRECT_ORGS.filter((x) => x.ref === 'd1')) for (const c of o.champs.filter((x) => x.paid)) {
+    ledger.push({ kind: 'reward', amount: Math.round(RETAIL[c.plan] * AGENT_RATE), what: `${c.name} · ${o.name}, ${o.country}`, at: Date.now() - c.daysAgo * day });
+  }
   ledger.sort((a, b) => a.at - b.at);
   return { id: 'd1', name: 'ApexChamp Россия', market: 'Россия', person: 'Екатерина Лаврова', email: 'partner@example.com', wholesale: WHOLESALE, over: WHOLESALE_OVER, limit: PLAN_LIMIT, orgs, ledger };
 }
@@ -385,6 +398,7 @@ export function seed() {
     },
     // заявки «Стать судьёй» со страницы чемпионата; имена вымышленные
     distributors: [seedDistributor()],
+    directOrgs: DIRECT_ORGS,
     judgeApps: [
       { id: 'ja1', name: 'Регина Ахметова', email: 'regina@example.com', country: 'Казахстан', about: '9 лет в наращивании, тренер, судила два региональных чемпионата в 2025 году.', at: Date.now() - 86400000 },
       { id: 'ja2', name: 'Ольга Немчинова', email: 'nemchinova@example.com', country: 'Беларусь', about: 'Бровист с 2017 года, призёр Brow Battle, веду курсы по окрашиванию.', at: Date.now() - 3 * 3600000 },

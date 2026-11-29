@@ -76,6 +76,19 @@ export function header(active) {
   </header>`;
 }
 
+// Переключатель кабинетов для партнёра: один вход, три роли. Каждая видит своё.
+function partnerBar(active) {
+  const s = st().session;
+  if (!s || !(s.role === 'dist' || (s.role === 'org' && s.partner))) return '';
+  const tab = (on, label, sub, attrs) => `<button type="button" class="cab ${on ? 'on' : ''}" ${attrs}><b>${label}</b><span class="xs">${sub}</span></button>`;
+  return `
+    <nav class="cabs" aria-label="Мои кабинеты">
+      ${tab(s.role === 'dist' && active === 'dist', 'Дистрибьютор', 'Россия · организаторы и баланс', 'data-action="partner-as" data-role="dist" data-to="#/dist"')}
+      ${tab(s.role === 'dist' && active === 'dist/agent', 'Агент', 'кого привела в другие страны', 'data-action="partner-as" data-role="dist" data-to="#/dist/agent"')}
+      ${tab(s.role === 'org', 'Организатор', `<span data-no-i18n>${esc(st().championship.name)}</span>`, 'data-action="partner-as" data-role="org" data-to="#/org"')}
+    </nav>`;
+}
+
 export function footer() {
   return `
   <footer class="footer">
@@ -177,7 +190,7 @@ export function bridgeDialog() {
 }
 
 export function shell(active, body, actionbar = '') {
-  return `${header(active)}<main class="page">${body}</main>${actionbar}${footer()}${ui.navOpen ? navDrawer(active) : ''}${ui.roleModal ? roleModal() : ''}${ui.stageAsk ? stageDialog() : ''}${ui.bridge ? bridgeDialog() : ''}`;
+  return `${header(active)}<main class="page">${partnerBar(active)}${body}</main>${actionbar}${footer()}${ui.navOpen ? navDrawer(active) : ''}${ui.roleModal ? roleModal() : ''}${ui.stageAsk ? stageDialog() : ''}${ui.bridge ? bridgeDialog() : ''}`;
 }
 
 // Всплывающее окно «Выйти»: сразу предлагает, кем и в каком состоянии войти.

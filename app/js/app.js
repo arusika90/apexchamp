@@ -46,6 +46,7 @@ const ROUTES = [
   { p: 'owner/tenant/:id', v: owner.tenant, role: 'owner', t: 'Чемпионат' },
   { p: 'owner/dist/:id', v: dist.ownerView, role: 'owner', t: 'Дистрибьютор' },
   { p: 'dist', v: dist.home, role: 'dist', t: 'Мой рынок' },
+  { p: 'dist/agent', v: dist.agent, role: 'dist', t: 'Агент' },
 ];
 
 function match(path) {
@@ -81,7 +82,7 @@ function render() {
   if (path !== lastPath && ui.bridge && !ui.bridge.keep) ui.bridge = null;
   if (ui.bridge) ui.bridge.keep = false;
   const wasOpen = !!document.getElementById('role-modal');
-  const platformPage = ['login', 'dist', 'owner/dist/:id', 'roles', 'design', 'owner', 'register', 'pricing', 'landing', 'research', 'research/:id'].includes(m.r.p);
+  const platformPage = ['login', 'dist', 'dist/agent', 'owner/dist/:id', 'roles', 'design', 'owner', 'register', 'pricing', 'landing', 'research', 'research/:id'].includes(m.r.p);
   if (platformPage) resetTheme(); else applyTheme(s.championship.theme);
   document.documentElement.classList.toggle('platform', platformPage);
   document.getElementById('app').innerHTML = m.r.v(...m.params);
@@ -190,6 +191,13 @@ const common = {
     save();
     toast(`Вы вошли как ${ROLE_NAME[role].toLowerCase()}`);
     go('#/' + roleHome(role));
+  },
+  // один человек — несколько кабинетов: дистрибьютор, агент и организатор своих чемпионатов
+  'partner-as': (el) => {
+    const role = el.dataset.role;
+    st().session = role === 'org' ? { role: 'org', id: null, partner: true } : { role: 'dist', id: null };
+    save();
+    go(el.dataset.to || '#/' + roleHome(role));
   },
   'event-scroll': (el) => { document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'close-modal-link': (el) => { ui.roleModal = false; go(el.getAttribute('href')); },
@@ -318,7 +326,7 @@ const INPUTS = { ...results.inputs, ...judge.inputs, ...owner.inputs, 'table-sea
 
 function start() {
   load();
-  setNameSource(() => [...(st().participants || []), ...(st().judges || []), ...(st().judgeApps || []), ...(st().distributors || []).flatMap((d) => [{ name: d.person }, ...d.orgs])].map((x) => x.name).concat((st().tenants || []).map((x) => x.orgName)));
+  setNameSource(() => [...(st().participants || []), ...(st().judges || []), ...(st().judgeApps || []), ...(st().distributors || []).flatMap((d) => [{ name: d.person }, ...d.orgs]), ...(st().directOrgs || [])].map((x) => x.name).concat((st().tenants || []).map((x) => x.orgName)));
   document.addEventListener('click', (e) => {
     if (e.target.hasAttribute?.('data-stage-backdrop')) { ui.stageAsk = null; render(); return; }
     if (e.target.hasAttribute?.('data-bridge-backdrop')) { ui.bridge = null; render(); return; }

@@ -577,3 +577,10 @@ input[type="date"].input::-webkit-date-and-time-value, input[type="datetime-loca
   .ev-photo { aspect-ratio: 4 / 3; transform: rotate(2deg); }
 }
 @media (prefers-reduced-motion: reduce) { .ev-pic svg.ev-art, .ev-pic { animation: none; } }
+/* Переключатель кабинетов: один человек — дистрибьютор, агент и организатор */
+.cabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; padding: 6px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); }
+.cab { flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 10px 16px; border-radius: 14px; border: 0; background: transparent; cursor: pointer; color: var(--ink); }
+.cab .xs { color: var(--muted); }
+.cab:hover { background: var(--fill); }
+.cab.on { background: var(--dark); color: #fff; }
+.cab.on .xs { color: rgba(255, 255, 255, .7); }
