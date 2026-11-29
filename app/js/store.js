@@ -105,10 +105,27 @@ export function addJudge(d) {
   const id = 'j' + Date.now().toString(36);
   const name = String(d.name || '').trim();
   const [a, b] = name.split(/\s+/);
-  state.judges.push({ id, name, email: String(d.email || '').trim(), country: String(d.country || '').trim(), initials: initialsOf(name), short: b ? `${a} ${b[0]}.` : a, invite: { sentAt: Date.now(), confirmed: false, resent: 0 } });
+  state.judges.push({ id, name, email: String(d.email || '').trim(), country: String(d.country || '').trim(), title: String(d.title || '').trim(), bio: String(d.bio || '').trim(), photo: d.photo || null, initials: initialsOf(name), short: b ? `${a} ${b[0]}.` : a, invite: { sentAt: Date.now(), confirmed: false, resent: 0 } });
   for (const n of state.nominations) if ((d.nomIds || []).includes(n.id) && !n.judgeIds.includes(id)) n.judgeIds.push(id);
   save();
   return id;
+}
+
+/** Правка судьи: данные для страницы чемпионата (фото, регалии, описание) и номинации. */
+export function updateJudge(id, d) {
+  const j = judgeById(id);
+  if (!j) return;
+  const name = String(d.name || '').trim() || j.name;
+  const [a, b] = name.split(/\s+/);
+  Object.assign(j, { name, initials: initialsOf(name), short: b ? `${a} ${b[0]}.` : a });
+  for (const k of ['email', 'country', 'title', 'bio']) if (d[k] != null) j[k] = String(d[k]).trim();
+  if (d.photo !== undefined) j.photo = d.photo || null;
+  if (d.nomIds) for (const n of state.nominations) {
+    const on = d.nomIds.includes(n.id);
+    if (on && !n.judgeIds.includes(id)) n.judgeIds.push(id);
+    if (!on) n.judgeIds = n.judgeIds.filter((x) => x !== id);
+  }
+  save();
 }
 
 export function updateParticipant(id, d) {

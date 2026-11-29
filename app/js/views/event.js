@@ -133,13 +133,29 @@ function faq(c, stage, page) {
     </section>`;
 }
 
-function judgesCard() {
+/** Портрет судьи: фото или инициалы. */
+export const judgeFace = (j, cls = '') => (j.photo
+  ? `<img class="ev-face ${cls}" src="${j.photo}" alt="" loading="lazy">`
+  : `<span class="ev-face ${cls}" aria-hidden="true">${esc(j.initials)}</span>`);
+
+// Жюри: фото, страна, регалии; описание раскрывается по нажатию.
+function judgesSection() {
   const s = st();
   return `
-    <section class="card stack" style="gap:12px" data-reveal>
-      <div class="row-between"><h3>Судьи</h3><span class="small muted">${s.judges.length}</span></div>
-      <div class="ev-judges">
-        ${s.judges.map((j) => `<div class="row" style="gap:10px;flex-wrap:nowrap"><span class="avatar" aria-hidden="true">${esc(j.initials)}</span><div class="col" style="gap:0;min-width:0"><b class="small">${esc(j.name)}</b><span class="xs muted">${esc(j.country || '')}</span></div></div>`).join('')}
+    <section class="stack" style="gap:14px" data-reveal>
+      <div class="row-between"><h2>Жюри</h2><span class="small muted">${s.judges.length} ${plural(s.judges.length, 'судья', 'судьи', 'судей')} · оценивают вслепую</span></div>
+      <div class="ev-jury">
+        ${s.judges.map((j) => `
+          <details class="card ev-juror lift">
+            <summary>
+              ${judgeFace(j, 'lg')}
+              <b>${esc(j.name)}</b>
+              <span class="xs muted">${esc(j.country || '')}</span>
+              ${j.title ? `<span class="small" data-no-i18n>${esc(j.title)}</span>` : ''}
+              ${j.bio ? '<span class="xs ev-more">Подробнее</span>' : ''}
+            </summary>
+            ${j.bio ? `<p class="small muted" data-no-i18n>${esc(j.bio)}</p>` : ''}
+          </details>`).join('')}
       </div>
     </section>`;
 }
@@ -232,6 +248,7 @@ export function before() {
       <div class="main stack">
         ${stage === 'judging' ? judgingLive() : ''}
         ${nominations()}
+        ${page.showJudges ? judgesSection() : ''}
         ${gallery(page)}
         ${howJudged()}
         ${page.tagline && c.about ? `<section class="card stack" data-reveal><h2>О чемпионате</h2><p style="white-space:pre-wrap">${esc(c.about)}</p></section>` : ''}
@@ -239,7 +256,6 @@ export function before() {
       </div>
       <aside class="side">
         ${participateCard(c, stage)}
-        ${page.showJudges ? judgesCard() : ''}
         ${prizesInfo()}
         ${page.judgeApps ? judgeApply() : ''}
       </aside>

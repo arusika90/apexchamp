@@ -547,3 +547,13 @@ input[type="date"].input::-webkit-date-and-time-value, input[type="datetime-loca
 .ev-shot .btn { position: absolute; top: 8px; right: 8px; background: #fff; }
 .ev-shot.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--line-2); color: var(--muted); cursor: pointer; }
 .ev-shot.add:hover { border-color: var(--brand); color: var(--brand); }
+.ev-face { width: 36px; height: 36px; border-radius: 50%; background: var(--dark); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; object-fit: cover; flex: none; }
+.ev-face.lg { width: 84px; height: 84px; font-size: 26px; }
+.ev-jury { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+.ev-juror { padding: 18px; }
+.ev-juror summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.ev-juror summary::-webkit-details-marker { display: none; }
+.ev-juror summary .ev-face { margin-bottom: 8px; }
+.ev-juror .ev-more { color: var(--brand); font-weight: 600; margin-top: 4px; }
+.ev-juror[open] .ev-more { display: none; }
+.ev-juror p { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }

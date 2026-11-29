@@ -1,9 +1,9 @@
 // Кабинет организатора: видит и правит всё.
-import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, resendInvite } from '../store.js';
+import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, updateJudge, resendInvite } from '../store.js';
 import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll } from '../scoring.js';
 import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
 import { shell, stageChip, langsField } from './common.js';
-import { pageOf } from './event.js';
+import { pageOf, judgeFace } from './event.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
 import { TEMPLATE_NAMES } from '../data.js';
@@ -339,6 +339,58 @@ export function nomination(id) {
 }
 
 // ---------- Судьи ----------
+// Форма судьи: одна и та же для нового и для правки. Фото, регалии и описание показываются на странице чемпионата.
+function judgeForm(j) {
+  const s = st();
+  const v = (k) => esc(j?.[k] || '');
+  return `
+    <form class="card stack" data-form="org-judge" style="border:2px solid var(--brand)">
+      <div class="row-between"><h3>${j ? 'Судья' : 'Новый судья'}</h3><button class="btn xs ghost" type="button" data-action="judge-cancel">Отмена</button></div>
+      <div class="row" style="gap:20px;align-items:flex-start;flex-wrap:nowrap">
+        <div class="col" style="gap:8px;align-items:center;flex:none">
+          <span id="nj-photo-box">${j?.photo ? `<img class="ev-face lg" src="${j.photo}" alt="">` : `<span class="ev-face lg">${esc(j?.initials || '')}</span>`}</span>
+          <label class="btn xs file-btn">${I.photo}<span>Фото</span><input type="file" accept="image/png,image/jpeg,image/webp" data-change="judge-photo"></label>
+          <button class="btn xs ghost" type="button" data-action="judge-photo-remove">Убрать</button>
+          <input type="hidden" name="photo" id="nj-photo" value="${j?.photo || ''}">
+        </div>
+        <div class="stack" style="gap:12px;flex:1;min-width:0">
+          <div class="grid-3">
+            <div class="field req"><label for="nj-name">Имя и фамилия</label><input id="nj-name" name="name" class="input" required value="${v('name')}"></div>
+            <div class="field req"><label for="nj-email">Почта</label><input id="nj-email" name="email" class="input" type="email" required placeholder="для входа в ведомости" value="${v('email')}"></div>
+            <div class="field"><label for="nj-country">Страна <span class="opt">необязательно</span></label><input id="nj-country" name="country" class="input" value="${v('country')}"></div>
+          </div>
+          <div class="field"><label for="nj-title">Регалии одной строкой <span class="opt">необязательно</span></label><input id="nj-title" name="title" class="input" maxlength="80" placeholder="Тренер, призёр чемпионатов, 10 лет в профессии" value="${v('title')}"></div>
+          <div class="field"><label for="nj-bio">О судье <span class="opt">необязательно</span></label><textarea id="nj-bio" name="bio" class="input" style="min-height:90px" placeholder="Опыт, школа, достижения — два-три предложения">${v('bio')}</textarea><span class="xs muted">Фото, регалии и описание видят гости на странице чемпионата. Почту не видит никто, кроме вас.</span></div>
+        </div>
+      </div>
+      <div class="field req"><span class="label">Номинации, которые судит</span>
+        ${s.blocks.map((b) => `<div class="row" style="gap:10px;padding:6px 0"><b class="small muted" style="width:150px">${esc(b.name)}</b>${s.nominations.filter((n) => n.block === b.id).map((n) => `<label class="check small"><input type="checkbox" name="nom" value="${n.id}" ${j && n.judgeIds.includes(j.id) ? 'checked' : ''}>${esc(n.name)}</label>`).join('')}</div>`).join('')}
+        <span class="xs muted">Судья получит ссылку для входа и увидит только работы отмеченных номинаций, без имён участников.</span>
+      </div>
+      <div class="row"><button class="btn primary" type="submit">${j ? 'Сохранить' : 'Создать судью'}</button></div>
+    </form>`;
+}
+
+// Фото судьи: квадрат 400 px по центру кадра.
+function fitFace(file) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { reject(new Error('Нужна картинка JPG, PNG или WebP')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const S = 400;
+      const cv = document.createElement('canvas');
+      cv.width = S; cv.height = S;
+      const k = Math.max(S / img.width, S / img.height);
+      cv.getContext('2d').drawImage(img, (S - img.width * k) / 2, (S - img.height * k) / 2, img.width * k, img.height * k);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Это не картинка')); };
+    img.src = url;
+  });
+}
+
 export function judges() {
   const s = st();
   const rows = s.judges.map((j) => {
@@ -346,12 +398,12 @@ export function judges() {
     const noms = s.nominations.filter((n) => n.judgeIds.includes(j.id));
     const total = x.assigned - x.recused;
     return `<tr data-search="${esc((j.name + ' ' + j.country + ' ' + noms.map((n) => n.name).join(' ')).toLowerCase())}" data-tags="${x.left ? 'todo' : 'done'} ${j.invite && !j.invite.confirmed ? 'unconfirmed' : 'confirmed'} ${noms.map((n) => 'block-' + n.block).join(' ')}">
-      <td><div class="row" style="gap:10px"><span class="avatar" aria-hidden="true">${esc(j.initials)}</span><div><b>${esc(j.name)}</b><div class="xs muted">${esc(j.country)}</div></div></div></td>
+      <td><div class="row" style="gap:10px;flex-wrap:nowrap">${judgeFace(j)}<div><b>${esc(j.name)}</b><div class="xs muted">${esc(j.country)}</div>${j.title ? `<div class="xs muted" data-no-i18n>${esc(j.title)}</div>` : ''}${j.photo && j.bio ? '' : `<div class="xs" style="color:var(--warn)">${j.photo ? 'нет описания' : j.bio ? 'нет фото' : 'нет фото и описания'}</div>`}</div></div></td>
       <td class="small">${noms.map((n) => esc(n.name)).join(', ') || '—'}</td>
       <td>${inviteChip('judge', j)}</td>
       <td class="num">${x.sent} из ${total}${x.draft ? ` <span class="xs" style="color:var(--warn)">· ${x.draft} в черновике</span>` : ''}${x.recused ? ` <span class="xs muted">· ${x.recused} отвод</span>` : ''}</td>
       <td style="min-width:120px">${bar(total ? x.sent / total : 0, x.left ? 'warn' : 'ok')}</td>
-      <td><div class="row" style="gap:6px;flex-wrap:nowrap">${x.left ? `<button class="btn xs" data-action="remind" data-who="${esc(j.short)}">Напомнить</button>` : '<span class="chip ok">готово</span>'}<button class="btn xs ghost" data-action="impersonate" data-role="judge" data-id="${j.id}">Войти как</button></div></td>
+      <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn xs" data-action="judge-edit" data-id="${j.id}">Изменить</button>${x.left ? `<button class="btn xs" data-action="remind" data-who="${esc(j.short)}">Напомнить</button>` : '<span class="chip ok">готово</span>'}<button class="btn xs ghost" data-action="impersonate" data-role="judge" data-id="${j.id}">Войти как</button></div></td>
     </tr>`;
   }).join('');
   const body = `
@@ -367,20 +419,7 @@ export function judges() {
         <div class="row" style="gap:6px"><button class="btn s primary" data-action="japp-accept" data-id="${a.id}">Пригласить в жюри</button><button class="btn s ghost" data-action="japp-decline" data-id="${a.id}">Отклонить</button></div>
       </div>`).join('')}
     </section>` : ''}
-    ${ui.newJudge ? `
-    <form class="card stack" data-form="org-judge" style="border:2px solid var(--brand)">
-      <div class="row-between"><h3>Новый судья</h3><button class="btn xs ghost" type="button" data-action="judge-cancel">Отмена</button></div>
-      <div class="grid-3">
-        <div class="field req"><label for="nj-name">Имя и фамилия</label><input id="nj-name" name="name" class="input" required></div>
-        <div class="field req"><label for="nj-email">Почта</label><input id="nj-email" name="email" class="input" type="email" required placeholder="для входа в ведомости"></div>
-        <div class="field"><label for="nj-country">Страна <span class="opt">необязательно</span></label><input id="nj-country" name="country" class="input"></div>
-      </div>
-      <div class="field req"><span class="label">Номинации, которые судит</span>
-        ${s.blocks.map((b) => `<div class="row" style="gap:10px;padding:6px 0"><b class="small muted" style="width:150px">${esc(b.name)}</b>${s.nominations.filter((n) => n.block === b.id).map((n) => `<label class="check small"><input type="checkbox" name="nom" value="${n.id}">${esc(n.name)}</label>`).join('')}</div>`).join('')}
-        <span class="xs muted">Судья получит ссылку для входа и увидит только работы отмеченных номинаций, без имён участников. Номинации можно поменять позже на странице номинации.</span>
-      </div>
-      <div class="row"><button class="btn primary" type="submit">Создать судью</button></div>
-    </form>` : ''}
+    ${ui.newJudge || ui.editJudge ? judgeForm(judgeById(ui.editJudge)) : ''}
     <section class="card flat">
       ${tableToolbar('judges', 'Имя, страна, номинация', [['', 'Все'], ['todo', 'Не закончили'], ['done', 'Готово'], ['unconfirmed', 'Не подтвердили'], ['block-lash', 'Ресницы'], ['block-lami', 'Лами'], ['block-brows', 'Брови']])}
       <div class="table-wrap"><table class="table">
@@ -606,10 +645,15 @@ export const actions = {
     rerender();
   },
   'japp-decline': (el) => { const s = st(); s.judgeApps = (s.judgeApps || []).filter((x) => x.id !== el.dataset.id); save(); toast('Заявка отклонена'); rerender(); },
-  'judge-new': () => { ui.bridge = null; ui.newJudge = true; rerender(); },
+  'judge-edit': (el) => { ui.bridge = null; ui.newJudge = false; ui.editJudge = el.dataset.id; rerender(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+  'judge-photo-remove': () => {
+    document.getElementById('nj-photo').value = '';
+    document.getElementById('nj-photo-box').innerHTML = '<span class="ev-face lg"></span>';
+  },
+  'judge-new': () => { ui.bridge = null; ui.editJudge = null; ui.newJudge = true; rerender(); },
   'invite-resend': (el) => { const u = resendInvite(el.dataset.role, el.dataset.id); if (u) toast(`Приглашение отправлено ещё раз: ${u.email || u.name}`); rerender(); },
   'judge-new-link': () => { ui.newJudge = true; location.hash = '#/org/judges'; },
-  'judge-cancel': () => { ui.newJudge = false; rerender(); },
+  'judge-cancel': () => { ui.newJudge = false; ui.editJudge = null; rerender(); },
   'part-new-link': () => { ui.newParticipant = true; location.hash = '#/org/participants'; },
   'part-cancel': () => { ui.newParticipant = false; rerender(); },
   'theme-preset': (el) => { const c = st().championship; c.theme = { preset: el.dataset.id, brand: null, cta: null, bg: c.theme?.bg || 'theme' }; save(); toast('Тема применена'); rerender(); },
@@ -714,6 +758,13 @@ export const forms = {
     if (!d.name?.trim()) { toast('Укажите имя и фамилию'); form.name.focus(); return; }
     if (!d.email?.trim()) { toast('Нужна почта: по ней судья войдёт'); form.email.focus(); return; }
     if (!nomIds.length) { toast('Отметьте хотя бы одну номинацию'); return; }
+    if (ui.editJudge) {
+      updateJudge(ui.editJudge, { ...d, nomIds });
+      ui.editJudge = null;
+      toast('Судья сохранён');
+      rerender();
+      return;
+    }
     const id = addJudge({ ...d, nomIds });
     ui.newJudge = false;
     ui.bridge = { icon: 'ok', title: `Судья ${judgeById(id).short} добавлен`, lead: `Приглашение отправлено на ${d.email.trim()}. Статус «ожидает» сменится на «подтверждено» после первого входа.`,
@@ -748,6 +799,16 @@ export const changes = {
     save();
     toast(el.checked ? 'Язык подключён' : 'Язык отключён');
     rerender();
+  },
+  // фото судьи кладём в форму без перерисовки, чтобы не потерять то, что уже введено
+  'judge-photo': async (el) => {
+    const file = el.files && el.files[0];
+    if (!file) return;
+    try {
+      const src = await fitFace(file);
+      document.getElementById('nj-photo').value = src;
+      document.getElementById('nj-photo-box').innerHTML = `<img class="ev-face lg" src="${src}" alt="">`;
+    } catch (e) { toast(e.message || 'Не удалось загрузить фото'); }
   },
   'page-cover': async (el) => {
     const file = el.files && el.files[0];

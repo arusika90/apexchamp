@@ -7,6 +7,15 @@
 
 export const VERSION = 6;
 
+// Регалии и описание судей для страницы чемпионата. Вымышленные, как и имена.
+const JUDGE_ABOUT = [
+  { title: 'Тренер по наращиванию, 11 лет в профессии', bio: 'Основатель школы мастеров, автор курса по моделированию взгляда. Судит международные онлайн-чемпионаты с 2021 года.' },
+  { title: 'Призёр международных чемпионатов', bio: 'Первые места в номинациях «Классика» и «2–5 D». Преподаёт объёмное наращивание и готовит мастеров к чемпионатам.' },
+  { title: 'Эксперт по ламинированию', bio: 'Работает с составами с 2018 года, технолог бренда. В оценке особенно внимательна к изгибу и чистоте разделения.' },
+  { title: 'Бровист-тренер', bio: 'Специализируется на окрашивании и долговременной укладке бровей. Автор обучающих программ для начинающих мастеров.' },
+  { title: 'Судья с опытом 20+ чемпионатов', bio: 'В жюри региональных и международных чемпионатов. Известна подробными разборами работ для участников.' },
+];
+
 // Даты демо-чемпионата считаются от сегодняшнего дня, чтобы афиша и обратный отсчёт всегда были живыми.
 // У каждого этапа свои: во время приёма срок подачи впереди, после оглашения все даты в прошлом.
 const DAY_SHIFT = { setup: [30, 45, 47], submission: [9, 21, 23], judging: [-5, 7, 9], published: [-20, -7, -2] };
@@ -350,7 +359,7 @@ export function seed() {
     },
     blocks: BLOCKS,
     nominations,
-    judges: JUDGES.map(([id, name, country]) => ({ id, name, country, initials: initials(name), short: shortName(name) })),
+    judges: JUDGES.map(([id, name, country], i) => ({ id, name, country, email: `${id}@lashbrowcup.example`, initials: initials(name), short: shortName(name), photo: null, ...JUDGE_ABOUT[i % JUDGE_ABOUT.length] })),
     participants: PARTICIPANTS.map(([id, name, insta, country, free, gpWorks]) => ({ id, name, insta, country, free, paid: !free && id !== 'p20', cat: id === 'p20' ? 'junior' : undefined, gpWorks, initials: initials(name) })),
     works,
     sheets,
