@@ -85,6 +85,7 @@ export function home() {
           <div class="section-title"><h3>Движение по балансу</h3><span class="small muted">тот же журнал видит владелец платформы</span></div>
           ${ledgerTable(d)}
         </section>
+        ${moneyBlock(d, ['dist', 'own'], 'dist')}
       </div>
       <aside class="side">
         <form class="card dark stack" data-form="dist-topup" style="gap:12px">
@@ -112,6 +113,73 @@ export function home() {
       </aside>
     </div>`;
   return shell('dist', body);
+}
+
+// ---------- как делятся деньги ----------
+// Один и тот же расчёт показывается всем трём сторонам: владельцу — все варианты, дистрибьютору и агенту — свои.
+const SHARE = { portal: ['Порталу', 'var(--dark)'], dist: ['Дистрибьютору', 'var(--brand)'], agent: ['Агенту', 'var(--warn-bar)'], saved: ['Экономия', 'var(--fill-2)'] };
+/** Варианты продажи одного чемпионата на тарифе plan: кто платит, сколько и кому достаётся. */
+function scenarios(d, plan) {
+  const retail = RETAIL[plan];
+  const opt = d.wholesale[plan];
+  const fee = Math.round(retail * AGENT_RATE);
+  return {
+    dist: { title: 'Через дистрибьютора', where: 'Россия', pays: retail, to: 'организатор платит дистрибьютору', parts: [['portal', opt], ['dist', retail - opt]], note: 'Портал получает оптовую цену с баланса дистрибьютора в момент активации. Розничную цену дистрибьютор назначает сам — здесь рекомендованная.' },
+    own: { title: 'Свой чемпионат дистрибьютора', where: 'Россия', pays: opt, to: 'дистрибьютор платит порталу', parts: [['portal', opt], ['saved', retail - opt]], note: 'Дистрибьютор — сам организатор: активирует со своего баланса по оптовой цене, без наценки.' },
+    agent: { title: 'Напрямую, привёл агент', where: 'Турция, Азербайджан', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail - fee], ['agent', fee]], note: `Агент получает ${Math.round(AGENT_RATE * 100)} % от оплаченной суммы — зачётом на баланс дистрибьютора.` },
+    direct: { title: 'Напрямую', where: 'Мексика и другие страны', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail]], note: 'Дистрибьютора и агента нет — вся сумма остаётся порталу.' },
+    pilot: { title: 'Пилот за счёт платформы', where: 'по решению владельца', pays: 0, to: 'никто не платит', parts: [], note: 'Бесплатная активация: в журнале остаётся запись без списания.' },
+  };
+}
+
+/** Блок «Как делятся деньги». keys — какие варианты показать, me — чья доля подсвечена словом «вам». */
+function moneyBlock(d, keys, me) {
+  const plans = ['full', 'judging'];
+  const row = (sc) => {
+    const total = sc.parts.reduce((a, [, v]) => a + v, 0) || 1;
+    return `
+      <div class="split">
+        <div class="row-between" style="align-items:baseline"><b>${sc.title}</b><span class="small muted">${sc.to}: ${sc.pays ? money(sc.pays) : '—'}</span></div>
+        ${sc.parts.length ? `<div class="split-bar">${sc.parts.map(([who, v]) => `<i style="flex:${v};background:${SHARE[who][1]}"></i>`).join('')}</div>
+        <div class="row" style="gap:16px">${sc.parts.map(([who, v]) => `<span class="small"><i class="split-dot" style="background:${SHARE[who][1]}"></i>${who === me ? '<b>Вам</b>' : SHARE[who][0]} <b>${money(v)}</b> <span class="xs muted">${Math.round((v / total) * 100)} %</span></span>`).join('')}</div>` : ''}
+        <span class="xs muted">${sc.note}</span>
+      </div>`;
+  };
+  const cell = (plan, key, who) => { const p = scenarios(d, plan)[key].parts.find(([w]) => w === who); return p ? money(p[1]) : '<span class="muted">—</span>'; };
+  return `
+    <section class="card stack" style="gap:18px">
+      <div class="row-between"><h3>Как делятся деньги</h3><span class="small muted">пример на тарифе «${PLAN_NAME.full}» · розничная цена ${money(RETAIL.full)}</span></div>
+      ${keys.map((k) => row(scenarios(d, 'full')[k])).join('')}
+      <div class="table-wrap"><table class="table compact">
+        <thead><tr><th>Вариант</th><th>Тариф</th><th style="text-align:right">Платит организатор</th><th style="text-align:right">Порталу</th><th style="text-align:right">Дистрибьютору</th><th style="text-align:right">Агенту</th></tr></thead>
+        <tbody>${keys.flatMap((k) => plans.map((plan, i) => { const sc = scenarios(d, plan)[k]; return `<tr>
+          <td class="small">${i === 0 ? `<b>${sc.title}</b><div class="xs muted">${sc.where}</div>` : ''}</td><td class="small">${PLAN_NAME[plan]}</td>
+          <td class="num" style="text-align:right">${k === 'own' ? '<span class="muted">—</span>' : sc.pays ? money(sc.pays) : money(0)}</td>
+          <td class="num" style="text-align:right">${cell(plan, k, 'portal')}</td><td class="num" style="text-align:right">${cell(plan, k, 'dist')}</td><td class="num" style="text-align:right">${cell(plan, k, 'agent')}</td>
+        </tr>`; })).join('')}</tbody>
+      </table></div>
+      <p class="xs muted">Люди сверх лимита (${d.limit} в чемпионате): в рознице ${money(250)} и ${money(100)} за человека, порталу из них ${money(d.over.full)} и ${money(d.over.judging)} — остальное дистрибьютору. При прямой продаже доплата идёт порталу, агенту — ${Math.round(AGENT_RATE * 100)} % от неё.</p>
+    </section>`;
+}
+
+/** Доход портала по каналам — сводка для владельца. */
+function portalIncome() {
+  const s = st();
+  const viaDist = (s.distributors || []).reduce((a, d) => a + totals(d).charged, 0);
+  const rewards = (s.distributors || []).reduce((a, d) => a + totals(d).reward, 0);
+  const paid = (s.directOrgs || []).flatMap((o) => o.champs.filter((c) => c.paid).map((c) => ({ o, c })));
+  const withAgent = paid.filter((x) => x.o.ref).reduce((a, x) => a + RETAIL[x.c.plan], 0);
+  const noAgent = paid.filter((x) => !x.o.ref).reduce((a, x) => a + RETAIL[x.c.plan], 0);
+  const line = (label, sub, v, strong) => `<div class="row-between" style="padding:10px 0;border-top:1px solid var(--line)"><span class="col" style="gap:0"><span class="${strong ? 'b' : 'small'}">${label}</span>${sub ? `<span class="xs muted">${sub}</span>` : ''}</span><b class="num" style="${strong ? 'font-size:22px' : ''}">${v < 0 ? '−' : ''}${money(Math.abs(v))}</b></div>`;
+  return `
+    <section class="card stack" style="gap:4px">
+      <div class="row-between" style="margin-bottom:8px"><h3>Доход портала по каналам</h3><span class="small muted">за всё время, по оплаченным чемпионатам</span></div>
+      ${line('Через дистрибьюторов', 'оптовая цена активаций и доплаты за людей сверх лимита', viaDist)}
+      ${line('Напрямую, привёл агент', 'розничная цена', withAgent)}
+      ${line('Вознаграждение агентам', 'зачтено на их баланс дистрибьютора', -rewards)}
+      ${line('Напрямую', 'розничная цена, без посредников', noAgent)}
+      ${line('Итого порталу', '', viaDist + withAgent - rewards + noAgent, true)}
+    </section>`;
 }
 
 /** Организаторы, которых этот человек привёл как агент: продаёт портал, ей идёт вознаграждение. */
@@ -149,6 +217,7 @@ export function agent() {
             </tr>`).join('')}</tbody>
           </table></div>
         </section>
+        ${moneyBlock(d, ['agent'], 'agent')}
       </div>
       <aside class="side">
         <section class="card dark stack" style="gap:10px">
@@ -211,7 +280,9 @@ export function ownerSection() {
           <span class="small muted">Оплачено ${money(t.paid)} · вознаграждение агента ${money(t.reward)} · на балансе ${money(t.balance)} · не активировано: ${t.champs - t.active}</span>
         </article>`; }).join('')}
     </section>
-    ${channels()}`;
+    ${channels()}
+    ${portalIncome()}
+    ${list[0] ? moneyBlock(list[0], ['dist', 'own', 'agent', 'direct', 'pilot'], 'portal') : ''}`;
 }
 
 /** Дистрибьютор глазами владельца: те же цифры и тот же журнал, без права активировать. */
