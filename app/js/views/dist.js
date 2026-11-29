@@ -4,11 +4,11 @@
 import { st, ui, save } from '../store.js';
 import { esc, I, plural, rerender, toast, dateTime } from '../ui.js';
 import { shell } from './common.js';
-import { RETAIL, AGENT_RATE } from '../data.js';
+import { RETAIL, AGENT_RATE, HOLD_DAYS } from '../data.js';
 
 export const rub = (n) => `${n < 0 ? '−' : ''}${String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₽`;
 /** Сумма в вёрстке: не переводится и не разбирается словарём. */
-const money = (n) => `<span data-no-i18n>${rub(n)}</span>`;
+const money = (n) => `<span data-no-i18n style="white-space:nowrap">${rub(n)}</span>`;
 const PLAN_NAME = { judging: 'Судейство', full: 'Полный' };
 export const distById = (id) => (st().distributors || []).find((d) => d.id === id) || null;
 /** Дистрибьютор, под которым открыт кабинет. В демо он один. */
@@ -126,7 +126,7 @@ function scenarios(d, plan) {
   return {
     dist: { title: 'Через дистрибьютора', where: 'Россия', pays: retail, to: 'организатор платит дистрибьютору', parts: [['portal', opt], ['dist', retail - opt]], note: 'Портал получает оптовую цену с баланса дистрибьютора в момент активации. Розничную цену дистрибьютор назначает сам — здесь рекомендованная.' },
     own: { title: 'Свой чемпионат дистрибьютора', where: 'Россия', pays: opt, to: 'дистрибьютор платит порталу', parts: [['portal', opt], ['saved', retail - opt]], note: 'Дистрибьютор — сам организатор: активирует со своего баланса по оптовой цене, без наценки.' },
-    agent: { title: 'Напрямую, привёл агент', where: 'Турция, Азербайджан', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail - fee], ['agent', fee]], note: `Агент получает ${Math.round(AGENT_RATE * 100)} % от оплаченной суммы — зачётом на баланс дистрибьютора.` },
+    agent: { title: 'Напрямую, привёл агент', where: 'Турция, Азербайджан', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail - fee], ['agent', fee]], note: `Агент получает ${Math.round(AGENT_RATE * 100)} % от оплаченной суммы — зачётом на баланс дистрибьютора через ${HOLD_DAYS} дней после оплаты.` },
     direct: { title: 'Напрямую', where: 'Мексика и другие страны', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail]], note: 'Дистрибьютора и агента нет — вся сумма остаётся порталу.' },
     pilot: { title: 'Пилот за счёт платформы', where: 'по решению владельца', pays: 0, to: 'никто не платит', parts: [], note: 'Бесплатная активация: в журнале остаётся запись без списания.' },
   };
@@ -135,11 +135,12 @@ function scenarios(d, plan) {
 /** Блок «Как делятся деньги». keys — какие варианты показать, me — чья доля подсвечена словом «вам». */
 function moneyBlock(d, keys, me) {
   const plans = ['full', 'judging'];
-  const row = (sc) => {
+  const wide = keys.length > 2; // владельцу — все варианты и сводная таблица; партнёру — свои варианты по обоим тарифам
+  const row = (sc, plan) => {
     const total = sc.parts.reduce((a, [, v]) => a + v, 0) || 1;
     return `
       <div class="split">
-        <div class="row-between" style="align-items:baseline"><b>${sc.title}</b><span class="small muted">${sc.to}: ${sc.pays ? money(sc.pays) : '—'}</span></div>
+        <div class="row-between" style="align-items:baseline"><b>${sc.title}${wide ? '' : ` <span class="chip" style="margin-left:6px">${PLAN_NAME[plan]}</span>`}</b><span class="small muted">${sc.to}: ${sc.pays ? money(sc.pays) : '—'}</span></div>
         ${sc.parts.length ? `<div class="split-bar">${sc.parts.map(([who, v]) => `<i style="flex:${v};background:${SHARE[who][1]}"></i>`).join('')}</div>
         <div class="row" style="gap:16px">${sc.parts.map(([who, v]) => `<span class="small"><i class="split-dot" style="background:${SHARE[who][1]}"></i>${who === me ? '<b>Вам</b>' : SHARE[who][0]} <b>${money(v)}</b> <span class="xs muted">${Math.round((v / total) * 100)} %</span></span>`).join('')}</div>` : ''}
         <span class="xs muted">${sc.note}</span>
@@ -148,16 +149,16 @@ function moneyBlock(d, keys, me) {
   const cell = (plan, key, who) => { const p = scenarios(d, plan)[key].parts.find(([w]) => w === who); return p ? money(p[1]) : '<span class="muted">—</span>'; };
   return `
     <section class="card stack" style="gap:18px">
-      <div class="row-between"><h3>Как делятся деньги</h3><span class="small muted">пример на тарифе «${PLAN_NAME.full}» · розничная цена ${money(RETAIL.full)}</span></div>
-      ${keys.map((k) => row(scenarios(d, 'full')[k])).join('')}
-      <div class="table-wrap"><table class="table compact">
+      <div class="row-between"><h3>Как делятся деньги</h3><span class="small muted">${wide ? `пример на тарифе «${PLAN_NAME.full}» · розничная цена ${money(RETAIL.full)}` : 'по обоим тарифам'}</span></div>
+      ${keys.flatMap((k) => (wide ? ['full'] : plans).map((plan) => row(scenarios(d, plan)[k], plan))).join('')}
+      ${wide ? `<div class="table-wrap"><table class="table compact">
         <thead><tr><th>Вариант</th><th>Тариф</th><th style="text-align:right">Платит организатор</th><th style="text-align:right">Порталу</th><th style="text-align:right">Дистрибьютору</th><th style="text-align:right">Агенту</th></tr></thead>
         <tbody>${keys.flatMap((k) => plans.map((plan, i) => { const sc = scenarios(d, plan)[k]; return `<tr>
           <td class="small">${i === 0 ? `<b>${sc.title}</b><div class="xs muted">${sc.where}</div>` : ''}</td><td class="small">${PLAN_NAME[plan]}</td>
           <td class="num" style="text-align:right">${k === 'own' ? '<span class="muted">—</span>' : sc.pays ? money(sc.pays) : money(0)}</td>
           <td class="num" style="text-align:right">${cell(plan, k, 'portal')}</td><td class="num" style="text-align:right">${cell(plan, k, 'dist')}</td><td class="num" style="text-align:right">${cell(plan, k, 'agent')}</td>
         </tr>`; })).join('')}</tbody>
-      </table></div>
+      </table></div>` : ''}
       <p class="xs muted">Люди сверх лимита (${d.limit} в чемпионате): в рознице ${money(250)} и ${money(100)} за человека, порталу из них ${money(d.over.full)} и ${money(d.over.judging)} — остальное дистрибьютору. При прямой продаже доплата идёт порталу, агенту — ${Math.round(AGENT_RATE * 100)} % от неё.</p>
     </section>`;
 }
@@ -166,7 +167,9 @@ function moneyBlock(d, keys, me) {
 function portalIncome() {
   const s = st();
   const viaDist = (s.distributors || []).reduce((a, d) => a + totals(d).charged, 0);
-  const rewards = (s.distributors || []).reduce((a, d) => a + totals(d).reward, 0);
+  const refPaid = (s.directOrgs || []).filter((o) => o.ref).flatMap((o) => o.champs.filter((c) => c.paid));
+  const rewards = refPaid.reduce((a, c) => a + reward(c), 0);
+  const held = refPaid.filter((c) => rewardState(c) === 'hold').reduce((a, c) => a + reward(c), 0);
   const paid = (s.directOrgs || []).flatMap((o) => o.champs.filter((c) => c.paid).map((c) => ({ o, c })));
   const withAgent = paid.filter((x) => x.o.ref).reduce((a, x) => a + RETAIL[x.c.plan], 0);
   const noAgent = paid.filter((x) => !x.o.ref).reduce((a, x) => a + RETAIL[x.c.plan], 0);
@@ -176,7 +179,7 @@ function portalIncome() {
       <div class="row-between" style="margin-bottom:8px"><h3>Доход портала по каналам</h3><span class="small muted">за всё время, по оплаченным чемпионатам</span></div>
       ${line('Через дистрибьюторов', 'оптовая цена активаций и доплаты за людей сверх лимита', viaDist)}
       ${line('Напрямую, привёл агент', 'розничная цена', withAgent)}
-      ${line('Вознаграждение агентам', 'зачтено на их баланс дистрибьютора', -rewards)}
+      ${line('Вознаграждение агентам', held ? `зачётом на баланс дистрибьютора; из них на удержании ${money(held)}` : 'зачтено на их баланс дистрибьютора', -rewards)}
       ${line('Напрямую', 'розничная цена, без посредников', noAgent)}
       ${line('Итого порталу', '', viaDist + withAgent - rewards + noAgent, true)}
     </section>`;
@@ -185,13 +188,18 @@ function portalIncome() {
 /** Организаторы, которых этот человек привёл как агент: продаёт портал, ей идёт вознаграждение. */
 const refsOf = (d) => (st().directOrgs || []).filter((o) => o.ref === d.id);
 const reward = (c) => Math.round(RETAIL[c.plan] * AGENT_RATE);
+// Состояние вознаграждения: ждёт оплаты → на удержании (14 дней после оплаты, на случай возврата) → начислено на баланс.
+const rewardState = (c) => (!c.paid ? 'unpaid' : c.daysAgo < HOLD_DAYS ? 'hold' : 'done');
+const releaseDate = (c) => new Date(Date.now() + (HOLD_DAYS - c.daysAgo) * 86400000).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 export function agent() {
   const d = mine();
   const refs = refsOf(d);
   const champs = refs.flatMap((o) => o.champs.map((c) => ({ o, c })));
-  const earned = champs.filter((x) => x.c.paid).reduce((a, x) => a + reward(x.c), 0);
-  const pending = champs.filter((x) => !x.c.paid).reduce((a, x) => a + reward(x.c), 0);
+  const sumOf = (state) => champs.filter((x) => rewardState(x.c) === state).reduce((a, x) => a + reward(x.c), 0);
+  const earned = sumOf('done');
+  const held = sumOf('hold');
+  const pending = sumOf('unpaid');
   const link = `apexchamp.com/join?ref=${d.id}`;
   const body = `
     <div class="page-head">
@@ -199,8 +207,8 @@ export function agent() {
     </div>
     <div class="grid-4">
       <section class="card kpi"><span class="label">Привели организаторов</span><span class="value">${refs.length}</span><span class="small muted">${[...new Set(refs.map((o) => o.country))].map((x) => `<span>${esc(x)}</span>`).join(', ')}</span></section>
-      <section class="card kpi"><span class="label">Их чемпионатов</span><span class="value">${champs.length}</span></section>
       <section class="card kpi"><span class="label">Начислено</span><span class="value" style="font-size:30px">${money(earned)}</span><span class="small muted">зачислено на баланс дистрибьютора</span></section>
+      <section class="card kpi"><span class="label">На удержании</span><span class="value" style="font-size:30px">${money(held)}</span><span class="small muted">${HOLD_DAYS} дней после оплаты, на случай возврата</span></section>
       <section class="card kpi"><span class="label">Ожидает оплаты</span><span class="value" style="font-size:30px">${money(pending)}</span><span class="small muted">начислится, когда организатор оплатит</span></section>
     </div>
     <div class="two-col">
@@ -213,7 +221,7 @@ export function agent() {
               <td><b data-no-i18n>${esc(c.name)}</b><div class="xs muted"><span>${esc(o.name)}</span> · <span>${esc(o.country)}</span></div></td>
               <td>${PLAN_NAME[c.plan]} <span class="xs muted">· ${money(RETAIL[c.plan])}</span></td>
               <td>${c.paid ? '<span class="chip ok">оплачен</span>' : '<span class="chip warn">ждёт оплаты</span>'}</td>
-              <td class="num" style="text-align:right"><b style="color:${c.paid ? 'var(--ok)' : 'var(--muted)'}">${c.paid ? '+' : ''}${money(reward(c))}</b></td>
+              <td class="num" style="text-align:right"><b style="color:${rewardState(c) === 'done' ? 'var(--ok)' : 'var(--muted)'}">${rewardState(c) === 'done' ? '+' : ''}${money(reward(c))}</b><div class="xs muted">${rewardState(c) === 'done' ? 'на балансе' : rewardState(c) === 'hold' ? `удержание до ${releaseDate(c)}` : 'после оплаты'}</div></td>
             </tr>`).join('')}</tbody>
           </table></div>
         </section>
@@ -230,9 +238,9 @@ export function agent() {
           <ol class="ev-steps">
             <li class="small">Вы даёте организатору ссылку или называете его владельцу платформы.</li>
             <li class="small">Он покупает доступ у портала по обычной цене.</li>
-            <li class="small">После оплаты ${Math.round(AGENT_RATE * 100)} % зачисляются на ваш баланс дистрибьютора — ими можно оплачивать активации в России.</li>
+            <li class="small">Через ${HOLD_DAYS} дней после оплаты ${Math.round(AGENT_RATE * 100)} % зачисляются на ваш баланс дистрибьютора — ими можно оплачивать активации в России.</li>
           </ol>
-          <p class="xs muted">Вознаграждение идёт за все чемпионаты приведённого организатора в течение года после первого.</p>
+          <p class="xs muted">Вознаграждение идёт за все чемпионаты приведённого организатора в течение года после первого. Если организатору вернули деньги в первые ${HOLD_DAYS} дней, вознаграждение не начисляется.</p>
         </section>
       </aside>
     </div>`;

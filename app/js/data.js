@@ -5,7 +5,7 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 9;
+export const VERSION = 10;
 
 // Дистрибьютор на рынке РФ: 12 организаторов, 23 чемпионата, 875 человек. Все имена и названия вымышленные.
 // Чемпионат: [название, людей внутри, тариф (null — ещё не активирован)].
@@ -27,9 +27,10 @@ const DIST_ORGS = [
 // Организаторы, которые покупают у портала напрямую (страны без дистрибьютора). ref — кто привёл: агент получает вознаграждение.
 export const RETAIL = { judging: 24900, full: 39900 };
 export const AGENT_RATE = 0.2;
+export const HOLD_DAYS = 14; // вознаграждение агента начисляется через столько дней после оплаты — на случай возврата
 export const DIRECT_ORGS = [
   { id: 'x1', name: 'Айше Йылмаз', country: 'Турция', ref: 'd1', champs: [{ name: 'Istanbul Lash Cup', plan: 'full', paid: true, daysAgo: 64 }] },
-  { id: 'x2', name: 'Лейла Мамедова', country: 'Азербайджан', ref: 'd1', champs: [{ name: 'Baku Brow Fest', plan: 'judging', paid: true, daysAgo: 31 }, { name: 'Baku Lash Open', plan: 'full', paid: false, daysAgo: 3 }] },
+  { id: 'x2', name: 'Лейла Мамедова', country: 'Азербайджан', ref: 'd1', champs: [{ name: 'Baku Brow Fest', plan: 'judging', paid: true, daysAgo: 6 }, { name: 'Baku Lash Open', plan: 'full', paid: false, daysAgo: 3 }] },
   { id: 'x3', name: 'Мария Лопес', country: 'Мексика', ref: null, champs: [{ name: 'México Lash Masters', plan: 'full', paid: true, daysAgo: 48 }] },
 ];
 const WHOLESALE = { judging: 14900, full: 23900 }; // оптовая цена за активацию; розница — 24 900 и 39 900
@@ -50,9 +51,9 @@ function seedDistributor() {
       return { id: `c${oi + 1}-${ci + 1}`, name: cname, people, plan, at: plan ? at : null };
     }),
   }));
-  // вознаграждение агента: 20 % от розничной цены оплаченных чемпионатов, которые она привела напрямую; зачисляется на баланс
-  for (const o of DIRECT_ORGS.filter((x) => x.ref === 'd1')) for (const c of o.champs.filter((x) => x.paid)) {
-    ledger.push({ kind: 'reward', amount: Math.round(RETAIL[c.plan] * AGENT_RATE), what: `${c.name} · ${o.name}, ${o.country}`, at: Date.now() - c.daysAgo * day });
+  // вознаграждение агента: 20 % от оплаченных чемпионатов, которые она привела напрямую; зачисляется на баланс после удержания
+  for (const o of DIRECT_ORGS.filter((x) => x.ref === 'd1')) for (const c of o.champs.filter((x) => x.paid && x.daysAgo >= HOLD_DAYS)) {
+    ledger.push({ kind: 'reward', amount: Math.round(RETAIL[c.plan] * AGENT_RATE), what: `${c.name} · ${o.name}, ${o.country}`, at: Date.now() - (c.daysAgo - HOLD_DAYS) * day });
   }
   ledger.sort((a, b) => a.at - b.at);
   return { id: 'd1', name: 'ApexChamp Россия', market: 'Россия', person: 'Екатерина Лаврова', email: 'partner@example.com', wholesale: WHOLESALE, over: WHOLESALE_OVER, limit: PLAN_LIMIT, orgs, ledger };
