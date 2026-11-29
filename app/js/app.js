@@ -1,5 +1,6 @@
 // Точка входа: пароль на вход, роутер на hash, делегирование событий, общие действия.
-import { gate } from './gate.js';
+import { isUnlocked, lock, checkPassword, renderLogin } from './gate.js';
+import { PERSONAS } from './personas.js';
 import { initI18n, setNameSource } from './i18n.js';
 import { applyTheme, resetTheme } from './theme.js';
 import { load, st, ui, save, roleHome, resetData, addParticipant, updateParticipant, sessionUser, confirmInvite } from './store.js';
@@ -18,13 +19,15 @@ import * as landing from './views/landing.js';
 import * as research from './views/research.js';
 
 const ROUTES = [
-  { p: 'roles', v: roles.render, t: 'Выбор роли' },
-  { p: 'register', v: roles.register, t: 'Регистрация' },
-  { p: 'design', v: design.render, t: 'Дизайн-система' },
+  { p: 'login', v: () => renderLogin(ui.loginError || ''), t: 'Вход' },
+  // demo: страницы полного демо-режима (пароль от него отдельный); only: кроме демо-режима, открыты этой роли
+  { p: 'roles', v: roles.render, t: 'Выбор роли', demo: true },
+  { p: 'register', v: roles.register, t: 'Регистрация', demo: true },
+  { p: 'design', v: design.render, t: 'Дизайн-система', demo: true, only: 'designer' },
   { p: 'pricing', v: pricing.render, t: 'Тарифы' },
   { p: 'landing', v: landing.render, t: 'О платформе' },
-  { p: 'research', v: research.list, t: 'Исследования' },
-  { p: 'research/:id', v: research.doc, t: 'Исследование' },
+  { p: 'research', v: research.list, t: 'Исследования', demo: true, only: 'researcher' },
+  { p: 'research/:id', v: research.doc, t: 'Исследование', demo: true, only: 'researcher' },
   { p: 'results', v: results.render, t: 'Результаты' },
   { p: 'org', v: org.dashboard, role: 'org', t: 'Обзор' },
   { p: 'org/settings', v: org.settings, role: 'org', t: 'Чемпионат' },
@@ -55,7 +58,9 @@ function match(path) {
   return null;
 }
 
-const home = () => '#/' + (st().session ? roleHome(st().session.role) : 'roles');
+// Куда вести человека по умолчанию: в его кабинет; без входа — на лендинг (в демо-режиме — к выбору роли).
+const home = () => '#/' + (st().session ? roleHome(st().session.role) : isUnlocked() ? 'roles' : 'landing');
+const entry = () => (isUnlocked() ? '#/roles' : '#/login');
 let lastPath = null;
 
 function render() {
@@ -63,14 +68,16 @@ function render() {
   const m = path ? match(path) : null;
   if (!m) { location.replace(home()); return; }
   const s = st();
-  if (m.r.role && s.session?.role !== m.r.role) { location.replace(home()); return; }
-  if (m.r.role && !s.session) { location.replace('#/roles'); return; }
+  if (m.r.role && !s.session) { location.replace(entry()); return; }
+  if (m.r.role && s.session.role !== m.r.role) { location.replace(home()); return; }
+  if (m.r.demo && !isUnlocked() && !(m.r.only && s.session?.role === m.r.only)) { location.replace(s.session ? home() : '#/login'); return; }
+  if (m.r.p !== 'login') ui.loginError = '';
   if (path !== lastPath && ui.roleModal) ui.roleModal = false;
   if (path !== lastPath) ui.navOpen = false;
   if (path !== lastPath && ui.bridge && !ui.bridge.keep) ui.bridge = null;
   if (ui.bridge) ui.bridge.keep = false;
   const wasOpen = !!document.getElementById('role-modal');
-  const platformPage = ['roles', 'design', 'owner', 'register', 'pricing', 'landing', 'research', 'research/:id'].includes(m.r.p);
+  const platformPage = ['login', 'roles', 'design', 'owner', 'register', 'pricing', 'landing', 'research', 'research/:id'].includes(m.r.p);
   if (platformPage) resetTheme(); else applyTheme(s.championship.theme);
   document.documentElement.classList.toggle('platform', platformPage);
   document.getElementById('app').innerHTML = m.r.v(...m.params);
@@ -183,7 +190,15 @@ const common = {
     ui.roleModal = false;
     save();
     toast('Вы вышли из аккаунта');
-    go('#/roles');
+    go(isUnlocked() ? '#/roles' : '#/landing');
+  },
+  'lock-demo': () => {
+    lock();
+    st().session = null;
+    ui.roleModal = false;
+    save();
+    toast('Демо-режим закрыт');
+    go('#/landing');
   },
   impersonate: (el) => {
     st().session = { role: el.dataset.role, id: el.dataset.id || null, by: st().session?.role === 'owner' ? 'owner' : 'org' };
@@ -220,7 +235,30 @@ const common = {
   'profile-cancel': () => { ui.editProfile = false; rerender(); },
 };
 
+/** Вход в кабинет роли по паролю: тот же пользователь, что в демо для текущего этапа чемпионата. */
+function enterRole(role) {
+  const s = st();
+  const persona = (PERSONAS[role] || []).find((x) => x.stage === s.championship.stage) || (PERSONAS[role] || [])[0];
+  const id = persona?.user || null;
+  if (role === 'owner') s.ownerPreset = 'all';
+  s.session = { role, id };
+  ui.roleModal = false;
+  ui.expanded = {};
+  ui.newWork = false;
+  confirmInvite(role, id);
+  save();
+  toast(`Вы вошли как ${ROLE_NAME[role].toLowerCase()}`);
+  go('#/' + roleHome(role));
+}
+
 const FORMS = {
+  'login-pass': async (form) => {
+    const found = await checkPassword(form.password.value);
+    if (!found) { ui.loginError = 'Пароль не подошёл'; render(); document.getElementById('gate-pass')?.focus(); return; }
+    ui.loginError = '';
+    if (found.demo) { toast('Открыт полный демо-режим: можно менять роли и этапы'); go('#/roles'); return; }
+    enterRole(found.role);
+  },
   register: (form) => {
     const d = Object.fromEntries(new FormData(form).entries());
     if (!d.name?.trim()) { toast('Укажите имя и фамилию'); form.name.focus(); return; }
@@ -291,4 +329,4 @@ function start() {
 }
 
 await initI18n();
-if (gate(start)) start();
+start();

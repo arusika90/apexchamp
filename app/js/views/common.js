@@ -2,6 +2,7 @@
 import { st, ui, sessionUser, judgeById, partById, roleHome } from '../store.js';
 import { esc, I } from '../ui.js';
 import { langSwitch, LANGS, PLATFORM_LANGS, EXTRA_LANGS } from '../i18n.js';
+import { isUnlocked } from '../gate.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
 
 // Страница чемпионата (белый лейбл) или страница платформы.
@@ -57,13 +58,19 @@ export function header(active) {
     ? `${impersonated ? `<button class="btn xs" style="background:var(--peach);color:var(--brand-ink)" data-action="back-to-org">${s.session.by === 'owner' ? 'Вернуться к платформе' : 'Вернуться к организатору'}</button>` : ''}
        <button type="button" class="avatar-btn" data-action="open-role-modal" title="${esc(u.name)} · ${ROLE_NAME[role]}${currentState() ? ' · ' + esc(currentState()) : ''}. Нажмите, чтобы сменить роль или выйти" aria-label="${esc(u.name)}, ${ROLE_NAME[role]}. Сменить роль или выйти" aria-haspopup="dialog"><span class="avatar ${role === 'org' || role === 'designer' || role === 'owner' || role === 'researcher' ? 'brand' : ''}">${esc(u.initials)}</span></button>`
     : `<button type="button" class="avatar-btn" data-action="open-role-modal" title="Роль не выбрана. Нажмите, чтобы войти" aria-label="Выбрать роль" aria-haspopup="dialog"><span class="avatar" style="background:var(--fill-2);color:var(--ink)">?</span></button>`;
+  // Обычный вход (по паролю роли): имя и «Выйти», без смены ролей. Смена ролей и этапов — только в полном демо-режиме.
+  const demo = isUnlocked();
+  const portalUser = u
+    ? `<span class="avatar ${role === 'org' || role === 'owner' ? 'brand' : ''}" title="${esc(u.name)} · ${ROLE_NAME[role]}">${esc(u.initials)}</span><button type="button" class="btn s" data-action="logout">Выйти</button>`
+    : active === 'login' ? '' : `<a class="btn s primary" href="#/login">Войти</a>`;
+  const platformHome = demo ? 'roles' : 'landing';
   return `
   <header class="topbar">
     <div class="topbar-in">
       ${nav.length ? `<button type="button" class="btn icon burger" data-action="nav-open" aria-label="Меню" aria-expanded="${ui.navOpen ? 'true' : 'false'}">${I.menu}</button>` : ''}
-      ${inChamp(role, active) ? `<a class="logo" href="#/${role ? roleHome(role) : 'results'}">${champBrand()}</a>` : `<a class="logo" href="#/roles">${logoMark()}${wordmark()}</a>`}
+      ${inChamp(role, active) ? `<a class="logo" href="#/${role ? roleHome(role) : 'results'}">${champBrand()}</a>` : `<a class="logo" href="#/${platformHome}">${logoMark()}${wordmark()}</a>`}
       <nav class="nav" aria-label="Разделы">${navHtml}</nav>
-      <div class="user">${langSwitch(inChamp(role, active) ? s.championship.langs || [] : [])}${userHtml}</div>
+      <div class="user">${langSwitch(inChamp(role, active) ? s.championship.langs || [] : [])}${demo ? userHtml : portalUser}</div>
     </div>
   </header>`;
 }
@@ -77,12 +84,12 @@ export function footer() {
         <span class="xs muted">Платформа судейства бьюти-чемпионатов. Организатор настраивает номинации и критерии, судьи ставят баллы, система считает места.</span>
       </div>
       <nav class="row" style="gap:16px" aria-label="Подвал">
-        <a href="#/roles">Роли и состояния</a>
+        ${isUnlocked() ? '<a href="#/roles">Роли и состояния</a>' : ''}
         <a href="#/landing">О платформе</a>
-        <a href="#/research">Исследования</a>
+        ${isUnlocked() ? '<a href="#/research">Исследования</a>' : ''}
         <a href="#/pricing">Тарифы</a>
         <a href="#/results">Результаты</a>
-        <a href="#/design">Дизайн-система</a>
+        ${isUnlocked() ? '<a href="#/design">Дизайн-система</a><a href="#/landing" data-action="lock-demo">Закрыть демо-режим</a>' : st().session ? '' : '<a href="#/login">Вход</a>'}
       </nav>
       <span class="xs muted">© 2026 ApexChamp · демо, данные живут в этом браузере</span>
     </div>
@@ -98,13 +105,13 @@ export function navDrawer(active) {
   <div class="modal-backdrop left" data-nav-backdrop>
     <div class="modal nav-drawer" id="nav-drawer" role="dialog" aria-modal="true" aria-label="Меню" tabindex="-1">
       <div class="row-between" style="flex-wrap:nowrap">
-        ${inChamp(role, active) ? `<span class="logo">${champBrand()}</span>` : `<a class="logo" href="#/roles">${logoMark()}${wordmark()}</a>`}
+        ${inChamp(role, active) ? `<span class="logo">${champBrand()}</span>` : `<a class="logo" href="#/${isUnlocked() ? 'roles' : 'landing'}">${logoMark()}${wordmark()}</a>`}
         <button class="btn icon ghost" data-action="nav-close" aria-label="Закрыть">${I.plus.replace('<svg', '<svg style="transform:rotate(45deg)"')}</button>
       </div>
       ${u ? `<div class="row" style="gap:10px;padding:4px 0"><span class="avatar ${role === 'org' || role === 'designer' || role === 'owner' || role === 'researcher' ? 'brand' : ''}">${esc(u.initials)}</span><span class="col" style="gap:0;line-height:1.2"><b class="small">${esc(u.name)}</b><span class="xs muted">${ROLE_NAME[role]}${currentState() ? ' · ' + esc(currentState()) : ''}</span></span></div>` : ''}
       <nav class="nav-list" aria-label="Разделы">${nav.map(([r, label]) => `<a href="#/${r}" class="${active === r ? 'active' : ''}" data-action="nav-go">${label}</a>`).join('')}</nav>
       <div class="row-between" style="border-top:1px solid var(--line);padding-top:14px;margin-top:auto">
-        <button class="btn s" data-action="nav-roles">${I.swap}<span>Сменить роль</span></button>
+        ${isUnlocked() ? `<button class="btn s" data-action="nav-roles">${I.swap}<span>Сменить роль</span></button>` : '<span></span>'}
         <button class="btn s ghost" data-action="logout">${I.logout}<span>Выйти</span></button>
       </div>
     </div>

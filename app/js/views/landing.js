@@ -3,6 +3,7 @@
 import { st } from '../store.js';
 import { I } from '../ui.js';
 import { shell } from './common.js';
+import { isUnlocked } from '../gate.js';
 
 const ic = (svg, bg, color) => `<span class="icon-sq" style="background:${bg};color:${color}">${svg}</span>`;
 
@@ -70,7 +71,7 @@ export function render() {
         <h1>Чемпионат без таблиц,<br>чатов и ручного подсчёта</h1>
         <p class="muted" style="max-width:560px;font-size:18px">ApexChamp принимает работы, проводит слепое судейство и сам считает проценты, места и Гран-при. Участник получает оценки и комментарии каждого судьи.</p>
         <div class="row" style="gap:12px">
-          <a class="btn primary" href="#/roles">Посмотреть демо-чемпионат</a>
+          <a class="btn primary" href="#/${isUnlocked() ? 'roles' : 'login'}">Посмотреть демо-чемпионат</a>
           <a class="btn" style="background:rgba(255,255,255,.16);color:#fff" href="#/pricing">Тарифы</a>
         </div>
       </div>
@@ -118,7 +119,7 @@ export function render() {
           <div class="kpi"><span class="value" data-count="${judges}">${judges}</span><span class="label">судей</span></div>
         </div>
         <p class="xs muted">Это данные демо-чемпионата: его можно открыть и пройти за любую роль.</p>
-        <a class="btn s" style="align-self:flex-start" href="#/roles">Открыть демо</a>
+        <a class="btn s" style="align-self:flex-start" href="#/${isUnlocked() ? 'roles' : 'login'}">Открыть демо</a>
       </section>
     </div>
 
@@ -138,7 +139,7 @@ export function render() {
     <section class="hero stack" style="align-items:flex-start">
       <h2 style="color:#fff">Покажем на вашем регламенте</h2>
       <p class="muted" style="max-width:640px">Пришлите номинации и критерии вашего чемпионата — соберём его в системе и покажем, как он будет выглядеть для судей и участников.</p>
-      <a class="btn primary" href="#/roles">Посмотреть демо-чемпионат</a>
+      <a class="btn primary" href="#/${isUnlocked() ? 'roles' : 'login'}">Посмотреть демо-чемпионат</a>
     </section>`;
   return shell('landing', body);
 }

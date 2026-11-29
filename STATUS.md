@@ -2,7 +2,7 @@
 
 Обновлено 28.11.2026. Ветка `develop` — текущая работа. Ветка `main` — то, что опубликовано на сайте.
 
-- Сайт: https://arusika90.github.io/apexchamp/ (пароль `predragovic`)
+- Сайт: https://arusika90.github.io/apexchamp/ — открывается с лендинга, дальше «Войти». Пароль — название роли (`organizer`, `judge`, `participant`, `owner`, `researcher`, `designer`, `guest`, можно по-русски); пароль `predragovic` открывает полный демо-режим со сменой ролей и этапов
 - Репозиторий: https://github.com/arusika90/apexchamp
 - Локально: `python3 serve.py` → http://localhost:5173
 
