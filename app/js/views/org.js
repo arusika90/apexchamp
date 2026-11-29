@@ -4,6 +4,7 @@ import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, 
 import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
 import { shell, stageChip, langsField } from './common.js';
 import { pageOf, judgeFace } from './event.js';
+import { HERO_ART } from '../hero-art.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
 import { TEMPLATE_NAMES } from '../data.js';
@@ -143,14 +144,17 @@ export function settings() {
           <label class="check"><input type="checkbox" data-change="page-toggle" data-key="showJudges" ${page.showJudges ? 'checked' : ''}><span>Показывать состав жюри</span></label>
         </section>
         <section class="card stack">
-          <div class="col" style="gap:4px"><h3>Обложка</h3><span class="small muted">Большое фото в шапке страницы: зал, работа-победитель прошлого года, афиша. Поверх ляжет цвет чемпионата, чтобы текст читался.</span></div>
-          <div class="row" style="gap:16px;align-items:center">
-            ${page.cover ? `<img src="${page.cover}" alt="Обложка" style="width:220px;aspect-ratio:16/9;object-fit:cover;border-radius:14px">` : '<span class="photo" style="width:220px;aspect-ratio:16/9;border-radius:14px"></span>'}
-            <div class="col" style="gap:8px">
-              <label class="btn s primary file-btn">${I.plus}<span>${page.cover ? 'Заменить' : 'Загрузить'}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-change="page-cover"></label>
-              ${page.cover ? '<button class="btn s ghost" data-action="page-cover-remove">Убрать</button>' : ''}
-            </div>
+          <div class="col" style="gap:4px"><h3>Картинка в шапке</h3><span class="small muted">Выберите готовую картинку или загрузите своё фото: зал, работа-победитель прошлого года, афиша. Готовые картинки сами подстраиваются под цвет чемпионата.</span></div>
+          <div class="ev-pick">
+            <button type="button" class="ev-tile ${page.picture === 'none' ? 'on' : ''}" data-action="page-picture" data-id="none" aria-pressed="${page.picture === 'none'}"><span class="ev-tile-art none">—</span><b class="xs">Без картинки</b></button>
+            ${HERO_ART.map((a) => `<button type="button" class="ev-tile ${page.picture === a.id ? 'on' : ''}" data-action="page-picture" data-id="${a.id}" aria-pressed="${page.picture === a.id}"><span class="ev-tile-art">${a.svg('pick-' + a.id)}</span><b class="xs">${a.name}</b></button>`).join('')}
+            ${page.cover ? `<button type="button" class="ev-tile ${page.picture === 'photo' ? 'on' : ''}" data-action="page-picture" data-id="photo" aria-pressed="${page.picture === 'photo'}"><span class="ev-tile-art photo"><img src="${page.cover}" alt=""></span><b class="xs">Своё фото</b></button>` : ''}
+            <label class="ev-tile add file-btn"><span class="ev-tile-art none">${I.plus}</span><b class="xs">${page.cover ? 'Заменить фото' : 'Загрузить своё'}</b><input type="file" accept="image/png,image/jpeg,image/webp" data-change="page-cover"></label>
           </div>
+          ${page.picture === 'photo' && page.cover ? `<div class="row" style="gap:12px">
+            <div class="field" style="max-width:320px"><label for="pg-fit">Как показать фото</label><select id="pg-fit" class="input" data-change="page-fit"><option value="side" ${page.coverFit === 'side' ? 'selected' : ''}>Карточкой справа</option><option value="full" ${page.coverFit === 'full' ? 'selected' : ''}>На весь фон шапки</option></select></div>
+            <button class="btn s ghost" data-action="page-cover-remove">Удалить фото</button>
+          </div>` : ''}
         </section>
         <section class="card stack">
           <div class="row-between"><div class="col" style="gap:4px"><h3>Фотогалерея</h3><span class="small muted">До ${GALLERY_MAX} фото: работы прошлых лет, награждение, призы. Показываются на странице блоком «Фото».</span></div><span class="chip">${(page.gallery || []).length} из ${GALLERY_MAX}</span></div>
@@ -633,7 +637,8 @@ export const actions = {
   'part-new': () => { ui.bridge = null; ui.newParticipant = true; rerender(); },
   'nom-new': () => { ui.setupNomForm = true; rerender(); },
   'settings-tab': (el) => { ui.settingsTab = el.dataset.tab; rerender(); },
-  'page-cover-remove': () => { const c = st().championship; savePage({ ...pageOf(c), cover: null }, 'Обложка убрана'); },
+  'page-cover-remove': () => { const c = st().championship; savePage({ ...pageOf(c), cover: null, picture: 'trophy' }, 'Фото удалено'); },
+  'page-picture': (el) => { const c = st().championship; savePage({ ...pageOf(c), picture: el.dataset.id }, 'Сохранено'); },
   'page-photo-remove': (el) => { const c = st().championship; const p = pageOf(c); savePage({ ...p, gallery: (p.gallery || []).filter((g) => g.id !== el.dataset.id) }, 'Фото убрано'); },
   'japp-accept': (el) => {
     const s = st();
@@ -813,7 +818,7 @@ export const changes = {
   'page-cover': async (el) => {
     const file = el.files && el.files[0];
     if (!file) return;
-    try { savePage({ ...pageOf(st().championship), cover: await fitPhoto(file, 1600) }, 'Обложка загружена'); } catch (e) { toast(e.message || 'Не удалось загрузить фото'); }
+    try { savePage({ ...pageOf(st().championship), cover: await fitPhoto(file, 1600), picture: 'photo' }, 'Фото загружено'); } catch (e) { toast(e.message || 'Не удалось загрузить фото'); }
   },
   'page-photos': async (el) => {
     const p = pageOf(st().championship);
@@ -833,6 +838,7 @@ export const changes = {
     toast('Сохранено');
     rerender();
   },
+  'page-fit': (el) => { const c = st().championship; savePage({ ...pageOf(c), coverFit: el.value }, 'Сохранено'); },
   'page-toggle': (el) => { const c = st().championship; c.page = { ...pageOf(c), [el.dataset.key]: el.checked }; save(); toast('Сохранено'); rerender(); },
   'champ-field': (el) => {
     const key = el.dataset.key;

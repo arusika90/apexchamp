@@ -5,12 +5,21 @@ import { st, ui, worksOfNom } from '../store.js';
 import { result, placeOf, grandPrixAll, judgeStats } from '../scoring.js';
 import { esc, pct, num, I, catName, plural, CATEGORIES, when } from '../ui.js';
 import { isUnlocked } from '../gate.js';
+import { artById } from '../hero-art.js';
 
 const submitted = (w) => (w.status || 'submitted') === 'submitted';
 const icon = (svg, size = 22) => svg.replace('<svg', `<svg width="${size}" height="${size}"`);
-export const pageOf = (c) => ({ tagline: '', judgeApps: true, showJudges: true, siteUrl: '', cover: null, gallery: [], ...(c.page || {}) });
-// Обложка организатора под цветом чемпионата: фото видно, текст читается.
-const coverStyle = (page) => (page.cover ? ` style="background-image:linear-gradient(100deg, color-mix(in srgb, var(--brand) 92%, transparent) 0%, color-mix(in srgb, var(--brand) 62%, transparent) 55%, rgba(31,31,31,.35) 100%), url('${page.cover}')"` : '');
+// picture — что стоит в шапке: 'none', готовая картинка (её id из hero-art.js) или 'photo' — своё фото из cover.
+// coverFit — как показывать своё фото: 'side' — карточкой справа, 'full' — на весь фон под цветом чемпионата.
+export const pageOf = (c) => ({ tagline: '', judgeApps: true, showJudges: true, siteUrl: '', picture: 'trophy', cover: null, coverFit: 'side', gallery: [], ...(c.page || {}) });
+const fullCover = (page) => page.picture === 'photo' && page.cover && page.coverFit === 'full';
+const coverStyle = (page) => (fullCover(page) ? ` style="background-image:linear-gradient(100deg, color-mix(in srgb, var(--brand) 92%, transparent) 0%, color-mix(in srgb, var(--brand) 62%, transparent) 55%, rgba(31,31,31,.35) 100%), url('${page.cover}')"` : '');
+/** Картинка в правой части шапки: своё фото карточкой или готовая картинка. */
+export function heroPicture(page) {
+  if (page.picture === 'photo' && page.cover) return fullCover(page) ? '' : `<div class="ev-pic"><img class="ev-photo" src="${page.cover}" alt=""></div>`;
+  const art = artById(page.picture);
+  return art ? `<div class="ev-pic">${art.svg()}</div>` : '';
+}
 function gallery(page) {
   if (!(page.gallery || []).length) return '';
   return `
@@ -215,7 +224,7 @@ export function before() {
   const countries = new Set(s.participants.map((p) => p.country).filter(Boolean)).size;
   const cd = stage === 'submission' ? countdown('До конца приёма работ', c.submitUntil) : countdown('До оглашения итогов', c.announce);
   return `
-    <section class="hero ev-hero ${page.cover ? 'has-cover' : ''}"${coverStyle(page)}>
+    <section class="hero ev-hero ${fullCover(page) ? 'has-cover' : ''} ${heroPicture(page) ? 'has-pic' : ''}"${coverStyle(page)}>
       <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
       <div class="ev-hero-in">
         <div class="stack ev-hero-text" style="gap:18px">
@@ -230,8 +239,9 @@ export function before() {
             ${page.judgeApps ? '<button type="button" class="btn ev-ghost" data-action="event-scroll" data-target="judge-apply">Стать судьёй</button>' : ''}
             ${page.siteUrl ? `<a class="btn ev-ghost" href="${esc(page.siteUrl)}" target="_blank" rel="noopener noreferrer">Сайт чемпионата</a>` : ''}
           </div>
+          ${heroPicture(page) ? cd : ''}
         </div>
-        ${cd}
+        ${heroPicture(page) || cd}
       </div>
     </section>
 
@@ -275,7 +285,7 @@ export function after() {
     n, first: works.filter((x) => x.w.nom === n.id && x.place === 1).sort((a, b) => CATEGORIES.findIndex((k) => k.id === a.w.cat) - CATEGORIES.findIndex((k) => k.id === b.w.cat)),
   })).filter((x) => x.first.length);
   return `
-    <section class="hero ev-hero ev-after ${pageOf(c).cover ? 'has-cover' : ''}"${coverStyle(pageOf(c))}>
+    <section class="hero ev-hero ev-after ${fullCover(pageOf(c)) ? 'has-cover' : ''} ${heroPicture(pageOf(c)) ? 'has-pic' : ''}"${coverStyle(pageOf(c))}>
       <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
       ${Array.from({ length: 14 }, (_, i) => `<i class="ev-confetti" style="left:${4 + i * 7}%;--k:${i}" aria-hidden="true"></i>`).join('')}
       <div class="ev-hero-in">
@@ -291,6 +301,7 @@ export function after() {
             ${s.session ? '' : `<a class="btn ev-ghost" href="${cabinet()}">Мои оценки и комментарии</a>`}
           </div>
         </div>
+        ${heroPicture(pageOf(c))}
       </div>
     </section>
 
