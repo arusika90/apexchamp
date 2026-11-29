@@ -4,7 +4,11 @@ import { api, type Division, type PublicInfo } from '../api';
 import { num, t } from '../i18n';
 import { Loading, useData } from '../ui';
 
-interface PublicResults { entries: { code: string; nominationId: string; division: Division; percent: number | null; place: number | null }[] }
+interface PublicResults {
+  entries: { code: string; nominationId: string; division: Division; percent: number | null; place: number | null }[];
+  specialPrizes: { code: string; title: string | null; from: string | null }[];
+  grandPrix: { disciplineId: string; discipline: string; sum: number; codes: string[] }[];
+}
 
 export function PublicResults() {
   const { champId = '' } = useParams();
@@ -14,6 +18,22 @@ export function PublicResults() {
   return (
     <>
       <div className="page-head"><div className="col" style={{ gap: 8 }}><h1>{info.data.name}</h1><span className="muted">{t('results.title')}</span></div></div>
+      {res.data && (res.data.grandPrix.length > 0 || res.data.specialPrizes.length > 0) && (
+        <div className="grid-2" style={{ marginBottom: 20 }}>
+          {res.data.grandPrix.length > 0 && (
+            <section className="card dark stack" style={{ gap: 10 }}>
+              <h3 style={{ color: '#fff' }}>{t('results.gp')}</h3>
+              {res.data.grandPrix.map((g) => <div key={g.disciplineId} className="col" style={{ gap: 2 }}><b>{g.discipline}</b><span className="small">{t('results.gpWorks')}: {g.codes.join(', ')}</span></div>)}
+            </section>
+          )}
+          {res.data.specialPrizes.length > 0 && (
+            <section className="card stack" style={{ gap: 10 }}>
+              <h3>{t('prize.list')}</h3>
+              {res.data.specialPrizes.map((p, i) => <div key={i} className="col" style={{ gap: 2 }}><b>{p.code} · {p.title || t('prize.untitled')}</b><span className="small muted">{p.from ?? t('prize.fromOrganizer')}</span></div>)}
+            </section>
+          )}
+        </div>
+      )}
       {!res.data ? <div className="empty">{t('results.notYet')}</div> : info.data.nominations.map((n) => {
         const rows = res.data!.entries.filter((e) => e.nominationId === n.id);
         if (!rows.length) return null;

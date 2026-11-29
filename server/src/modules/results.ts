@@ -102,5 +102,10 @@ export async function publicResults(q: Queryable, championshipId: string) {
   const specialPrizes = await q.query(
     `select e.code, sp.title, u.name as "from" from special_prizes sp join entries e on e.id = sp.entry_id
      left join judges j on j.id = sp.judge_id left join users u on u.id = j.user_id where sp.championship_id = $1 order by sp.created_at`, [championshipId]);
-  return { entries: r.entries.map(({ code, nominationId, division, percent, place }) => ({ code, nominationId, division, percent, place })), specialPrizes };
+  // Гран-при: без имени — номера призовых работ победителя в направлении
+  const grandPrix = r.grandPrix.flatMap((g) => g.rows.filter((x) => x.winner).map((x) => ({
+    disciplineId: g.disciplineId, discipline: g.discipline, sum: x.sum,
+    codes: r.entries.filter((e) => e.disciplineId === g.disciplineId && e.participantId === x.participantId && (e.place ?? 0) >= 1).map((e) => e.code),
+  })));
+  return { entries: r.entries.map(({ code, nominationId, division, percent, place }) => ({ code, nominationId, division, percent, place })), specialPrizes, grandPrix };
 }

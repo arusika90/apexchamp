@@ -105,6 +105,17 @@ export interface MyEntry {
   photos: Photo[]; percent: number | null; place: number | null;
   judges: { label: string; scores: { criterionId: string; points: number }[]; penalty: number; comment: string | null }[];
 }
+export interface OrgSheet extends Sheet {
+  judgeId: string; judge: string;
+  changes: { field: 'points' | 'penalty' | 'comment' | 'status'; criterionId: string | null; from: string | null; to: string | null; at: string; by: string }[];
+}
+export interface OrgEntry {
+  id: string; code: string; status: 'draft' | 'submitted' | 'withdrawn'; division: Division; nominationId: string;
+  participant: string; sheets: OrgSheet[]; photos: Photo[];
+}
+export interface OrgEntryRow { id: string; code: string; status: 'draft' | 'submitted' | 'withdrawn'; nomination: string; participant: string; photos: number }
+export interface SpecialPrize { id: string; code: string; title: string | null; from: string | null }
+export interface JudgeProgress { id: string; name: string; assigned: number; submitted: number; drafts: number; recused: number }
 export interface ResultRow { id: string; code: string; nominationId: string; division: Division; percent: number | null; place: number | null; manual: boolean; sheets: number; spread: number; participant?: string }
 export interface Results {
   entries: ResultRow[];

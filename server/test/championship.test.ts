@@ -177,6 +177,11 @@ test('итоги считаются по отправленным ведомос
   assert.equal(res.grandPrix[0].awarded, true);
   assert.deepEqual(res.grandPrix[0].rows.map((r: any) => [r.participant, r.sum, r.winner]), [['Алина', 91, true], ['Мира', 86, false], ['Юлия', 72, false]]);
 
+  // ход судейства: у каждого судьи три работы; третий взял отвод по одной
+  const progress = await ok(ORG, 'GET', `${c}/progress`);
+  assert.deepEqual(progress.map((j: any) => [j.assigned, j.submitted, j.recused]), [[3, 3, 0], [3, 3, 0], [3, 2, 1]]);
+  assert.equal((await call(JUDGES[0], 'GET', `${c}/progress`)).statusCode, 403);
+
   // до публикации: публичной таблицы нет, участник видит оценки судей без имён, но не процент и место
   assert.equal((await call(null, 'GET', `${c}/public-results`)).statusCode, 404);
   assert.equal((await call('p1@example.com', 'GET', `${c}/results`)).statusCode, 403);
@@ -244,6 +249,7 @@ test('публикация: снимок итогов, открытая табл
   const pub = await ok(null, 'GET', `${c}/public-results`);
   assert.deepEqual(pub.entries.map((e: any) => [e.code, e.percent, e.place]), [['LM-101', 91, 1], ['LM-102', 86, 2], ['LM-103', 72, 3]]);
   assert.deepEqual(pub.specialPrizes, [{ code: 'LM-103', title: 'За чистоту', from: 'Судья 2' }]);
+  assert.deepEqual(pub.grandPrix.map((g: any) => [g.discipline, g.codes, g.sum]), [['Ламинирование', ['LM-101'], 91]]);
   assert.ok(!/Алина|Юлия|participant|example\.com/.test(JSON.stringify(pub)));
   // после публикации место вручную не меняется
   assert.equal((await call(ORG, 'PUT', `${c}/entries/${ids.entries['p3@example.com'].id}/place`, { place: 1 })).json().error, 'published');

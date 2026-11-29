@@ -184,6 +184,7 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
 
   // ---------- организатор: работы, оценки, места, призы ----------
   app.get<P>('/championships/:id/entries', async (req) => { await organizer(req); return org.listEntries(db, req.params.id); });
+  app.get<P>('/championships/:id/progress', async (req) => { await organizer(req); return org.judgingProgress(db, req.params.id); });
   app.get<P<{ entryId: string }>>('/championships/:id/entries/:entryId', async (req) => { await organizer(req); return org.getEntry(db, req.params.id, req.params.entryId); });
   app.put<P<{ entryId: string }> & { Body: { place: number | null } }>('/championships/:id/entries/:entryId/place', async (req) => {
     const user = await organizer(req);

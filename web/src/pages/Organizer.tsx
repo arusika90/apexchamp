@@ -1,10 +1,11 @@
 // Кабинет организатора: этап, судьи, участники, номинации, работы и итоги.
 import { useState, type FormEvent } from 'react';
-import { NavLink, Route, Routes, useParams } from 'react-router-dom';
-import { api, type Division, type Judge, type Participant, type PublicInfo, type Results, type Stage } from '../api';
+import { Link, NavLink, Route, Routes, useParams } from 'react-router-dom';
+import { api, type JudgeProgress, type OrgEntryRow, type Division, type Judge, type Participant, type PublicInfo, type Results, type Stage } from '../api';
 import { num, t, type Key } from '../i18n';
 import { ErrorNote, Field, Loading, useAction, useData } from '../ui';
 import { Nominations, Settings } from './OrganizerSetup';
+import { OrganizerEntry } from './OrganizerEntry';
 
 const DIVISIONS: Division[] = ['junior', 'master', 'expert'];
 
@@ -20,7 +21,7 @@ export function Organizer() {
         <div className="col" style={{ gap: 8 }}><h1>{info.data.name}</h1><span className="chip">{t(`stage.${info.data.stage}`)}</span></div>
       </div>
       <nav className="tabs">
-        {tabs.map(([path, key]) => <NavLink key={path} end to={`${base}/${path}`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>{t(key)}</NavLink>)}
+        {tabs.map(([path, key]) => <NavLink key={path} end={path !== 'entries'} to={`${base}/${path}`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>{t(key)}</NavLink>)}
       </nav>
       <Routes>
         <Route index element={<Overview champId={champId} stage={info.data.stage} onChange={info.reload} />} />
@@ -28,6 +29,7 @@ export function Organizer() {
         <Route path="participants" element={<Participants champId={champId} />} />
         <Route path="nominations" element={<Nominations champId={champId} />} />
         <Route path="entries" element={<Entries champId={champId} info={info.data} />} />
+        <Route path="entries/:entryId" element={<OrganizerEntry stage={info.data.stage} />} />
         <Route path="settings" element={<Settings champId={champId} onChange={info.reload} />} />
       </Routes>
     </>
@@ -44,18 +46,41 @@ const MOVES: Record<Stage, [Stage, Key, boolean][]> = {
 
 function Overview({ champId, stage, onChange }: { champId: string; stage: Stage; onChange: () => void }) {
   const { run, error, busy } = useAction();
+  const progress = useData(() => api.get<JudgeProgress[]>(`/championships/${champId}/progress`), [champId, stage]);
+  const publicUrl = `${window.location.origin}${window.location.pathname}#/results/${champId}`;
   return (
-    <section className="card stack" style={{ gap: 12, maxWidth: 640 }}>
-      <h3>{t('org.stage.title')}</h3>
-      <p className="muted">{t(`stage.${stage}`)}</p>
-      <div className="row">
-        {MOVES[stage].map(([to, key, primary]) => (
-          <button key={to} className={`btn ${primary ? 'primary' : ''}`} disabled={busy}
-            onClick={() => run(async () => { await api.post(`/championships/${champId}/stage`, { stage: to }); onChange(); })}>{t(key)}</button>
-        ))}
-      </div>
-      <ErrorNote text={error} />
-    </section>
+    <div className="grid-2">
+      <section className="card stack" style={{ gap: 12 }}>
+        <h3>{t('org.stage.title')}</h3>
+        <p className="muted">{t(`stage.${stage}`)}</p>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          {MOVES[stage].map(([to, key, primary]) => (
+            <button key={to} className={`btn ${primary ? 'primary' : ''}`} disabled={busy}
+              onClick={() => run(async () => { await api.post(`/championships/${champId}/stage`, { stage: to }); onChange(); })}>{t(key)}</button>
+          ))}
+        </div>
+        <ErrorNote text={error} />
+      </section>
+      <section className="card stack" style={{ gap: 10 }}>
+        <h3>{t('org.progress.title')}</h3>
+        {progress.data?.length === 0 && <span className="small muted">{t('org.progress.none')}</span>}
+        {progress.data?.map((j) => {
+          const need = j.assigned - j.recused;
+          return (
+            <div key={j.id} className="col" style={{ gap: 4 }}>
+              <div className="row-between"><span className="small"><b>{j.name}</b></span>
+                <span className="small muted">{j.submitted} {t('org.progress.of')} {need}{j.drafts > 0 && ` · ${j.drafts} ${t('org.progress.drafts')}`}{j.recused > 0 && ` · ${t('org.progress.recused')}: ${j.recused}`}</span></div>
+              <div className="bar thin"><i style={{ width: `${need ? Math.round((j.submitted / need) * 100) : 0}%` }} /></div>
+            </div>
+          );
+        })}
+      </section>
+      <section className="card stack" style={{ gap: 8 }}>
+        <h3>{t('org.public.title')}</h3>
+        <span className="small muted">{t('org.public.hint')}</span>
+        <a className="small" href={publicUrl} target="_blank" rel="noreferrer" style={{ wordBreak: 'break-all' }}>{publicUrl}</a>
+      </section>
+    </div>
   );
 }
 
@@ -156,8 +181,10 @@ function Participants({ champId }: { champId: string }) {
 
 function Entries({ champId, info }: { champId: string; info: PublicInfo }) {
   const res = useData(() => api.get<Results>(`/championships/${champId}/results`), [champId]);
+  const all = useData(() => api.get<OrgEntryRow[]>(`/championships/${champId}/entries`), [champId]);
   const { run, error, busy } = useAction();
   if (!res.data) return res.error ? <ErrorNote text={res.error} /> : <Loading />;
+  const drafts = (all.data ?? []).filter((d) => d.status !== 'submitted');
   const nomName = (id: string) => info.nominations.find((n) => n.id === id)?.name ?? '';
   const place = (p: number | null) => (p == null ? t('org.entries.notScored') : p === 0 ? t('org.entries.noPlace') : String(p));
   const setPlace = (id: string, value: string) => run(async () => {
@@ -171,7 +198,7 @@ function Entries({ champId, info }: { champId: string; info: PublicInfo }) {
           <thead><tr><th>{t('org.entries.code')}</th><th>{t('org.entries.participant')}</th><th>{t('org.entries.nomination')}</th><th>{t('org.entries.sheets')}</th><th>{t('org.entries.percent')}</th><th>{t('org.entries.place')}</th></tr></thead>
           <tbody>{res.data.entries.map((e) => (
             <tr key={e.id}>
-              <td><b>{e.code}</b></td><td>{e.participant}</td>
+              <td><Link to={e.id}><b>{e.code}</b></Link></td><td>{e.participant}</td>
               <td className="small">{nomName(e.nominationId)} · {t(`division.${e.division}`)}</td>
               <td>{e.sheets}</td><td><b>{e.percent == null ? '—' : `${num(e.percent)} %`}</b></td>
               <td>
@@ -186,6 +213,12 @@ function Entries({ champId, info }: { champId: string; info: PublicInfo }) {
           ))}</tbody>
         </table></div>
         {res.data.entries.length === 0 && <div className="empty">{t('app.empty')}</div>}
+        {drafts.length > 0 && (
+          <div className="stack" style={{ gap: 6, padding: '12px 24px 18px' }}>
+            <b className="small">{t('org.entries.drafts')}: {drafts.length}</b>
+            {drafts.map((d) => <span className="small muted" key={d.id}><Link to={d.id}>{d.code}</Link> · {d.participant} · {d.nomination} · {t(`part.status.${d.status}`)} · {t('org.entries.photos')}: {d.photos}</span>)}
+          </div>
+        )}
         <div style={{ padding: '0 24px 12px' }}><ErrorNote text={error} /></div>
       </section>
       <aside className="side">

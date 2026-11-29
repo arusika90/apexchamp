@@ -108,3 +108,16 @@ export async function setPaid(db: Db, actorId: string, championshipId: string, p
   await audit(db, championshipId, actorId, paid ? 'participant.paid' : 'participant.unpaid', 'participant', participantId);
   return { id: participantId, paid };
 }
+
+/** Ход судейства: сколько работ у каждого судьи и сколько из них он уже оценил. Видно, кого поторопить. */
+export const judgingProgress = (q: Queryable, championshipId: string) => q.query(
+  `select j.id, u.name,
+          count(e.id)::int as assigned,
+          count(*) filter (where s.status = 'submitted')::int as submitted,
+          count(*) filter (where s.status = 'draft')::int as drafts,
+          count(*) filter (where s.status = 'recused')::int as recused
+   from judges j join users u on u.id = j.user_id
+   left join nomination_judges nj on nj.judge_id = j.id
+   left join entries e on e.nomination_id = nj.nomination_id and e.status = 'submitted'
+   left join score_sheets s on s.entry_id = e.id and s.judge_id = j.id
+   where j.championship_id = $1 group by j.id, u.name order by u.name`, [championshipId]);
