@@ -27,16 +27,21 @@ export async function upsertUser(q: Queryable, input: { email: string; name: str
   return rows[0];
 }
 
+/** Одноразовый токен входа для человека. minutes — сколько действует: 30 минут для входа, неделя для приглашения. */
+export async function createLoginToken(q: Queryable, userId: string, minutes: number = LINK_MINUTES): Promise<string> {
+  const token = randomBytes(32).toString('base64url');
+  await q.query(
+    `insert into login_tokens (id, user_id, token_hash, expires_at) values ($1, $2, $3, now() + ($4 || ' minutes')::interval)`,
+    [randomUUID(), userId, hash(token), String(minutes)],
+  );
+  return token;
+}
+
 /** Создаёт одноразовый токен входа. Возвращает токен для письма или null, если такой почты нет. */
 export async function requestLoginLink(db: Db, emailRaw: string): Promise<string | null> {
   const rows = await db.query<{ id: string }>('select id from users where lower(email) = $1', [normalizeEmail(emailRaw)]);
   if (!rows[0]) return null; // снаружи ответ одинаковый: не раскрываем, есть ли почта в системе
-  const token = randomBytes(32).toString('base64url');
-  await db.query(
-    `insert into login_tokens (id, user_id, token_hash, expires_at) values ($1, $2, $3, now() + ($4 || ' minutes')::interval)`,
-    [randomUUID(), rows[0].id, hash(token), String(LINK_MINUTES)],
-  );
-  return token;
+  return createLoginToken(db, rows[0].id);
 }
 
 /** Меняет одноразовый токен на сессию. Токен срабатывает один раз. */

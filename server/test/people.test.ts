@@ -2,19 +2,20 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from '../src/app.ts';
+import { buildApp, type Invite } from '../src/app.ts';
 import { createDb, migrate, type Db } from '../src/db.ts';
 import { upsertUser } from '../src/modules/auth.ts';
 import { memoryStorage } from '../src/storage.ts';
 
 let db: Db;
 let app: FastifyInstance;
+const invites = new Map<string, Invite>(); // почта → последнее приглашение
 const mail = new Map<string, string>(); // почта → последний токен входа
 
 before(async () => {
   db = await createDb(); // база в памяти
   await migrate(db);
-  app = buildApp(db, { async sendLoginLink(email, token) { mail.set(email, token); } }, memoryStorage());
+  app = buildApp(db, { async sendLoginLink(email, token) { mail.set(email, token); }, async sendInvite(email, invite) { invites.set(email, invite); } }, memoryStorage());
   const owner = await upsertUser(db, { email: 'owner@example.com', name: 'Владелец' });
   await db.query('insert into platform_admins (user_id) values ($1)', [owner.id]);
 });

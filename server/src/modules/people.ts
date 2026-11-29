@@ -108,3 +108,67 @@ export const myChampionships = (q: Queryable, userId: string) => q.query(
      union all select championship_id, 'judge' from judges where user_id = $1
      union all select championship_id, 'participant' from participants where user_id = $1
    ) r on r.championship_id = c.id order by c.created_at desc`, [userId]);
+
+// ---------- владелец платформы ----------
+
+const PLANS = ['trial', 'judging', 'full'];
+const ACCESS = ['draft', 'trial', 'active', 'paused', 'expired'];
+
+/** Все чемпионаты платформы: тариф, доступ, организаторы и сколько в них людей и работ. Без имён участников и оценок. */
+export const listAllChampionships = (q: Queryable) => q.query(
+  `select c.id, c.slug, c.name, c.stage, c.plan, c.access_status as "accessStatus",
+          to_char(c.access_until, 'YYYY-MM-DD') as "accessUntil", c.created_at as "createdAt",
+          (select count(*)::int from judges x where x.championship_id = c.id) as judges,
+          (select count(*)::int from participants x where x.championship_id = c.id) as participants,
+          (select count(*)::int from entries x where x.championship_id = c.id and x.status = 'submitted') as entries,
+          coalesce((select json_agg(json_build_object('id', x.id, 'name', u.name, 'email', u.email, 'invite',
+                      case when x.confirmed_at is not null then 'confirmed' else 'pending' end) order by u.name)
+                    from organizers x join users u on u.id = x.user_id where x.championship_id = c.id), '[]'::json) as organizers
+   from championships c order by c.created_at desc`);
+
+export interface AccessPatch { name?: string; plan?: string; accessStatus?: string; accessUntil?: string | null }
+
+/** Владелец платформы меняет тариф и доступ: открыл после оплаты, приостановил, продлил. */
+export async function updateChampionshipAccess(db: Db, actorId: string, championshipId: string, input: AccessPatch) {
+  if (input.plan !== undefined && !PLANS.includes(input.plan)) throw badRequest('bad_plan', 'Тариф: trial, judging или full');
+  if (input.accessStatus !== undefined && !ACCESS.includes(input.accessStatus)) throw badRequest('bad_access', 'Неизвестное состояние доступа');
+  if (input.accessUntil != null && input.accessUntil !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(input.accessUntil)) throw badRequest('bad_date', 'Дата: ГГГГ-ММ-ДД');
+  if (input.name !== undefined && !String(input.name).trim()) throw badRequest('name_required', 'Укажите название чемпионата');
+  return db.tx(async (q) => {
+    await championshipExists(q, championshipId);
+    await q.query(
+      `update championships set name = coalesce($2, name), plan = coalesce($3, plan), access_status = coalesce($4, access_status),
+              access_until = case when $5::boolean then $6::date else access_until end, updated_at = now() where id = $1`,
+      [championshipId, input.name?.trim() ?? null, input.plan ?? null, input.accessStatus ?? null, input.accessUntil !== undefined, input.accessUntil || null],
+    );
+    await audit(q, championshipId, actorId, 'championship.access', 'championship', championshipId, { ...input });
+    return (await listAllChampionships(q)).find((c: any) => c.id === championshipId);
+  });
+}
+
+/** Ещё один организатор чемпионата. Добавляет владелец платформы или действующий организатор. */
+export async function addOrganizer(db: Db, actorId: string, championshipId: string, input: { name: string; email: string }) {
+  return db.tx(async (q) => {
+    await championshipExists(q, championshipId);
+    const user = await upsertUser(q, input);
+    if ((await q.query('select 1 from organizers where championship_id = $1 and user_id = $2', [championshipId, user.id])).length) {
+      throw conflict('already_organizer', 'Этот человек уже организатор чемпионата');
+    }
+    const id = randomUUID();
+    await q.query('insert into organizers (id, championship_id, user_id) values ($1, $2, $3)', [id, championshipId, user.id]);
+    await audit(q, championshipId, actorId, 'organizer.added', 'organizer', id);
+    return { id, userId: user.id, name: user.name, email: user.email };
+  });
+}
+
+const ROLE_TABLE = { organizer: 'organizers', judge: 'judges', participant: 'participants' } as const;
+export type InviteRole = keyof typeof ROLE_TABLE;
+
+/** Кому отправить приглашение повторно. Считает повторные отправки. */
+export async function inviteTarget(q: Queryable, championshipId: string, role: InviteRole, personId: string) {
+  const rows = await q.query<{ userId: string; email: string; name: string }>(
+    `update ${ROLE_TABLE[role]} x set invite_resent = invite_resent + 1, invited_at = now() from users u
+     where u.id = x.user_id and x.id = $1 and x.championship_id = $2 returning u.id as "userId", u.email, u.name`, [personId, championshipId]);
+  if (!rows[0]) throw notFound('Человек');
+  return rows[0];
+}

@@ -6,8 +6,14 @@ import { t } from '../i18n';
 export function Home({ me }: { me: Me }) {
   return (
     <>
+      {me.platformAdmin && (
+        <section className="card dark row-between" style={{ marginBottom: 24, gap: 16 }}>
+          <span>{t('home.platformLead')}</span>
+          <Link className="btn primary" to="/platform">{t('home.platform')}</Link>
+        </section>
+      )}
       <div className="page-head"><h1>{t('home.title')}</h1></div>
-      {me.championships.length === 0 && <div className="empty">{t('home.none')}</div>}
+      {me.championships.length === 0 && !me.platformAdmin && <div className="empty">{t('home.none')}</div>}
       <div className="grid-2">
         {me.championships.map((c) => (
           <section className="card stack" style={{ gap: 10 }} key={`${c.id}-${c.role}`}>

@@ -65,6 +65,13 @@ export interface Me {
   platformAdmin: boolean;
   championships: { id: string; slug: string; name: string; stage: Stage; role: Role }[];
 }
+export type Plan = 'trial' | 'judging' | 'full';
+export type AccessStatus = 'draft' | 'trial' | 'active' | 'paused' | 'expired';
+export interface PlatformChampionship {
+  id: string; slug: string; name: string; stage: Stage; plan: Plan; accessStatus: AccessStatus; accessUntil: string | null;
+  judges: number; participants: number; entries: number;
+  organizers: { id: string; name: string; email: string; invite: 'pending' | 'confirmed' }[];
+}
 export interface Criterion { id: string; group: string | null; name: string; hint: string | null; maxPoints: number }
 export interface Angle { id: string; name: string; hint: string | null }
 export interface Nomination {

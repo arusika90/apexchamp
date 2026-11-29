@@ -12,6 +12,7 @@ import { Organizer } from './pages/Organizer';
 import { JudgeList, JudgeSheet } from './pages/Judge';
 import { ParticipantEntries } from './pages/Participant';
 import { PublicResults } from './pages/Results';
+import { Platform } from './pages/Platform';
 
 function App() {
   // undefined — ещё не знаем, null — не вошёл
@@ -33,6 +34,7 @@ function App() {
         {me ? (
           <>
             <Route path="/" element={<Home me={me} />} />
+            {me.platformAdmin && <Route path="/platform" element={<Platform />} />}
             <Route path="/c/:champId/organizer/*" element={<Organizer />} />
             <Route path="/c/:champId/judge" element={<JudgeList />} />
             <Route path="/c/:champId/judge/:entryId" element={<JudgeSheet />} />

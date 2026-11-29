@@ -4,8 +4,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { Db } from './db.ts';
 import { AppError } from './errors.ts';
 import type { Storage } from './storage.ts';
-import { requestLoginLink, userBySession, verifyLoginToken } from './modules/auth.ts';
-import { isPlatformAdmin, requireOrganizer, requirePlatformAdmin } from './modules/access.ts';
+import { createLoginToken, requestLoginLink, userBySession, verifyLoginToken } from './modules/auth.ts';
+import { isPlatformAdmin, requireOpenAccess, requireOrganizer, requirePlatformAdmin } from './modules/access.ts';
 import * as people from './modules/people.ts';
 import * as nominations from './modules/nominations.ts';
 import * as entries from './modules/entries.ts';
@@ -13,7 +13,12 @@ import * as judging from './modules/judging.ts';
 import * as results from './modules/results.ts';
 import * as org from './modules/organizer.ts';
 
-export interface Mailer { sendLoginLink(email: string, token: string): Promise<void> }
+export interface Invite { token: string; name: string; championship: string; role: people.InviteRole }
+export interface Mailer {
+  sendLoginLink(email: string, token: string): Promise<void>;
+  sendInvite(email: string, invite: Invite): Promise<void>;
+}
+const INVITE_MINUTES = 7 * 24 * 60;
 
 /** devLogin — только для локальной разработки: токен входа возвращается прямо в ответе, без письма. */
 export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLogin?: boolean } = {}): FastifyInstance {
@@ -35,7 +40,25 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
   const organizer = async (req: FastifyRequest<{ Params: { id: string } }>) => {
     const user = await me(req);
     await requireOrganizer(db, user.id, req.params.id);
+    if (req.method !== 'GET') await requireOpenAccess(db, req.params.id); // приостановленный чемпионат можно смотреть, но не менять
     return user;
+  };
+  const admin = async (req: FastifyRequest) => {
+    const user = await me(req);
+    await requirePlatformAdmin(db, user.id);
+    return user;
+  };
+  /** Письмо-приглашение со ссылкой входа на неделю. Если почта не ушла, человек всё равно заведён: invited = false, письмо можно отправить ещё раз. */
+  const invite = async (championshipId: string, role: people.InviteRole, to: { userId: string; email: string; name: string }) => {
+    try {
+      const c = await nominations.championship(db, championshipId);
+      const token = await createLoginToken(db, to.userId, INVITE_MINUTES);
+      await mailer.sendInvite(to.email, { token, name: to.name, championship: c.name, role });
+      return true;
+    } catch (e) {
+      console.error('Приглашение не отправлено:', e);
+      return false;
+    }
   };
   type P<T = object> = { Params: { id: string } & T };
 
@@ -54,10 +77,25 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
   });
 
   // ---------- владелец платформы ----------
+  app.get('/platform/championships', async (req) => { await admin(req); return people.listAllChampionships(db); });
   app.post<{ Body: people.NewChampionship }>('/platform/championships', async (req, reply) => {
-    const user = await me(req);
-    await requirePlatformAdmin(db, user.id);
-    return reply.status(201).send(await people.createChampionship(db, user.id, req.body ?? ({} as never)));
+    const user = await admin(req);
+    const created = await people.createChampionship(db, user.id, req.body ?? ({} as never));
+    const invited = await invite(created.id, 'organizer', created.organizer);
+    return reply.status(201).send({ ...created, invited });
+  });
+  app.patch<P & { Body: people.AccessPatch }>('/platform/championships/:id', async (req) => {
+    const user = await admin(req);
+    return people.updateChampionshipAccess(db, user.id, req.params.id, req.body ?? {});
+  });
+  app.post<P & { Body: { name: string; email: string } }>('/platform/championships/:id/organizers', async (req, reply) => {
+    const user = await admin(req);
+    const created = await people.addOrganizer(db, user.id, req.params.id, req.body ?? ({} as never));
+    return reply.status(201).send({ ...created, invited: await invite(req.params.id, 'organizer', created) });
+  });
+  app.post<P<{ personId: string }>>('/platform/championships/:id/organizers/:personId/invite', async (req) => {
+    await admin(req);
+    return { invited: await invite(req.params.id, 'organizer', await people.inviteTarget(db, req.params.id, 'organizer', req.params.personId)) };
   });
 
   // ---------- организатор: люди ----------
@@ -65,12 +103,21 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
   app.get<P>('/championships/:id/judges', async (req) => { await organizer(req); return people.listJudges(db, req.params.id); });
   app.post<P & { Body: people.NewJudge }>('/championships/:id/judges', async (req, reply) => {
     const user = await organizer(req);
-    return reply.status(201).send(await people.addJudge(db, user.id, req.params.id, req.body ?? ({} as never)));
+    const created = await people.addJudge(db, user.id, req.params.id, req.body ?? ({} as never));
+    return reply.status(201).send({ ...created, invited: await invite(req.params.id, 'judge', created) });
   });
   app.get<P>('/championships/:id/participants', async (req) => { await organizer(req); return people.listParticipants(db, req.params.id); });
   app.post<P & { Body: people.NewParticipant }>('/championships/:id/participants', async (req, reply) => {
     const user = await organizer(req);
-    return reply.status(201).send(await people.addParticipant(db, user.id, req.params.id, req.body ?? ({} as never)));
+    const created = await people.addParticipant(db, user.id, req.params.id, req.body ?? ({} as never));
+    return reply.status(201).send({ ...created, invited: await invite(req.params.id, 'participant', created) });
+  });
+  // повторное приглашение: role — judges или participants
+  app.post<P<{ role: string; personId: string }>>('/championships/:id/:role/:personId/invite', async (req) => {
+    await organizer(req);
+    const role = ({ judges: 'judge', participants: 'participant', organizers: 'organizer' } as const)[req.params.role];
+    if (!role) throw new AppError(404, 'not_found', 'Не найдено');
+    return { invited: await invite(req.params.id, role, await people.inviteTarget(db, req.params.id, role, req.params.personId)) };
   });
 
   // ---------- организатор: устройство чемпионата ----------

@@ -57,6 +57,21 @@ function Overview({ champId, stage, onChange }: { champId: string; stage: Stage;
   );
 }
 
+/** Состояние приглашения и кнопка «отправить ещё раз», пока человек не вошёл. */
+function Invite({ champId, role, person }: { champId: string; role: 'judges' | 'participants'; person: { id: string; invite: 'pending' | 'confirmed' } }) {
+  const { run, error, busy } = useAction();
+  const [sent, setSent] = useState<boolean | null>(null);
+  const resend = () => run(async () => setSent((await api.post<{ invited: boolean }>(`/championships/${champId}/${role}/${person.id}/invite`)).invited));
+  return (
+    <span className="col" style={{ gap: 4, alignItems: 'flex-start' }}>
+      <span className={`chip ${person.invite === 'confirmed' ? 'ok' : 'warn'}`}>{t(`invite.${person.invite}`)}</span>
+      {person.invite === 'pending' && sent === null && <button className="btn xs" disabled={busy} onClick={resend}>{t('invite.resend')}</button>}
+      {sent !== null && <span className="xs muted" role="status">{sent ? t('invite.sent') : t('invite.failed')}</span>}
+      <ErrorNote text={error} />
+    </span>
+  );
+}
+
 function Judges({ champId }: { champId: string }) {
   const list = useData(() => api.get<Judge[]>(`/championships/${champId}/judges`), [champId]);
   const [form, setForm] = useState({ name: '', email: '', country: '' });
@@ -73,7 +88,7 @@ function Judges({ champId }: { champId: string }) {
           <thead><tr><th>{t('org.people.name')}</th><th>{t('org.people.email')}</th><th>{t('org.tab.nominations')}</th><th>{t('org.people.invite')}</th></tr></thead>
           <tbody>{list.data.map((j) => (
             <tr key={j.id}><td><b>{j.name}</b></td><td className="small">{j.email}</td><td>{j.nominations}</td>
-              <td><span className={`chip ${j.invite === 'confirmed' ? 'ok' : 'warn'}`}>{t(`invite.${j.invite}`)}</span></td></tr>
+              <td><Invite champId={champId} role="judges" person={j} /></td></tr>
           ))}</tbody>
         </table></div>
         {list.data.length === 0 && <div className="empty">{t('app.empty')}</div>}
@@ -111,7 +126,7 @@ function Participants({ champId }: { champId: string }) {
             <tr key={p.id}>
               <td><b>{p.name}</b><div className="xs muted">{p.email}</div></td>
               <td>{p.division ? t(`division.${p.division}`) : '—'}</td><td>{p.entries}</td>
-              <td><span className={`chip ${p.invite === 'confirmed' ? 'ok' : 'warn'}`}>{t(`invite.${p.invite}`)}</span></td>
+              <td><Invite champId={champId} role="participants" person={p} /></td>
               <td><button className="btn xs" disabled={busy} onClick={() => setPaid(p)}>{p.paid ? t('org.people.unmarkPaid') : t('org.people.markPaid')}</button></td>
             </tr>
           ))}</tbody>
