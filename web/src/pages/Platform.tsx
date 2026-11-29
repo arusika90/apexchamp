@@ -7,7 +7,7 @@ import { ErrorNote, Field, Loading, useAction, useData } from '../ui';
 
 const PLANS: Plan[] = ['trial', 'judging', 'full'];
 const STATUSES: AccessStatus[] = ['draft', 'trial', 'active', 'paused', 'expired'];
-const STATUS_CHIP: Record<AccessStatus, string> = { draft: '', trial: 'warn', active: 'ok', paused: 'bad', expired: 'bad' };
+const STATUS_CHIP: Record<AccessStatus, string> = { draft: '', trial: 'warn', active: 'ok', paused: 'danger', expired: 'danger' };
 
 // Адрес чемпионата из названия: «Lash & Brow Cup 2027» → lash-brow-cup-2027, кириллица — латиницей.
 const TRANSLIT: Record<string, string> = {

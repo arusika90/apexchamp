@@ -135,6 +135,23 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
     const user = await organizer(req);
     return reply.status(201).send(await nominations.createNomination(db, user.id, req.params.id, req.body ?? ({} as never)));
   });
+  app.put<P<{ nominationId: string }> & { Body: nominations.NewNomination }>('/championships/:id/nominations/:nominationId', async (req) => {
+    const user = await organizer(req);
+    return nominations.updateNomination(db, user.id, req.params.id, req.params.nominationId, req.body ?? ({} as never));
+  });
+  app.delete<P<{ nominationId: string }>>('/championships/:id/nominations/:nominationId', async (req) => {
+    const user = await organizer(req);
+    return nominations.deleteNomination(db, user.id, req.params.id, req.params.nominationId);
+  });
+  app.delete<P<{ disciplineId: string }>>('/championships/:id/disciplines/:disciplineId', async (req) => {
+    const user = await organizer(req);
+    return nominations.deleteDiscipline(db, user.id, req.params.id, req.params.disciplineId);
+  });
+  app.get<P>('/championships/:id/settings', async (req) => { await organizer(req); return nominations.getSettings(db, req.params.id); });
+  app.patch<P & { Body: nominations.SettingsPatch }>('/championships/:id/settings', async (req) => {
+    const user = await organizer(req);
+    return nominations.updateSettings(db, user.id, req.params.id, req.body ?? {});
+  });
   app.put<P<{ nominationId: string }> & { Body: { judgeIds: string[] } }>('/championships/:id/nominations/:nominationId/judges', async (req) => {
     const user = await organizer(req);
     return nominations.setNominationJudges(db, user.id, req.params.id, req.params.nominationId, req.body?.judgeIds);

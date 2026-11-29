@@ -78,6 +78,13 @@ export interface Nomination {
   id: string; disciplineId: string; name: string; codePrefix: string; max: number;
   penaltyMax: number; penaltyHint: string | null; criteria: Criterion[]; angles: Angle[]; judgeIds: string[];
 }
+export interface Discipline { id: string; name: string }
+export interface Settings {
+  id: string; slug: string; name: string; about: string | null; contact: string | null; stage: Stage;
+  plan: Plan; accessStatus: AccessStatus; accessUntil: string | null;
+  submitUntil: string | null; judgingUntil: string | null; announceAt: string | null;
+  tieRule: 'shift' | 'share'; grandPrixMinContenders: number; thresholds: Record<Division, number[]>;
+}
 export interface PublicInfo {
   id: string; name: string; stage: Stage; about: string | null;
   disciplines: { id: string; name: string }[];

@@ -1,9 +1,10 @@
 // Кабинет организатора: этап, судьи, участники, номинации, работы и итоги.
 import { useState, type FormEvent } from 'react';
 import { NavLink, Route, Routes, useParams } from 'react-router-dom';
-import { api, type Division, type Judge, type Nomination, type Participant, type PublicInfo, type Results, type Stage } from '../api';
+import { api, type Division, type Judge, type Participant, type PublicInfo, type Results, type Stage } from '../api';
 import { num, t, type Key } from '../i18n';
 import { ErrorNote, Field, Loading, useAction, useData } from '../ui';
+import { Nominations, Settings } from './OrganizerSetup';
 
 const DIVISIONS: Division[] = ['junior', 'master', 'expert'];
 
@@ -12,7 +13,7 @@ export function Organizer() {
   const info = useData(() => api.get<PublicInfo>(`/championships/${champId}/public`), [champId]);
   if (!info.data) return info.error ? <ErrorNote text={info.error} /> : <Loading />;
   const base = `/c/${champId}/organizer`;
-  const tabs: [string, Key][] = [['', 'org.tab.overview'], ['judges', 'org.tab.judges'], ['participants', 'org.tab.participants'], ['nominations', 'org.tab.nominations'], ['entries', 'org.tab.entries']];
+  const tabs: [string, Key][] = [['', 'org.tab.overview'], ['judges', 'org.tab.judges'], ['participants', 'org.tab.participants'], ['nominations', 'org.tab.nominations'], ['entries', 'org.tab.entries'], ['settings', 'org.tab.settings']];
   return (
     <>
       <div className="page-head">
@@ -27,6 +28,7 @@ export function Organizer() {
         <Route path="participants" element={<Participants champId={champId} />} />
         <Route path="nominations" element={<Nominations champId={champId} />} />
         <Route path="entries" element={<Entries champId={champId} info={info.data} />} />
+        <Route path="settings" element={<Settings champId={champId} onChange={info.reload} />} />
       </Routes>
     </>
   );
@@ -148,29 +150,6 @@ function Participants({ champId }: { champId: string }) {
           <button className="btn primary" disabled={busy}>{t('app.add')}</button>
         </form>
       </aside>
-    </div>
-  );
-}
-
-function Nominations({ champId }: { champId: string }) {
-  const list = useData(() => api.get<Nomination[]>(`/championships/${champId}/nominations`), [champId]);
-  const judges = useData(() => api.get<Judge[]>(`/championships/${champId}/judges`), [champId]);
-  if (!list.data || !judges.data) return list.error ? <ErrorNote text={list.error} /> : <Loading />;
-  const judgeName = (id: string) => judges.data!.find((j) => j.id === id)?.name ?? '—';
-  return (
-    <div className="grid-2">
-      {list.data.map((n) => (
-        <section className="card stack" style={{ gap: 10 }} key={n.id}>
-          <div className="row-between"><h3>{n.name}</h3><span className="chip">{n.codePrefix}</span></div>
-          <span className="small muted">{n.criteria.length} {t('org.nom.criteria')} · {t('org.nom.max')} {num(n.max)}</span>
-          <table className="table compact"><tbody>
-            {n.criteria.map((c) => <tr key={c.id}><td className="small">{c.group ? `${c.group} · ` : ''}{c.name}</td><td style={{ textAlign: 'right' }}><b>{num(c.maxPoints)}</b></td></tr>)}
-          </tbody></table>
-          <span className="small"><b>{t('org.nom.angles')}:</b> {n.angles.map((a) => a.name).join(', ') || '—'}</span>
-          <span className="small"><b>{t('org.nom.judges')}:</b> {n.judgeIds.map(judgeName).join(', ') || '—'}</span>
-        </section>
-      ))}
-      {list.data.length === 0 && <div className="empty">{t('app.empty')}</div>}
     </div>
   );
 }

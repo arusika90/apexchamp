@@ -8,6 +8,8 @@ const ru = {
   'app.save': 'Сохранить',
   'app.add': 'Добавить',
   'app.cancel': 'Отмена',
+  'app.edit': 'Изменить',
+  'app.delete': 'Удалить',
   'app.empty': 'Здесь пока пусто.',
   'app.optional': 'необязательно',
 
@@ -92,10 +94,66 @@ const ru = {
   'org.people.unmarkPaid': 'Снять отметку',
   'org.people.addJudge': 'Новый судья',
   'org.people.addParticipant': 'Новый участник',
-  'org.nom.criteria': 'критериев',
+  'org.nom.criteria.one': 'критерий',
+  'org.nom.criteria.few': 'критерия',
+  'org.nom.criteria.many': 'критериев',
   'org.nom.max': 'максимум',
   'org.nom.angles': 'Ракурсы',
   'org.nom.judges': 'Судьи номинации',
+  'org.tab.settings': 'Настройки',
+  'nom.disciplines': 'Направления',
+  'nom.disciplinesHint': 'Например: наращивание, ламинирование, брови. Гран-при определяется внутри направления.',
+  'nom.noDisciplines': 'Направлений пока нет.',
+  'nom.newDiscipline': 'Новое направление',
+  'nom.disciplinePlaceholder': 'Название направления',
+  'nom.new': 'Новая номинация',
+  'nom.editTitle': 'Номинация',
+  'nom.none': 'Номинаций пока нет. Нажмите «Новая номинация».',
+  'nom.noneNoDiscipline': 'Сначала добавьте направление, затем номинации в нём.',
+  'nom.noJudges': 'не назначены',
+  'nom.deleteConfirm': 'Удалить номинацию',
+  'nom.penaltyUpTo': 'штраф до',
+  'nom.name': 'Название номинации',
+  'nom.discipline': 'Направление',
+  'nom.prefix': 'Начало номера работы',
+  'nom.prefixHint': 'Под номером работу видят судьи и зрители. Первая работа получит номер',
+  'nom.criteria': 'Критерии',
+  'nom.criteriaHint': 'Судья ставит балл по каждому критерию. Максимум номинации — сумма максимумов.',
+  'nom.c.group': 'Группа',
+  'nom.c.name': 'Критерий',
+  'nom.c.hint': 'Подсказка судье',
+  'nom.c.max': 'Макс.',
+  'nom.addCriterion': 'Добавить критерий',
+  'nom.penaltyMax': 'Максимум штрафа',
+  'nom.penaltyMaxHint': '0 — штрафов в номинации нет.',
+  'nom.penaltyHint': 'За что штраф',
+  'nom.anglesHint': 'Какие фото сдаёт участник. Без всех фото работу подать нельзя.',
+  'nom.a.name': 'Ракурс',
+  'nom.a.hint': 'Подсказка участнику',
+  'nom.addAngle': 'Добавить ракурс',
+  'nom.judgesHint': 'Судья видит только работы своих номинаций, без имён участников.',
+  'nom.judgesEmpty': 'Судей пока нет. Добавьте их на вкладке «Судьи», затем назначьте здесь.',
+
+  'set.about': 'О чемпионате',
+  'set.aboutText': 'Описание',
+  'set.contact': 'Контакт оргкомитета',
+  'set.contactHint': 'Почта, телефон или ссылка — куда писать участникам с вопросами.',
+  'set.dates': 'Даты',
+  'set.datesHint': 'Даты видят участники и судьи. Этапы вы переключаете сами на вкладке «Обзор».',
+  'set.submitUntil': 'Приём работ до',
+  'set.judgingUntil': 'Судейство до',
+  'set.announceAt': 'Оглашение итогов',
+  'set.rules': 'Правила мест',
+  'set.rulesHint': 'Место даётся, только если процент работы не ниже порога. Пороги — в процентах от максимума номинации.',
+  'set.rulesLocked': 'Итоги опубликованы: правила закрыты. Чтобы изменить их, снимите итоги с публикации.',
+  'set.placeFrom': 'место, от %',
+  'set.tieRule': 'Если несколько работ набрали проценты одного места',
+  'set.tie.shift': 'Лучшая берёт место, остальные сдвигаются ниже',
+  'set.tie.share': 'Все получают это место',
+  'set.gpMin': 'Минимум претендентов на Гран-при',
+  'set.gpMinHint': 'Если призёров в направлении меньше, Гран-при не определяется.',
+  'set.planHint': 'Тариф и доступ меняет владелец платформы.',
+
   'org.entries.code': 'Работа',
   'org.entries.participant': 'Участник',
   'org.entries.nomination': 'Номинация',
@@ -157,6 +215,13 @@ let current = 'ru';
 
 export const setLocale = (locale: string) => { if (dictionaries[locale]) current = locale; };
 export const t = (key: Key): string => dictionaries[current][key] ?? dictionaries.ru[key] ?? key;
+
+/** Слово в нужном числе: tn('org.nom.criteria', 2) → «критерия». Ключи в словаре: ….one, ….few, ….many. */
+export const tn = (key: string, n: number): string => {
+  const form = new Intl.PluralRules(current).select(n);
+  const d = dictionaries[current] as Record<string, string>;
+  return d[`${key}.${form}`] ?? d[`${key}.many`] ?? d[`${key}.one`] ?? key;
+};
 
 /** Число в привычном виде: 71.38 → «71,38». */
 export const num = (n: number | null | undefined, digits = 2) =>
