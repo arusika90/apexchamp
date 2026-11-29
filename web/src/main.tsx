@@ -13,6 +13,7 @@ import { JudgeList, JudgeSheet } from './pages/Judge';
 import { ParticipantEntries } from './pages/Participant';
 import { PublicResults } from './pages/Results';
 import { Platform } from './pages/Platform';
+import { Join } from './pages/Join';
 
 function App() {
   // undefined — ещё не знаем, null — не вошёл
@@ -31,6 +32,7 @@ function App() {
         <Route path="/login" element={me ? <Navigate to="/" /> : <Login />} />
         <Route path="/verify/:token" element={<Verify onDone={refresh} />} />
         <Route path="/results/:champId" element={<PublicResults />} />
+        <Route path="/join/:champ" element={<Join me={me} />} />
         {me ? (
           <>
             <Route path="/" element={<Home me={me} />} />

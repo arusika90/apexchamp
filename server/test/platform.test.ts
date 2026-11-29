@@ -112,3 +112,15 @@ test('если почта не работает, человек всё равн�
   assert.equal(res.statusCode, 201);
   assert.equal(res.json().invited, false);
 });
+
+test('ссылку входа на одну почту нельзя запрашивать бесконечно', async () => {
+  const limited = buildApp(db, { async sendLoginLink() { /* не нужно */ }, async sendInvite() { /* не нужно */ } }, memoryStorage(), { limits: { loginPerEmail: 2, loginPerIp: 100, registerPerIp: 100 } });
+  const ask = (email: string) => limited.inject({ method: 'POST', url: '/auth/request-link', payload: { email } });
+  assert.equal((await ask('org@example.com')).statusCode, 200);
+  assert.equal((await ask('ORG@example.com')).statusCode, 200);
+  const third = await ask('org@example.com');
+  assert.equal(third.statusCode, 429);
+  assert.equal(third.json().error, 'too_many');
+  assert.equal((await ask('vera@example.com')).statusCode, 200); // другая почта — свой счёт
+  await limited.close();
+});

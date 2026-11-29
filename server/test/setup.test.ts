@@ -71,6 +71,27 @@ test('когда в номинации есть работа, критерии �
   assert.equal((await call('DELETE', `/nominations/${nom.id}`)).statusCode, 409);
 });
 
+test('участник регистрируется сам по адресу чемпионата: нужно согласие, повтор не создаёт дубль', async () => {
+  const reg = (payload: object) => app.inject({ method: 'POST', url: '/championships/lash-cup/register', payload });
+  const form = { name: 'Мира Новая', email: 'mira@example.com', division: 'master', country: 'Россия' };
+  assert.equal((await reg(form)).json().error, 'consent_required');
+  assert.equal((await reg({ ...form, consent: true, division: 'pro' })).statusCode, 400);
+  assert.deepEqual((await reg({ ...form, consent: true })).json(), { ok: true });
+  assert.deepEqual((await reg({ ...form, email: 'MIRA@example.com', consent: true })).json(), { ok: true });
+  const rows = (await call('GET', '/participants')).json().filter((p: any) => p.email === 'mira@example.com');
+  assert.deepEqual(rows.map((p: any) => [p.name, p.division, p.paid, p.invite]), [['Мира Новая', 'master', false, 'pending']]);
+  assert.equal((await db.query('select 1 from participants where consent_at is not null')).length, 1);
+  // открытые сведения доступны и по адресу, и без входа
+  const pub = await app.inject({ method: 'GET', url: '/championships/lash-cup/public' });
+  assert.deepEqual([pub.json().name, pub.json().selfRegistration], ['Lash Cup', true]);
+  assert.equal((await app.inject({ method: 'GET', url: '/championships/no-such/public' })).statusCode, 404);
+
+  // организатор выключает регистрацию
+  await call('PATCH', '/settings', { selfRegistration: false });
+  assert.equal((await reg({ ...form, email: 'x@example.com', consent: true })).json().error, 'registration_closed');
+  await call('PATCH', '/settings', { selfRegistration: true });
+});
+
 test('настройки: описание, даты, правила мест и пороги', async () => {
   const before = (await call('GET', '/settings')).json();
   assert.deepEqual(before.thresholds.expert, [90, 80, 70]);
@@ -104,6 +125,8 @@ test('настройки не видит и не меняет участник',
 
 test('после публикации правила мест закрыты, описание — нет', async () => {
   await call('POST', '/stage', { stage: 'judging' });
+  // приём закрыт — регистрация тоже
+  assert.equal((await app.inject({ method: 'POST', url: '/championships/lash-cup/register', payload: { name: 'Поздно', email: 'late@example.com', division: 'junior', consent: true } })).json().error, 'registration_closed');
   await call('POST', '/stage', { stage: 'published' });
   assert.equal((await call('PATCH', '/settings', { tieRule: 'shift' })).json().error, 'published');
   assert.equal((await call('PATCH', '/settings', { about: 'Спасибо всем!' })).statusCode, 200);

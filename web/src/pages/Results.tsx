@@ -17,7 +17,7 @@ export function PublicResults() {
   if (!info.data) return <Loading />;
   return (
     <>
-      <div className="page-head"><div className="col" style={{ gap: 8 }}><h1>{info.data.name}</h1><span className="muted">{t('results.title')}</span></div></div>
+      <div className="page-head"><div className="col" style={{ gap: 8, alignItems: 'flex-start' }}><h1>{info.data.name}</h1><span className="muted">{t('results.title')}</span></div></div>
       {res.data && (res.data.grandPrix.length > 0 || res.data.specialPrizes.length > 0) && (
         <div className="grid-2" style={{ marginBottom: 20 }}>
           {res.data.grandPrix.length > 0 && (

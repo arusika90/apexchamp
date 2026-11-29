@@ -19,10 +19,25 @@ export interface Mailer {
   sendInvite(email: string, invite: Invite): Promise<void>;
 }
 const INVITE_MINUTES = 7 * 24 * 60;
+/** Сколько раз в час можно: запросить ссылку входа на одну почту, запросить ссылки с одного адреса, зарегистрироваться с одного адреса. */
+export interface Limits { loginPerEmail: number; loginPerIp: number; registerPerIp: number }
+export const DEFAULT_LIMITS: Limits = { loginPerEmail: 6, loginPerIp: 200, registerPerIp: 60 }; // с одного адреса может входить целый зал участников
 
 /** devLogin — только для локальной разработки: токен входа возвращается прямо в ответе, без письма. */
-export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLogin?: boolean } = {}): FastifyInstance {
-  const app = Fastify({ logger: false, bodyLimit: 9 * 1024 * 1024 });
+export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLogin?: boolean; limits?: Limits } = {}): FastifyInstance {
+  // trustProxy: на сервере перед приложением стоит веб-сервер, настоящий адрес посетителя приходит в заголовке
+  const app = Fastify({ logger: false, bodyLimit: 9 * 1024 * 1024, trustProxy: true });
+
+  // Ограничение частоты для открытых действий (ссылка входа, регистрация). Без opts.limits (тесты) ограничений нет.
+  const hits = new Map<string, number[]>();
+  const limit = (key: string, max: number | undefined) => {
+    if (!max) return;
+    const now = Date.now();
+    const recent = (hits.get(key) ?? []).filter((ts) => now - ts < 3600_000);
+    if (recent.length >= max) throw new AppError(429, 'too_many', 'Слишком много попыток. Попробуйте через час.');
+    recent.push(now);
+    hits.set(key, recent);
+  };
 
   // фото приходят телом запроса как есть
   app.addContentTypeParser(/^image\//, { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
@@ -66,6 +81,8 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
 
   // ---------- вход ----------
   app.post<{ Body: { email: string } }>('/auth/request-link', async (req) => {
+    limit(`login|${req.ip}`, opts.limits?.loginPerIp);
+    limit(`login|${String(req.body?.email ?? '').trim().toLowerCase()}`, opts.limits?.loginPerEmail);
     const token = await requestLoginLink(db, req.body?.email);
     if (token) await mailer.sendLoginLink(req.body.email, token);
     return opts.devLogin && token ? { ok: true, devToken: token } : { ok: true }; // ответ одинаковый, есть такая почта или нет
@@ -158,7 +175,17 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
   });
 
   // ---------- открытое: сведения о чемпионате ----------
-  app.get<P>('/championships/:id/public', async (req) => nominations.publicInfo(db, req.params.id));
+  app.get<P>('/championships/:id/public', async (req) => nominations.publicInfo(db, await nominations.championshipId(db, req.params.id)));
+  // участник регистрируется сам; ответ одинаковый, новый это человек или уже участник
+  app.post<P & { Body: people.Registration }>('/championships/:id/register', async (req) => {
+    limit(`register|${req.ip}`, opts.limits?.registerPerIp);
+    const id = await nominations.championshipId(db, req.params.id);
+    await requireOpenAccess(db, id);
+    const person = await people.registerParticipant(db, id, req.body ?? ({} as never));
+    if (opts.devLogin) return { ok: true, devToken: await createLoginToken(db, person.userId) };
+    await invite(id, 'participant', person);
+    return { ok: true };
+  });
 
   // ---------- фото: только тем, кому положено ----------
   app.get<P>('/files/:id', async (req, reply) => {
@@ -211,7 +238,7 @@ export function buildApp(db: Db, mailer: Mailer, storage: Storage, opts: { devLo
   // ---------- итоги ----------
   app.get<P>('/championships/:id/results', async (req) => { await organizer(req); return results.organizerResults(db, req.params.id); });
   // публичная таблица: без входа, только после публикации, только номера работ
-  app.get<P>('/championships/:id/public-results', async (req) => results.publicResults(db, req.params.id));
+  app.get<P>('/championships/:id/public-results', async (req) => results.publicResults(db, await nominations.championshipId(db, req.params.id)));
 
   return app;
 }

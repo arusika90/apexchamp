@@ -8,7 +8,7 @@
 //   DEV_LOGIN=1   вход без письма. Только на своём компьютере, на сервере не задавать.
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildApp } from './app.ts';
+import { buildApp, DEFAULT_LIMITS } from './app.ts';
 import { createDb, migrate } from './db.ts';
 import { createMailer } from './mailer.ts';
 import { upsertUser } from './modules/auth.ts';
@@ -30,7 +30,7 @@ const devLogin = process.env.DEV_LOGIN === '1';
 if (devLogin && process.env.NODE_ENV === 'production') throw new Error('DEV_LOGIN нельзя включать на боевом сервере');
 
 const storage = localStorage(process.env.FILES_DIR ?? join(here, '..', 'data', 'files'));
-const app = buildApp(db, await createMailer(), storage, { devLogin });
+const app = buildApp(db, await createMailer(), storage, { devLogin, limits: devLogin ? undefined : DEFAULT_LIMITS });
 const port = Number(process.env.PORT ?? 8787);
 const host = process.env.HOST ?? '127.0.0.1';
 await app.listen({ port, host });

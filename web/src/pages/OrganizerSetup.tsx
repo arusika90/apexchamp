@@ -219,7 +219,7 @@ function SettingsForm({ champId, initial, onSaved }: { champId: string; initial:
   const [f, setF] = useState({
     name: initial.name, about: initial.about ?? '', contact: initial.contact ?? '',
     submitUntil: toInput(initial.submitUntil), judgingUntil: toInput(initial.judgingUntil), announceAt: toInput(initial.announceAt),
-    tieRule: initial.tieRule, gp: String(initial.grandPrixMinContenders),
+    selfRegistration: initial.selfRegistration, tieRule: initial.tieRule, gp: String(initial.grandPrixMinContenders),
     thresholds: Object.fromEntries(DIVISIONS.map((d) => [d, initial.thresholds[d].map(String)])) as Record<Division, string[]>,
   });
   const [saved, setSaved] = useState(false);
@@ -230,7 +230,7 @@ function SettingsForm({ champId, initial, onSaved }: { champId: string; initial:
     e.preventDefault();
     run(async () => {
       await api.patch(`/championships/${champId}/settings`, {
-        name: f.name, about: f.about, contact: f.contact,
+        name: f.name, about: f.about, contact: f.contact, selfRegistration: f.selfRegistration,
         submitUntil: fromInput(f.submitUntil), judgingUntil: fromInput(f.judgingUntil), announceAt: fromInput(f.announceAt),
         ...(locked ? {} : {
           tieRule: f.tieRule, grandPrixMinContenders: Number(f.gp),
@@ -260,6 +260,11 @@ function SettingsForm({ champId, initial, onSaved }: { champId: string; initial:
           <Field label={t('set.judgingUntil')} optional><input className="input" type="datetime-local" value={f.judgingUntil} onChange={(e) => change({ judgingUntil: e.target.value })} /></Field>
           <Field label={t('set.announceAt')} optional><input className="input" type="datetime-local" value={f.announceAt} onChange={(e) => change({ announceAt: e.target.value })} /></Field>
         </div>
+      </section>
+
+      <section className="card stack" style={{ gap: 12 }}>
+        <h3>{t('set.registration')}</h3>
+        <label className="check"><input type="checkbox" checked={f.selfRegistration} onChange={(e) => change({ selfRegistration: e.target.checked })} /><span>{t('set.selfRegistration')}</span></label>
       </section>
 
       <section className="card stack" style={{ gap: 12 }}>

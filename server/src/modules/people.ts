@@ -172,3 +172,29 @@ export async function inviteTarget(q: Queryable, championshipId: string, role: I
   if (!rows[0]) throw notFound('Человек');
   return rows[0];
 }
+
+export interface Registration { name: string; email: string; division: Division; country?: string; instagram?: string; consent: boolean }
+
+/**
+ * Участник регистрируется сам по открытой ссылке. Нужно согласие на обработку данных — без него заявку не принимаем.
+ * Если человек уже участник, ничего не меняем и просто возвращаем его: снаружи ответ одинаковый, письмо со ссылкой уйдёт заново.
+ */
+export async function registerParticipant(db: Db, championshipId: string, input: Registration) {
+  if (!input?.consent) throw badRequest('consent_required', 'Нужно согласие на обработку персональных данных');
+  if (!DIVISIONS.includes(input.division)) throw badRequest('bad_division', 'Выберите категорию');
+  return db.tx(async (q) => {
+    const c = (await q.query<{ stage: string; open: boolean }>('select stage, self_registration as open from championships where id = $1', [championshipId]))[0];
+    if (!c) throw notFound('Чемпионат');
+    if (!c.open || c.stage !== 'submission') throw conflict('registration_closed', 'Регистрация сейчас закрыта');
+    const user = await upsertUser(q, input);
+    const existing = await q.query<{ id: string }>('select id from participants where championship_id = $1 and user_id = $2', [championshipId, user.id]);
+    if (existing[0]) return { id: existing[0].id, userId: user.id, name: user.name, email: user.email };
+    const id = randomUUID();
+    await q.query(
+      'insert into participants (id, championship_id, user_id, instagram, country, division, consent_at) values ($1, $2, $3, $4, $5, $6, now())',
+      [id, championshipId, user.id, input.instagram?.trim() || null, input.country?.trim() || null, input.division],
+    );
+    await audit(q, championshipId, user.id, 'participant.registered', 'participant', id);
+    return { id, userId: user.id, name: user.name, email: user.email };
+  });
+}

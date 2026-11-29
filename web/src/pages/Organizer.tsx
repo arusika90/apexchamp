@@ -18,13 +18,13 @@ export function Organizer() {
   return (
     <>
       <div className="page-head">
-        <div className="col" style={{ gap: 8 }}><h1>{info.data.name}</h1><span className="chip">{t(`stage.${info.data.stage}`)}</span></div>
+        <div className="col" style={{ gap: 8, alignItems: 'flex-start' }}><h1>{info.data.name}</h1><span className="chip">{t(`stage.${info.data.stage}`)}</span></div>
       </div>
       <nav className="tabs">
         {tabs.map(([path, key]) => <NavLink key={path} end={path !== 'entries'} to={`${base}/${path}`} className={({ isActive }) => `tab ${isActive ? 'active' : ''}`}>{t(key)}</NavLink>)}
       </nav>
       <Routes>
-        <Route index element={<Overview champId={champId} stage={info.data.stage} onChange={info.reload} />} />
+        <Route index element={<Overview champId={champId} info={info.data} onChange={info.reload} />} />
         <Route path="judges" element={<Judges champId={champId} />} />
         <Route path="participants" element={<Participants champId={champId} />} />
         <Route path="nominations" element={<Nominations champId={champId} />} />
@@ -44,10 +44,13 @@ const MOVES: Record<Stage, [Stage, Key, boolean][]> = {
   published: [['judging', 'org.stage.unpublish', false]],
 };
 
-function Overview({ champId, stage, onChange }: { champId: string; stage: Stage; onChange: () => void }) {
+function Overview({ champId, info, onChange }: { champId: string; info: PublicInfo; onChange: () => void }) {
+  const stage = info.stage;
   const { run, error, busy } = useAction();
   const progress = useData(() => api.get<JudgeProgress[]>(`/championships/${champId}/progress`), [champId, stage]);
-  const publicUrl = `${window.location.origin}${window.location.pathname}#/results/${champId}`;
+  const site = `${window.location.origin}${window.location.pathname}#`;
+  const publicUrl = `${site}/results/${info.slug}`;
+  const joinUrl = `${site}/join/${info.slug}`;
   return (
     <div className="grid-2">
       <section className="card stack" style={{ gap: 12 }}>
@@ -74,6 +77,11 @@ function Overview({ champId, stage, onChange }: { champId: string; stage: Stage;
             </div>
           );
         })}
+      </section>
+      <section className="card stack" style={{ gap: 8 }}>
+        <h3>{t('org.join.title')}</h3>
+        <span className="small muted">{info.selfRegistration ? t('org.join.hint') : t('org.join.off')}</span>
+        <a className="small" href={joinUrl} target="_blank" rel="noreferrer" style={{ wordBreak: 'break-all' }}>{joinUrl}</a>
       </section>
       <section className="card stack" style={{ gap: 8 }}>
         <h3>{t('org.public.title')}</h3>

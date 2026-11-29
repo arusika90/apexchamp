@@ -83,10 +83,11 @@ export interface Settings {
   id: string; slug: string; name: string; about: string | null; contact: string | null; stage: Stage;
   plan: Plan; accessStatus: AccessStatus; accessUntil: string | null;
   submitUntil: string | null; judgingUntil: string | null; announceAt: string | null;
-  tieRule: 'shift' | 'share'; grandPrixMinContenders: number; thresholds: Record<Division, number[]>;
+  tieRule: 'shift' | 'share'; grandPrixMinContenders: number; thresholds: Record<Division, number[]>; selfRegistration: boolean;
 }
 export interface PublicInfo {
-  id: string; name: string; stage: Stage; about: string | null;
+  id: string; slug: string; name: string; stage: Stage; about: string | null; contact: string | null;
+  submitUntil: string | null; judgingUntil: string | null; announceAt: string | null; selfRegistration: boolean;
   disciplines: { id: string; name: string }[];
   nominations: { id: string; disciplineId: string; name: string; max: number; angles: Angle[] }[];
 }

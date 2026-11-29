@@ -20,7 +20,7 @@ export function ParticipantEntries() {
   return (
     <>
       <div className="page-head">
-        <div className="col" style={{ gap: 8 }}><h1>{t('part.title')}</h1><span className="muted">{info.data.name} · {t(`stage.${info.data.stage}`)}</span></div>
+        <div className="col" style={{ gap: 8, alignItems: 'flex-start' }}><h1>{t('part.title')}</h1><span className="muted">{info.data.name} · {t(`stage.${info.data.stage}`)}</span></div>
       </div>
       {open ? (
         <form className="card row" style={{ gap: 12, alignItems: 'flex-end' }} onSubmit={create}>

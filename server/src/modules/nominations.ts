@@ -20,6 +20,16 @@ export async function audit(q: Queryable, championshipId: string | null, actorId
   );
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Открытые страницы принимают и номер чемпионата, и его адрес (lash-cup-2027). Возвращает номер. */
+export async function championshipId(q: Queryable, idOrSlug: string): Promise<string> {
+  const rows = UUID.test(idOrSlug)
+    ? await q.query<{ id: string }>('select id from championships where id = $1', [idOrSlug])
+    : await q.query<{ id: string }>('select id from championships where slug = $1', [String(idOrSlug).toLowerCase()]);
+  if (!rows[0]) throw notFound('Чемпионат');
+  return rows[0].id;
+}
+
 export async function championship(q: Queryable, championshipId: string) {
   const rows = await q.query<{ id: string; stage: Stage; tie_rule: 'shift' | 'share'; grand_prix_min_contenders: number; name: string }>(
     'select id, name, stage, tie_rule, grand_prix_min_contenders from championships where id = $1', [championshipId]);
@@ -192,7 +202,8 @@ export async function getNomination(q: Queryable, championshipId: string, nomina
 /** Открытые сведения о чемпионате: название, этап, направления и номинации с ракурсами. Без людей и оценок. */
 export async function publicInfo(q: Queryable, championshipId: string) {
   const rows = await q.query<any>(
-    `select id, slug, name, about, contact, stage, submit_until as "submitUntil", judging_until as "judgingUntil", announce_at as "announceAt", theme, locales
+    `select id, slug, name, about, contact, stage, submit_until as "submitUntil", judging_until as "judgingUntil", announce_at as "announceAt", theme, locales,
+            self_registration as "selfRegistration"
      from championships where id = $1`, [championshipId]);
   if (!rows[0]) throw notFound('Чемпионат');
   const all = await listNominations(q, championshipId);
@@ -214,7 +225,7 @@ type Thresholds = Record<(typeof DIVISIONS)[number], number[]>;
 export interface SettingsPatch {
   name?: string; about?: string | null; contact?: string | null;
   submitUntil?: string | null; judgingUntil?: string | null; announceAt?: string | null;
-  tieRule?: 'shift' | 'share'; grandPrixMinContenders?: number; thresholds?: Partial<Thresholds>;
+  tieRule?: 'shift' | 'share'; grandPrixMinContenders?: number; thresholds?: Partial<Thresholds>; selfRegistration?: boolean;
 }
 
 /** Настройки, которые видит и меняет организатор: описание, даты, правила мест и пороги по категориям. */
@@ -222,7 +233,7 @@ export async function getSettings(q: Queryable, championshipId: string) {
   const rows = await q.query<any>(
     `select id, slug, name, about, contact, stage, plan, access_status as "accessStatus", to_char(access_until, 'YYYY-MM-DD') as "accessUntil",
             submit_until as "submitUntil", judging_until as "judgingUntil", announce_at as "announceAt",
-            tie_rule as "tieRule", grand_prix_min_contenders as "grandPrixMinContenders"
+            tie_rule as "tieRule", grand_prix_min_contenders as "grandPrixMinContenders", self_registration as "selfRegistration"
      from championships where id = $1`, [championshipId]);
   if (!rows[0]) throw notFound('Чемпионат');
   const th = await q.query<{ division: (typeof DIVISIONS)[number]; min: number }>(
@@ -263,6 +274,7 @@ export async function updateSettings(db: Db, actorId: string, championshipId: st
     if (input.submitUntil !== undefined) put('submit_until', dateOrNull(input.submitUntil, 'Приём работ до'));
     if (input.judgingUntil !== undefined) put('judging_until', dateOrNull(input.judgingUntil, 'Судейство до'));
     if (input.announceAt !== undefined) put('announce_at', dateOrNull(input.announceAt, 'Оглашение'));
+    if (input.selfRegistration !== undefined) put('self_registration', !!input.selfRegistration);
     if (input.tieRule !== undefined) put('tie_rule', input.tieRule);
     if (input.grandPrixMinContenders !== undefined) put('grand_prix_min_contenders', input.grandPrixMinContenders);
     if (set.length) await q.query(`update championships set ${set.join(', ')}, updated_at = now() where id = $1`, params);
