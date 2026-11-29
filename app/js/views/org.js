@@ -143,6 +143,24 @@ export function settings() {
           <label class="check"><input type="checkbox" data-change="page-toggle" data-key="showJudges" ${page.showJudges ? 'checked' : ''}><span>Показывать состав жюри</span></label>
         </section>
         <section class="card stack">
+          <div class="col" style="gap:4px"><h3>Обложка</h3><span class="small muted">Большое фото в шапке страницы: зал, работа-победитель прошлого года, афиша. Поверх ляжет цвет чемпионата, чтобы текст читался.</span></div>
+          <div class="row" style="gap:16px;align-items:center">
+            ${page.cover ? `<img src="${page.cover}" alt="Обложка" style="width:220px;aspect-ratio:16/9;object-fit:cover;border-radius:14px">` : '<span class="photo" style="width:220px;aspect-ratio:16/9;border-radius:14px"></span>'}
+            <div class="col" style="gap:8px">
+              <label class="btn s primary file-btn">${I.plus}<span>${page.cover ? 'Заменить' : 'Загрузить'}</span><input type="file" accept="image/png,image/jpeg,image/webp" data-change="page-cover"></label>
+              ${page.cover ? '<button class="btn s ghost" data-action="page-cover-remove">Убрать</button>' : ''}
+            </div>
+          </div>
+        </section>
+        <section class="card stack">
+          <div class="row-between"><div class="col" style="gap:4px"><h3>Фотогалерея</h3><span class="small muted">До ${GALLERY_MAX} фото: работы прошлых лет, награждение, призы. Показываются на странице блоком «Фото».</span></div><span class="chip">${(page.gallery || []).length} из ${GALLERY_MAX}</span></div>
+          <div class="ev-gallery">
+            ${(page.gallery || []).map((g) => `<figure class="ev-shot"><img src="${g.src}" alt=""><button type="button" class="btn xs" data-action="page-photo-remove" data-id="${g.id}" aria-label="Убрать фото">${I.trash}</button></figure>`).join('')}
+            ${(page.gallery || []).length < GALLERY_MAX ? `<label class="ev-shot add file-btn">${I.plus}<span class="small">Добавить фото</span><input type="file" accept="image/png,image/jpeg,image/webp" multiple data-change="page-photos"></label>` : ''}
+          </div>
+          <p class="xs muted">Загружайте только фото, на публикацию которых есть согласие людей в кадре. В демо картинки уменьшаются и хранятся в этом браузере.</p>
+        </section>
+        <section class="card stack">
           <h3>Свой сайт чемпионата</h3>
           <div class="field"><label for="pg-site">Адрес сайта <span class="opt">необязательно</span></label><input id="pg-site" class="input" type="url" placeholder="https://" value="${esc(page.siteUrl)}" data-change="page-field" data-key="siteUrl"><span class="xs muted">Если у чемпионата есть свой сайт, на странице появится кнопка «Сайт чемпионата». А на своём сайте поставьте ссылку на эту страницу: через неё идут регистрация и заявки судей.</span></div>
         </section>
@@ -576,6 +594,8 @@ export const actions = {
   'part-new': () => { ui.bridge = null; ui.newParticipant = true; rerender(); },
   'nom-new': () => { ui.setupNomForm = true; rerender(); },
   'settings-tab': (el) => { ui.settingsTab = el.dataset.tab; rerender(); },
+  'page-cover-remove': () => { const c = st().championship; savePage({ ...pageOf(c), cover: null }, 'Обложка убрана'); },
+  'page-photo-remove': (el) => { const c = st().championship; const p = pageOf(c); savePage({ ...p, gallery: (p.gallery || []).filter((g) => g.id !== el.dataset.id) }, 'Фото убрано'); },
   'japp-accept': (el) => {
     const s = st();
     const a = (s.judgeApps || []).find((x) => x.id === el.dataset.id);
@@ -630,6 +650,34 @@ export const actions = {
     rerender();
   },
 };
+
+// Фото для страницы чемпионата: уменьшаем до max px по длинной стороне и сжимаем в JPEG, чтобы поместилось в хранилище браузера.
+function fitPhoto(file, max) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { reject(new Error('Нужна картинка JPG, PNG или WebP')); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Это не картинка')); };
+    img.src = url;
+  });
+}
+const GALLERY_MAX = 8;
+/** Сохраняет настройки страницы; если хранилище браузера переполнено, откатывает изменение. */
+function savePage(next, okText) {
+  const c = st().championship;
+  const prev = c.page;
+  c.page = next;
+  try { localStorage.setItem('predragovic.state', JSON.stringify(st())); toast(okText); } catch (e) { c.page = prev; toast('Не хватило места в браузере. В демо картинки хранятся прямо в нём — уберите часть фото'); }
+  rerender();
+}
 
 function fitLogo(file) {
   return new Promise((resolve, reject) => {
@@ -700,6 +748,20 @@ export const changes = {
     save();
     toast(el.checked ? 'Язык подключён' : 'Язык отключён');
     rerender();
+  },
+  'page-cover': async (el) => {
+    const file = el.files && el.files[0];
+    if (!file) return;
+    try { savePage({ ...pageOf(st().championship), cover: await fitPhoto(file, 1600) }, 'Обложка загружена'); } catch (e) { toast(e.message || 'Не удалось загрузить фото'); }
+  },
+  'page-photos': async (el) => {
+    const p = pageOf(st().championship);
+    const gallery = [...(p.gallery || [])];
+    const files = [...(el.files || [])].slice(0, GALLERY_MAX - gallery.length);
+    try {
+      for (const file of files) gallery.push({ id: 'g' + Date.now().toString(36) + gallery.length, src: await fitPhoto(file, 900) });
+      savePage({ ...p, gallery }, files.length > 1 ? 'Фото добавлены' : 'Фото добавлено');
+    } catch (e) { toast(e.message || 'Не удалось загрузить фото'); }
   },
   'page-field': (el) => {
     const c = st().championship;

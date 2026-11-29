@@ -8,7 +8,17 @@ import { isUnlocked } from '../gate.js';
 
 const submitted = (w) => (w.status || 'submitted') === 'submitted';
 const icon = (svg, size = 22) => svg.replace('<svg', `<svg width="${size}" height="${size}"`);
-export const pageOf = (c) => ({ tagline: '', judgeApps: true, showJudges: true, siteUrl: '', ...(c.page || {}) });
+export const pageOf = (c) => ({ tagline: '', judgeApps: true, showJudges: true, siteUrl: '', cover: null, gallery: [], ...(c.page || {}) });
+// Обложка организатора под цветом чемпионата: фото видно, текст читается.
+const coverStyle = (page) => (page.cover ? ` style="background-image:linear-gradient(100deg, color-mix(in srgb, var(--brand) 92%, transparent) 0%, color-mix(in srgb, var(--brand) 62%, transparent) 55%, rgba(31,31,31,.35) 100%), url('${page.cover}')"` : '');
+function gallery(page) {
+  if (!(page.gallery || []).length) return '';
+  return `
+    <section class="stack" style="gap:14px" data-reveal>
+      <h2>Фото</h2>
+      <div class="ev-gallery">${page.gallery.map((g) => `<figure class="ev-shot lift"><img src="${g.src}" alt="Фото чемпионата" loading="lazy"></figure>`).join('')}</div>
+    </section>`;
+}
 const cabinet = () => `#/${isUnlocked() ? 'roles' : 'login'}`;
 
 function logo(c, size = 64) {
@@ -189,7 +199,7 @@ export function before() {
   const countries = new Set(s.participants.map((p) => p.country).filter(Boolean)).size;
   const cd = stage === 'submission' ? countdown('До конца приёма работ', c.submitUntil) : countdown('До оглашения итогов', c.announce);
   return `
-    <section class="hero ev-hero">
+    <section class="hero ev-hero ${page.cover ? 'has-cover' : ''}"${coverStyle(page)}>
       <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
       <div class="ev-hero-in">
         <div class="stack ev-hero-text" style="gap:18px">
@@ -222,6 +232,7 @@ export function before() {
       <div class="main stack">
         ${stage === 'judging' ? judgingLive() : ''}
         ${nominations()}
+        ${gallery(page)}
         ${howJudged()}
         ${page.tagline && c.about ? `<section class="card stack" data-reveal><h2>О чемпионате</h2><p style="white-space:pre-wrap">${esc(c.about)}</p></section>` : ''}
         ${faq(c, stage, page)}
@@ -248,7 +259,7 @@ export function after() {
     n, first: works.filter((x) => x.w.nom === n.id && x.place === 1).sort((a, b) => CATEGORIES.findIndex((k) => k.id === a.w.cat) - CATEGORIES.findIndex((k) => k.id === b.w.cat)),
   })).filter((x) => x.first.length);
   return `
-    <section class="hero ev-hero ev-after">
+    <section class="hero ev-hero ev-after ${pageOf(c).cover ? 'has-cover' : ''}"${coverStyle(pageOf(c))}>
       <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
       ${Array.from({ length: 14 }, (_, i) => `<i class="ev-confetti" style="left:${4 + i * 7}%;--k:${i}" aria-hidden="true"></i>`).join('')}
       <div class="ev-hero-in">
@@ -287,6 +298,8 @@ export function after() {
           </article>`).join('')}
       </div>
     </section>` : ''}
+
+    ${gallery(pageOf(c))}
 
     ${winners.length ? `
     <section class="stack" style="gap:14px">
