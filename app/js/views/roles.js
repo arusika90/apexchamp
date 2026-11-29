@@ -24,7 +24,7 @@ export function register() {
           <span class="xs muted">Юниор — до 1,5 лет в профессии, мастер — до 3 лет, эксперт — от 3 лет или преподаёт. Организатор может уточнить категорию.</span>
         </div>
         <label class="check small"><input type="checkbox" required>Согласна на обработку данных и публикацию фото работ после оглашения</label>
-        <div class="row"><button class="btn primary" type="submit">Создать аккаунт</button><a class="btn" href="#/roles">Отмена</a></div>
+        <div class="row"><button class="btn primary" type="submit">Создать аккаунт</button><a class="btn" href="#/results">Отмена</a></div>
       </form>
       <aside class="side">
         <section class="card peach stack" style="gap:8px">

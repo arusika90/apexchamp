@@ -3,6 +3,7 @@ import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfN
 import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll } from '../scoring.js';
 import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
 import { shell, stageChip, langsField } from './common.js';
+import { pageOf } from './event.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
 import { TEMPLATE_NAMES } from '../data.js';
@@ -107,7 +108,8 @@ export function settings() {
   const c = s.championship;
   const field = (id, label, key, hint = '', req = false, type = 'text') => `<div class="field ${req ? 'req' : ''}"><label for="${id}">${label}${req ? '' : ' <span class="opt">необязательно</span>'}</label><input id="${id}" class="input" type="${type}" value="${esc(c[key] || '')}" data-change="champ-field" data-key="${key}">${hint ? `<span class="xs muted">${hint}</span>` : ''}</div>`;
   const tab = ui.settingsTab || 'main';
-  const tabs = [['main', 'Основное'], ['dates', 'Сроки'], ['design', 'Оформление']];
+  const tabs = [['main', 'Основное'], ['dates', 'Сроки'], ['page', 'Страница'], ['design', 'Оформление']];
+  const page = pageOf(c);
   const content = tab === 'main' ? `<div class="main stack" style="max-width:820px">
         <section class="card stack">
           <h3>Название</h3>
@@ -131,6 +133,18 @@ export function settings() {
             ${field('c-announce', 'Оглашение', 'announce', '', true, 'date')}
           </div>
           <p class="xs muted">Даты видят участники и судьи. Этапы организатор пока переключает сам; автоматическое закрытие по дате появится вместе с сервером.</p>
+        </section>
+      </div>` : tab === 'page' ? `<div class="main stack" style="max-width:820px">
+        <section class="card stack">
+          <div class="row-between"><h3>Страница чемпионата</h3><a class="btn s" href="#/results">Открыть страницу</a></div>
+          <p class="small muted">Страница собирается сама из названия, сроков, номинаций и оформления. До оглашения это афиша с кнопкой «Участвовать», после — итоги с Гран-при и таблицей. Ссылку на неё вы даёте участникам и гостям.</p>
+          <div class="field"><label for="pg-tagline">Короткая подводка <span class="opt">необязательно</span></label><input id="pg-tagline" class="input" value="${esc(page.tagline)}" data-change="page-field" data-key="tagline"><span class="xs muted">Одна-две фразы под названием. Без неё показывается описание из вкладки «Основное».</span></div>
+          <label class="check"><input type="checkbox" data-change="page-toggle" data-key="judgeApps" ${page.judgeApps ? 'checked' : ''}><span>Принимать заявки «Стать судьёй»</span></label>
+          <label class="check"><input type="checkbox" data-change="page-toggle" data-key="showJudges" ${page.showJudges ? 'checked' : ''}><span>Показывать состав жюри</span></label>
+        </section>
+        <section class="card stack">
+          <h3>Свой сайт чемпионата</h3>
+          <div class="field"><label for="pg-site">Адрес сайта <span class="opt">необязательно</span></label><input id="pg-site" class="input" type="url" placeholder="https://" value="${esc(page.siteUrl)}" data-change="page-field" data-key="siteUrl"><span class="xs muted">Если у чемпионата есть свой сайт, на странице появится кнопка «Сайт чемпионата». А на своём сайте поставьте ссылку на эту страницу: через неё идут регистрация и заявки судей.</span></div>
         </section>
       </div>` : `<div class="two-col"><div class="main stack">
         <section class="card stack">
@@ -327,6 +341,14 @@ export function judges() {
       <div class="col" style="gap:8px"><h1>Судьи</h1><p class="muted">Кто сколько оценил. «Войти как» открывает кабинет судьи, вернуться можно кнопкой в шапке.</p></div>
       <div class="row"><button class="btn" data-action="remind" data-who="all">${I.bell}<span>Напомнить всем, кто не закончил</span></button><button class="btn primary" data-action="judge-new">${I.plus}<span>Добавить судью</span></button></div>
     </div>
+    ${(s.judgeApps || []).length ? `
+    <section class="card stack" style="gap:12px">
+      <div class="row-between"><h3>Заявки судей <span class="chip peach">${s.judgeApps.length}</span></h3><span class="small muted">со страницы чемпионата</span></div>
+      ${s.judgeApps.map((a) => `<div class="row-between" style="gap:16px;padding-top:12px;border-top:1px solid var(--line);align-items:flex-start">
+        <div class="col" style="gap:2px;flex:1;min-width:220px"><b>${esc(a.name)}</b><span class="xs muted">${esc(a.email)}${a.country ? ' · ' + esc(a.country) : ''} · ${dateTime(a.at)}</span><span class="small" data-no-i18n>${esc(a.about)}</span></div>
+        <div class="row" style="gap:6px"><button class="btn s primary" data-action="japp-accept" data-id="${a.id}">Пригласить в жюри</button><button class="btn s ghost" data-action="japp-decline" data-id="${a.id}">Отклонить</button></div>
+      </div>`).join('')}
+    </section>` : ''}
     ${ui.newJudge ? `
     <form class="card stack" data-form="org-judge" style="border:2px solid var(--brand)">
       <div class="row-between"><h3>Новый судья</h3><button class="btn xs ghost" type="button" data-action="judge-cancel">Отмена</button></div>
@@ -554,6 +576,16 @@ export const actions = {
   'part-new': () => { ui.bridge = null; ui.newParticipant = true; rerender(); },
   'nom-new': () => { ui.setupNomForm = true; rerender(); },
   'settings-tab': (el) => { ui.settingsTab = el.dataset.tab; rerender(); },
+  'japp-accept': (el) => {
+    const s = st();
+    const a = (s.judgeApps || []).find((x) => x.id === el.dataset.id);
+    if (!a) return;
+    s.judgeApps = s.judgeApps.filter((x) => x.id !== a.id);
+    addJudge({ name: a.name, email: a.email, country: a.country });
+    toast('Судья добавлен, приглашение отправлено. Назначьте номинации');
+    rerender();
+  },
+  'japp-decline': (el) => { const s = st(); s.judgeApps = (s.judgeApps || []).filter((x) => x.id !== el.dataset.id); save(); toast('Заявка отклонена'); rerender(); },
   'judge-new': () => { ui.bridge = null; ui.newJudge = true; rerender(); },
   'invite-resend': (el) => { const u = resendInvite(el.dataset.role, el.dataset.id); if (u) toast(`Приглашение отправлено ещё раз: ${u.email || u.name}`); rerender(); },
   'judge-new-link': () => { ui.newJudge = true; location.hash = '#/org/judges'; },
@@ -669,6 +701,16 @@ export const changes = {
     toast(el.checked ? 'Язык подключён' : 'Язык отключён');
     rerender();
   },
+  'page-field': (el) => {
+    const c = st().championship;
+    const v = el.value.trim();
+    if (el.dataset.key === 'siteUrl' && v && !/^https?:\/\//i.test(v)) { toast('Адрес сайта должен начинаться с https://'); rerender(); return; }
+    c.page = { ...pageOf(c), [el.dataset.key]: v };
+    save();
+    toast('Сохранено');
+    rerender();
+  },
+  'page-toggle': (el) => { const c = st().championship; c.page = { ...pageOf(c), [el.dataset.key]: el.checked }; save(); toast('Сохранено'); rerender(); },
   'champ-field': (el) => {
     const key = el.dataset.key;
     const v = el.value.trim();

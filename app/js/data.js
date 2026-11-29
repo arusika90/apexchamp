@@ -5,7 +5,16 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 5;
+export const VERSION = 6;
+
+// Даты демо-чемпионата считаются от сегодняшнего дня, чтобы афиша и обратный отсчёт всегда были живыми.
+// У каждого этапа свои: во время приёма срок подачи впереди, после оглашения все даты в прошлом.
+const DAY_SHIFT = { setup: [30, 45, 47], submission: [9, 21, 23], judging: [-5, 7, 9], published: [-20, -7, -2] };
+export function demoDates(stage) {
+  const iso = (days) => { const d = new Date(Date.now() + days * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const [a, b, c] = DAY_SHIFT[stage] || DAY_SHIFT.judging;
+  return { submitUntil: `${iso(a)}T23:59`, deadline: `${iso(b)}T23:59`, announce: iso(c) };
+}
 
 const c = (id, group, name, max, hint = '') => ({ id, group, name, max, hint });
 
@@ -322,11 +331,16 @@ export function seed() {
       about: 'Международный онлайн-чемпионат по наращиванию и ламинированию ресниц и оформлению бровей. Участвуйте из любой точки мира: нужны только фото работы по ракурсам регламента. Работы оценивают независимые судьи, каждый оставляет развёрнутый комментарий.',
       contact: '@lashbrowcup',
       theme: { preset: 'berry', brand: null, cta: null, bg: 'theme' },
-      submitUntil: '2026-10-15T23:59', // даты хранятся в виде ГГГГ-ММ-ДД[TЧЧ:ММ], показываются через when() из ui.js
+      ...demoDates('judging'), // submitUntil, deadline, announce — в виде ГГГГ-ММ-ДД[TЧЧ:ММ], показываются через when() из ui.js
       acceptClosed: '15 октября',
-      deadline: '2026-10-28T23:59',
-      announce: '2026-10-30',
+      // страница чемпионата для гостей: слоган, заявки судей, показ жюри, свой сайт
+      page: { tagline: 'Онлайн-чемпионат для мастеров ресниц и бровей. Судьи оценивают вслепую, каждый участник получает разбор своей работы.', judgeApps: true, showJudges: true, siteUrl: '' },
     },
+    // заявки «Стать судьёй» со страницы чемпионата; имена вымышленные
+    judgeApps: [
+      { id: 'ja1', name: 'Регина Ахметова', email: 'regina@example.com', country: 'Казахстан', about: '9 лет в наращивании, тренер, судила два региональных чемпионата в 2025 году.', at: Date.now() - 86400000 },
+      { id: 'ja2', name: 'Ольга Немчинова', email: 'nemchinova@example.com', country: 'Беларусь', about: 'Бровист с 2017 года, призёр Brow Battle, веду курсы по окрашиванию.', at: Date.now() - 3 * 3600000 },
+    ],
     settings: {
       placeRule: 'thresholds',
       thresholds: { junior: [70, 60, 55], master: [80, 70, 60], expert: [90, 80, 70] },

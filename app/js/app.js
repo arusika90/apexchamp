@@ -1,6 +1,7 @@
 // Точка входа: пароль на вход, роутер на hash, делегирование событий, общие действия.
 import { isUnlocked, lock, checkPassword, renderLogin } from './gate.js';
 import { PERSONAS } from './personas.js';
+import { demoDates } from './data.js';
 import { initI18n, setNameSource } from './i18n.js';
 import { applyTheme, resetTheme } from './theme.js';
 import { load, st, ui, save, roleHome, resetData, addParticipant, updateParticipant, sessionUser, confirmInvite } from './store.js';
@@ -22,7 +23,7 @@ const ROUTES = [
   { p: 'login', v: () => renderLogin(ui.loginError || ''), t: 'Вход' },
   // demo: страницы полного демо-режима (пароль от него отдельный); only: кроме демо-режима, открыты этой роли
   { p: 'roles', v: roles.render, t: 'Выбор роли', demo: true },
-  { p: 'register', v: roles.register, t: 'Регистрация', demo: true },
+  { p: 'register', v: roles.register, t: 'Регистрация' },
   { p: 'design', v: design.render, t: 'Дизайн-система', demo: true, only: 'designer' },
   { p: 'pricing', v: pricing.render, t: 'Тарифы' },
   { p: 'landing', v: landing.render, t: 'О платформе' },
@@ -84,6 +85,7 @@ function render() {
   document.title = `${m.r.t} · ApexChamp`;
   applyTableFilters();
   motion();
+  tickCountdown();
   document.body.classList.toggle('modal-open', !!ui.roleModal || !!ui.navOpen || !!ui.stageAsk || !!ui.bridge);
   if (ui.bridge) document.getElementById('bridge-dialog')?.focus();
   if (ui.roleModal && !wasOpen) document.getElementById('role-modal')?.focus();
@@ -116,6 +118,20 @@ function motion() {
   }, { threshold: 0.2 });
   items.forEach((el) => revealer.observe(el));
 }
+
+// Обратный отсчёт на странице чемпионата: раз в секунду обновляет цифры в блоке [data-countdown].
+function tickCountdown() {
+  for (const box of document.querySelectorAll('[data-countdown]')) {
+    const left = Math.max(0, Math.floor((new Date(box.dataset.countdown).getTime() - Date.now()) / 1000));
+    const parts = { d: Math.floor(left / 86400), h: Math.floor(left / 3600) % 24, m: Math.floor(left / 60) % 60, s: left % 60 };
+    for (const [key, value] of Object.entries(parts)) {
+      const el = box.querySelector(`[data-cd="${key}"]`);
+      const text = key === 'd' ? String(value) : String(value).padStart(2, '0');
+      if (el && el.textContent !== text) el.textContent = text;
+    }
+  }
+}
+setInterval(tickCountdown, 1000);
 
 // Применяет сохранённые поиск и чип к таблицам на странице.
 function applyTableFilters() {
@@ -160,7 +176,7 @@ const common = {
   'close-modal': () => closeModal(),
   'login-persona': (el) => {
     const role = el.dataset.role;
-    if (el.dataset.stage) st().championship.stage = el.dataset.stage;
+    if (el.dataset.stage) { st().championship.stage = el.dataset.stage; Object.assign(st().championship, demoDates(el.dataset.stage)); }
     ui.setupStep = 0;
     if (el.dataset.preset) st().ownerPreset = el.dataset.preset;
     st().session = { role, id: el.dataset.user || null };
@@ -172,6 +188,7 @@ const common = {
     toast(`Вы вошли как ${ROLE_NAME[role].toLowerCase()}`);
     go('#/' + roleHome(role));
   },
+  'event-scroll': (el) => { document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'close-modal-link': (el) => { ui.roleModal = false; go(el.getAttribute('href')); },
   login: (el) => {
     const role = el.dataset.role;
@@ -269,6 +286,16 @@ const FORMS = {
     toast('Аккаунт создан, вы вошли как участник');
     go('#/me');
   },
+  'judge-apply': (form) => {
+    const d = Object.fromEntries(new FormData(form).entries());
+    if (!d.name?.trim() || !d.email?.trim() || !d.about?.trim()) { toast('Заполните имя, почту и опыт'); return; }
+    const s = st();
+    s.judgeApps = [...(s.judgeApps || []), { id: 'ja' + Date.now().toString(36), name: d.name.trim(), email: d.email.trim(), country: (d.country || '').trim(), about: d.about.trim(), at: Date.now() }];
+    ui.judgeApplied = true;
+    save();
+    toast('Заявка отправлена оргкомитету');
+    rerender();
+  },
   profile: (form) => {
     const d = Object.fromEntries(new FormData(form).entries());
     if (!d.name?.trim()) { toast('Имя не может быть пустым'); return; }
@@ -288,7 +315,7 @@ const INPUTS = { ...results.inputs, ...judge.inputs, ...owner.inputs, 'table-sea
 
 function start() {
   load();
-  setNameSource(() => [...(st().participants || []), ...(st().judges || [])].map((x) => x.name).concat((st().tenants || []).map((x) => x.orgName)));
+  setNameSource(() => [...(st().participants || []), ...(st().judges || []), ...(st().judgeApps || [])].map((x) => x.name).concat((st().tenants || []).map((x) => x.orgName)));
   document.addEventListener('click', (e) => {
     if (e.target.hasAttribute?.('data-stage-backdrop')) { ui.stageAsk = null; render(); return; }
     if (e.target.hasAttribute?.('data-bridge-backdrop')) { ui.bridge = null; render(); return; }
