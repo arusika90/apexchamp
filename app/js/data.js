@@ -5,25 +5,28 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 7;
+export const VERSION = 8;
 
 // Дистрибьютор на рынке РФ: 12 организаторов, 23 чемпионата, 875 человек. Все имена и названия вымышленные.
 // Чемпионат: [название, людей внутри, тариф (null — ещё не активирован)].
 const DIST_ORGS = [
-  ['Марина Соколова', [['Lash Stars Москва 2026', 62, 'full'], ['Lash Stars Весна 2027', 0, null]]],
+  ['Марина Соколова', [['Lash Stars Москва 2026', 40, 'full'], ['Lash Stars Весна 2027', 0, null]]],
   ['Дарья Ветрова', [['Brow Battle Казань', 48, 'judging'], ['Brow Battle Онлайн', 41, 'judging']]],
-  ['Алёна Крюкова', [['Северное сияние', 55, 'full']]],
-  ['Инна Белова', [['Золотая ресница', 71, 'full'], ['Золотая ресница Junior', 33, 'judging'], ['Золотая ресница Зима 2027', 0, null]]],
+  ['Алёна Крюкова', [['Северное сияние', 31, 'full']]],
+  ['Инна Белова', [['Золотая ресница', 163, 'full'], ['Золотая ресница Junior', 33, 'judging'], ['Золотая ресница Зима 2027', 0, null]]],
   ['Светлана Орлова', [['Lami Cup', 38, 'judging']]],
-  ['Юлия Громова', [['Взгляд года', 64, 'full'], ['Взгляд года Онлайн', 29, 'judging']]],
+  ['Юлия Громова', [['Взгляд года', 40, 'full'], ['Взгляд года Онлайн', 29, 'judging']]],
   ['Карина Юсупова', [['Volga Lash Fest', 52, 'full']]],
   ['Нина Зайцева', [['Beauty Battle Сибирь', 47, 'judging'], ['Beauty Battle Урал', 36, 'judging']]],
   ['Ольга Литвинова', [['Brow Queen', 44, 'full'], ['Brow Queen Онлайн', 0, null]]],
-  ['Татьяна Мельник', [['Черноморский кубок', 58, 'full'], ['Черноморский кубок Junior', 27, 'judging']]],
+  ['Татьяна Мельник', [['Черноморский кубок', 36, 'full'], ['Черноморский кубок Junior', 27, 'judging']]],
   ['Вера Данилова', [['Lash Art Питер', 49, 'full'], ['Lash Art Онлайн', 31, 'judging']]],
   ['Элина Сафина', [['Tatar Lash Cup', 42, 'judging'], ['Tatar Brow Cup', 48, 'judging'], ['Tatar Cup Весна', 0, null]]],
 ];
 const WHOLESALE = { judging: 14900, full: 23900 }; // оптовая цена за активацию; розница — 24 900 и 39 900
+// Лимит тарифа и оптовая цена за каждого человека сверх него (в рознице — 100 и 250 ₽).
+export const PLAN_LIMIT = 150;
+export const WHOLESALE_OVER = { judging: 60, full: 150 };
 function seedDistributor() {
   const day = 86400000;
   const ledger = [{ kind: 'topup', amount: 200000, what: 'оплата по счёту', at: Date.now() - 200 * day }];
@@ -33,12 +36,13 @@ function seedDistributor() {
     champs: champs.map(([cname, people, plan], ci) => {
       const at = Date.now() - (190 - n * 9) * day;
       if (plan) { n += 1; ledger.push({ kind: 'activation', plan, amount: -WHOLESALE[plan], what: `${cname} · ${name}`, at }); }
+      if (plan && people > PLAN_LIMIT) ledger.push({ kind: 'overage', plan, count: people - PLAN_LIMIT, amount: -(people - PLAN_LIMIT) * WHOLESALE_OVER[plan], what: `${cname} · ${name}`, at: at + 30 * day });
       if (n === 9 && ledger.filter((x) => x.kind === 'topup').length === 1) ledger.push({ kind: 'topup', amount: 200000, what: 'оплата картой', at: at + day });
       return { id: `c${oi + 1}-${ci + 1}`, name: cname, people, plan, at: plan ? at : null };
     }),
   }));
   ledger.sort((a, b) => a.at - b.at);
-  return { id: 'd1', name: 'ApexChamp Россия', market: 'Россия', person: 'Екатерина Лаврова', email: 'partner@example.com', wholesale: WHOLESALE, orgs, ledger };
+  return { id: 'd1', name: 'ApexChamp Россия', market: 'Россия', person: 'Екатерина Лаврова', email: 'partner@example.com', wholesale: WHOLESALE, over: WHOLESALE_OVER, limit: PLAN_LIMIT, orgs, ledger };
 }
 
 // Регалии и описание судей для страницы чемпионата. Вымышленные, как и имена.

@@ -19,7 +19,7 @@ export function totals(d) {
   const sum = (kind) => d.ledger.filter((x) => x.kind === kind).reduce((a, x) => a + Math.abs(x.amount), 0);
   return {
     orgs: d.orgs.length, champs: champs.length, active: champs.filter((c) => c.plan).length,
-    people: champs.reduce((a, c) => a + c.people, 0), charged: sum('activation'), paid: sum('topup'),
+    people: champs.reduce((a, c) => a + c.people, 0), charged: sum('activation') + sum('overage'), paid: sum('topup'),
     balance: d.ledger.reduce((a, x) => a + x.amount, 0),
   };
 }
@@ -41,7 +41,7 @@ export function ledgerTable(d, limit = 0) {
       <thead><tr><th>Когда</th><th>Операция</th><th style="text-align:right">Сумма</th><th style="text-align:right">Остаток</th></tr></thead>
       <tbody>${(limit ? rows.slice(0, limit) : rows).map((x) => `
         <tr><td class="small muted">${dateTime(x.at)}</td>
-          <td class="small">${x.kind === 'topup' ? '<b>Пополнение баланса</b>' : `Активация · ${PLAN_NAME[x.plan]}`}${x.what ? `<div class="xs muted" ${x.kind === 'topup' ? '' : 'data-no-i18n'}>${esc(x.what)}</div>` : ''}</td>
+          <td class="small">${x.kind === 'topup' ? '<b>Пополнение баланса</b>' : x.kind === 'overage' ? `Сверх лимита · ${x.count} чел.` : `Активация · ${PLAN_NAME[x.plan]}`}${x.what ? `<div class="xs muted" ${x.kind === 'topup' ? '' : 'data-no-i18n'}>${esc(x.what)}</div>` : ''}</td>
           <td class="num" style="text-align:right;color:${x.amount > 0 ? 'var(--ok)' : 'inherit'}"><b>${x.amount > 0 ? '+' : ''}${money(x.amount)}</b></td>
           <td class="num small muted" style="text-align:right">${money(x.after)}</td></tr>`).join('')}</tbody>
     </table></div>`;
@@ -52,10 +52,10 @@ export function champsTable(d, actions) {
   const rows = d.orgs.flatMap((o) => o.champs.map((c) => `
     <tr data-search="${esc((c.name + ' ' + o.name).toLowerCase())}" data-tags="${c.plan ? 'active' : 'draft'}">
       <td><b data-no-i18n>${esc(c.name)}</b><div class="xs muted">${esc(o.name)}</div></td>
-      <td class="num">${c.people || '—'}</td>
+      <td class="num" style="min-width:120px">${c.people ? `${c.people} <span class="xs muted">из ${d.limit}</span><div class="bar thin ${c.people > d.limit ? 'warn' : 'ok'}" style="margin-top:6px"><i style="width:${Math.min(100, Math.round((c.people / d.limit) * 100))}%"></i></div>${c.people > d.limit ? `<div class="xs" style="color:var(--warn);margin-top:4px">сверх лимита: ${c.people - d.limit}</div>` : ''}` : '—'}</td>
       <td>${c.plan ? `<span class="chip ok">${PLAN_NAME[c.plan]}</span>` : '<span class="chip warn">не активирован</span>'}</td>
       <td>${c.plan || !actions ? (c.plan ? `<span class="xs muted">${dateTime(c.at)}</span>` : '<span class="xs muted">ждёт активации</span>')
-    : `<div class="row" style="gap:6px;flex-wrap:nowrap">${['judging', 'full'].map((p) => `<button class="btn xs ${p === 'full' ? 'primary' : ''}" data-action="dist-activate" data-org="${o.id}" data-champ="${c.id}" data-plan="${p}">${PLAN_NAME[p]} · ${rub(d.wholesale[p])}</button>`).join('')}</div>`}</td>
+    : `<div class="col" style="gap:6px;align-items:flex-start">${['judging', 'full'].map((p) => `<button class="btn xs ${p === 'full' ? 'primary' : ''}" data-action="dist-activate" data-org="${o.id}" data-champ="${c.id}" data-plan="${p}">${PLAN_NAME[p]} · ${rub(d.wholesale[p])}</button>`).join('')}</div>`}</td>
     </tr>`)).join('');
   return `
     <div class="table-wrap"><table class="table">
@@ -96,7 +96,9 @@ export function home() {
         <section class="card stack" style="gap:8px">
           <h3>Оптовые цены</h3>
           ${['judging', 'full'].map((p) => `<div class="row-between small" style="padding:8px 0;border-top:1px solid var(--line)"><b>${PLAN_NAME[p]}</b><span>${money(d.wholesale[p])} <span class="muted">за чемпионат</span></span></div>`).join('')}
-          <p class="xs muted">Цену для организатора вы назначаете сами. Платформа списывает только оптовую цену в момент активации.</p>
+          <div class="row-between small" style="padding:8px 0;border-top:1px solid var(--line)"><b>Лимит</b><span>${d.limit} <span class="muted">человек в чемпионате</span></span></div>
+          <div class="row-between small" style="padding:8px 0;border-top:1px solid var(--line)"><b>Сверх лимита</b><span>${money(d.over.judging)} <span class="muted">и</span> ${money(d.over.full)} <span class="muted">за человека</span></span></div>
+          <p class="xs muted">Цену для организатора вы назначаете сами. Платформа списывает оптовую цену в момент активации, а доплату за людей сверх лимита — когда чемпионат закрывает приём работ.</p>
         </section>
         <form class="card stack" data-form="dist-org" style="gap:12px">
           <h3>Новый организатор</h3>
