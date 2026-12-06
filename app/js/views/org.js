@@ -5,6 +5,7 @@ import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plura
 import { shell, stageChip, langsField } from './common.js';
 import { pageOf, judgeFace, venueOf } from './event.js';
 import { HERO_ART } from '../hero-art.js';
+import { TARIFFS, FORMATS, PLAN_IDS, rub, price, minimum } from '../tariffs.js';
 import { THEMES, BACKGROUNDS, themeVars } from '../theme.js';
 import { render as setupView } from './setup.js';
 import { TEMPLATE_NAMES } from '../data.js';
@@ -14,6 +15,42 @@ const pubBtn = () => (st().championship.stage === 'published'
   : '<button class="btn primary" data-action="stage-ask" data-stage="published">Опубликовать итоги</button>');
 
 // ---------- Обзор ----------
+// Стоимость чемпионата для организатора: тариф и формат, размер сейчас, сумма на эту минуту и что будет дальше.
+// Онлайн считается по поданным работам, офлайн — по участникам. После закрытия приёма сумма фиксируется.
+function costCard() {
+  const s = st();
+  const c = s.championship;
+  const plan = TARIFFS[c.plan] ? c.plan : 'full';
+  const format = c.format === 'offline' ? 'offline' : 'online';
+  const t = TARIFFS[plan][format];
+  const units = format === 'offline' ? s.participants.length : s.works.filter((w) => (w.status || 'submitted') === 'submitted').length;
+  const now = price(plan, format, units);
+  const fixed = c.stage === 'judging' || c.stage === 'published';
+  const step = 20;
+  const word = (n) => plural(n, ...FORMATS[format].units);
+  const atMin = now === t.min;
+  const covered = Math.floor(t.min / t.rate); // сколько работ или участников покрывает минимум
+  return `
+    <section class="card stack" style="gap:12px">
+      <div class="row-between"><h3>Стоимость чемпионата</h3><span class="chip ${format === 'offline' ? 'dark' : ''}">${FORMATS[format].name}</span></div>
+      <div class="col" style="gap:2px">
+        <span class="value" style="font-size:30px;font-weight:800">${money(now)}</span>
+        <span class="small muted">${fixed ? 'итог зафиксирован после закрытия приёма' : 'на эту минуту'} · ${units} ${word(units)}</span>
+      </div>
+      <div class="col small" style="gap:6px">
+        <div class="row-between"><span class="muted">Тариф</span><b>${TARIFFS[plan].name}</b></div>
+        <div class="row-between"><span class="muted">Ставка</span><span>${money(t.rate)} ${FORMATS[format].unit}</span></div>
+        <div class="row-between"><span class="muted">Минимум</span><span>${money(t.min)}</span></div>
+      </div>
+      ${fixed ? '' : `<p class="xs muted">${atMin ? `Пока действует минимум: он покрывает до ${covered} ${word(covered)}. Дальше — ${money(t.rate)} ${format === 'offline' ? 'за каждого участника' : 'за каждую работу'}.` : `Ещё ${step} ${word(step)} — ${money(price(plan, format, units + step))}.`} Окончательная сумма — по числу ${format === 'offline' ? 'участников к началу события' : 'работ к закрытию приёма'}.</p>`}
+      <div class="field"><label for="cost-plan">Сменить тариф</label>
+        <select id="cost-plan" class="input s" data-change="champ-plan" ${fixed ? 'disabled' : ''}>${PLAN_IDS.map((id) => `<option value="${id}" ${id === plan ? 'selected' : ''}>${TARIFFS[id].name} · ${rub(price(id, format, units))}</option>`).join('')}</select>
+        <span class="xs muted">${fixed ? 'Тариф меняется только до закрытия приёма.' : 'Цена в списке — для вашего чемпионата сейчас.'} <a href="#/pricing">Что входит в тарифы</a></span>
+      </div>
+    </section>`;
+}
+const money = (n) => `<span data-no-i18n style="white-space:nowrap">${rub(n)}</span>`;
+
 export function dashboard() {
   const s = st();
   if (s.championship.stage === 'setup') return setupView();
@@ -74,6 +111,7 @@ export function dashboard() {
         </table></div>
       </section>
       <aside class="side">
+        ${costCard()}
         <section class="card stack" style="gap:12px">
           <h3>Требует внимания</h3>
           ${unfinished.length ? `<div class="attention">
@@ -837,6 +875,7 @@ export const forms = {
 };
 
 export const changes = {
+  'champ-plan': (el) => { st().championship.plan = el.value; save(); toast(`Тариф: ${TARIFFS[el.value].name}`); rerender(); },
   'theme-color': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'berry' }), [el.dataset.key]: el.value }; save(); rerender(); },
   'theme-bg': (el) => { const c = st().championship; c.theme = { ...(c.theme || { preset: 'berry' }), bg: el.value }; save(); rerender(); },
   'champ-lang': (el) => {
