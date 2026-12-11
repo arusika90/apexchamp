@@ -100,13 +100,17 @@ export function list() {
 
 function critBlock(c, val, code, locked) {
   const max = Number(c.max) || 0;
+  // В критерии с дробными баллами к целому добавляется «+0,5»: нажмите целое, затем половинку.
+  const whole = val == null ? null : Math.floor(val);
+  const halfOn = val != null && val % 1 !== 0;
+  const halfPill = c.half ? `<button type="button" class="pill${halfOn ? ' on' : ''}" data-action="score-half" data-code="${esc(code)}" data-crit="${esc(c.id)}" aria-pressed="${halfOn}" title="Дробный балл" ${locked || val == null || (!halfOn && val + 0.5 > max) ? 'disabled' : ''}>+0,5</button>` : '';
   const control = max <= 20
-    ? `<div class="pills" role="group" aria-label="${esc(c.name)}">${Array.from({ length: Math.floor(max) + 1 }, (_, i) => `<button type="button" class="pill${val === i ? ' on' : ''}" data-action="score" data-code="${esc(code)}" data-crit="${esc(c.id)}" data-val="${i}" aria-pressed="${val === i}" ${locked ? 'disabled' : ''}>${i}</button>`).join('')}</div>`
-    : `<input class="input num" type="text" inputmode="decimal" value="${val ?? ''}" data-change="score-input" data-code="${esc(code)}" data-crit="${esc(c.id)}" aria-label="${esc(c.name)}" ${locked ? 'disabled' : ''}>`;
+    ? `<div class="pills" role="group" aria-label="${esc(c.name)}">${Array.from({ length: Math.floor(max) + 1 }, (_, i) => `<button type="button" class="pill${whole === i ? ' on' : ''}" data-action="score" data-code="${esc(code)}" data-crit="${esc(c.id)}" data-val="${i}" aria-pressed="${whole === i}" ${locked ? 'disabled' : ''}>${i}</button>`).join('')}${halfPill}</div>`
+    : `<input class="input num" type="text" inputmode="decimal" value="${val == null ? '' : num(val)}" data-change="score-input" data-code="${esc(code)}" data-crit="${esc(c.id)}" aria-label="${esc(c.name)}" ${locked ? 'disabled' : ''}>`;
   return `
     <div class="crit">
       <div class="crit-head">
-        <div><div class="crit-name">${esc(c.name)}</div>${c.hint ? `<div class="crit-hint">${esc(c.hint)}</div>` : ''}</div>
+        <div><div class="crit-name">${esc(c.name)}${c.half ? ' <span class="chip" style="font-size:11px">можно 0,5</span>' : ''}</div>${c.hint ? `<div class="crit-hint">${esc(c.hint)}</div>` : ''}</div>
         <div class="crit-val">${num(val)} <span>из ${num(max)}</span></div>
       </div>
       ${control}
@@ -265,6 +269,15 @@ export const actions = {
     save();
     rerender();
   },
+  'score-half': (el) => {
+    const sh = ensureSheet(el.dataset.code, sessionUser().id);
+    const v = sh.v[el.dataset.crit];
+    if (v == null || sh.status === 'recused') return;
+    sh.v[el.dataset.crit] = v % 1 ? Math.floor(v) : v + 0.5;
+    sh.at = Date.now();
+    save();
+    rerender();
+  },
   pen: (el) => {
     const sh = ensureSheet(el.dataset.code, sessionUser().id);
     sh.pen = Number(el.dataset.val);
@@ -350,6 +363,9 @@ export const changes = {
   'score-input': (el) => {
     const v = Number(String(el.value).replace(',', '.'));
     if (!Number.isFinite(v)) return;
+    const c = nomOf(workByCode(el.dataset.code)).criteria.find((x) => x.id === el.dataset.crit);
+    if (v < 0 || v > Number(c.max)) { toast(`От 0 до ${num(c.max)}`); rerender(); return; }
+    if (v % (c.half ? 0.5 : 1) !== 0) { toast(c.half ? 'Шаг — 0,5 балла' : 'В этом критерии только целые баллы'); rerender(); return; }
     const sh = ensureSheet(el.dataset.code, sessionUser().id);
     sh.v[el.dataset.crit] = v;
     save();

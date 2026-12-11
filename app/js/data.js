@@ -163,6 +163,10 @@ const TECH = {
   browDu: ['laying', 'volume', 'hair'],
 };
 for (const [tpl, ids] of Object.entries(TECH)) for (const cr of TEMPLATES[tpl].criteria) cr.tech = ids.includes(cr.id);
+// Дробные баллы (с шагом 0,5) допускаются только в некоторых критериях (ответ эксперта, 11). В прошлой ведомости
+// половинки были в «Густоте волосков»; остальные критерии — целые, пока эксперт не уточнит. Организатор меняет отметку.
+const HALF = { browColor: ['density'] };
+for (const [tpl, ids] of Object.entries(HALF)) for (const cr of TEMPLATES[tpl].criteria) cr.half = ids.includes(cr.id);
 
 export const PHOTO_HINTS = {
   'Глаза закрыты': 'Модель лежит, глаза закрыты, камера строго сверху. Видны оба глаза целиком, фокус на ресницах.',

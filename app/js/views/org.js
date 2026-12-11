@@ -336,12 +336,13 @@ export function nomination(id) {
 
   const groupsList = [...new Set(n.criteria.map((c) => c.group))];
   const critRows = n.criteria.map((c, i) => `
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,2fr) 90px 92px 40px;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--fill)">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,2fr) 90px 92px 92px 40px;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--fill)">
       <input class="input s" style="background:#fff" value="${esc(c.group)}" list="groups-${esc(id)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="group" aria-label="Группа">
       <input class="input s b" style="background:#fff" value="${esc(c.name)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="name" aria-label="Название критерия">
       <input class="input s" style="background:#fff" value="${esc(c.hint)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="hint" aria-label="Подсказка судье">
       <input class="input s num" style="background:#fff;width:100%" inputmode="decimal" value="${num(c.max)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="max" aria-label="Максимум баллов">
       <label class="check xs" title="По критериям техники разводят работы с одинаковым процентом"><input type="checkbox" ${c.tech ? 'checked' : ''} data-change="crit-tech" data-nom="${esc(id)}" data-i="${i}">техника</label>
+      <label class="check xs" title="Судья может ставить половинки: 3,5"><input type="checkbox" ${c.half ? 'checked' : ''} data-change="crit-half" data-nom="${esc(id)}" data-i="${i}">дробные</label>
       <button class="btn icon ghost" data-action="del-crit" data-nom="${esc(id)}" data-i="${i}" aria-label="Удалить критерий">${I.trash}</button>
     </div>`).join('');
 
@@ -368,7 +369,7 @@ export function nomination(id) {
           </div>
         </section>
         <section class="card stack">
-          <div class="row-between"><h3>Критерии оценки</h3><span class="small muted">Группа · критерий · подсказка судье · максимум · техника</span></div>
+          <div class="row-between"><h3>Критерии оценки</h3><span class="small muted">Группа · критерий · подсказка судье · максимум · техника · дробные баллы</span></div>
           <datalist id="groups-${esc(id)}">${groupsList.map((g) => `<option value="${esc(g)}">`).join('')}</datalist>
           ${critRows}
           <button class="btn s" style="align-self:flex-start;border:1px dashed var(--line-2);background:transparent" data-action="add-crit" data-nom="${esc(id)}">${I.plus}<span>Добавить критерий</span></button>
@@ -1049,6 +1050,12 @@ export const changes = {
     save();
     rerender();
   },
+  'crit-half': (el) => {
+    const c = nomById(el.dataset.nom).criteria[Number(el.dataset.i)];
+    c.half = el.checked;
+    save();
+    rerender();
+  },
   'crit-judge': (el) => {
     const n = nomById(el.dataset.nom);
     const cur = judgesOfCrit(n, el.dataset.crit);
@@ -1089,6 +1096,8 @@ export const changes = {
     const max = crit === 'pen' ? 0 : Number(n.criteria.find((c) => c.id === crit)?.max);
     const min = crit === 'pen' ? -n.penaltyMax : 0;
     if (v == null || v < min || v > max) { toast(`Допустимо от ${num(min)} до ${num(max)}`); rerender(); return; }
+    const half = crit !== 'pen' && n.criteria.find((c) => c.id === crit)?.half;
+    if (v % (half ? 0.5 : 1) !== 0) { toast(half ? 'Шаг — 0,5 балла' : 'В этом критерии только целые баллы'); rerender(); return; }
     const from = crit === 'pen' ? sh.pen : sh.v[crit];
     if (from === v) return;
     if (crit === 'pen') sh.pen = v; else sh.v[crit] = v;
