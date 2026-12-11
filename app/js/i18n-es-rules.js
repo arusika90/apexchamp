@@ -25,6 +25,7 @@ export const RULES = [
   [/^Демо: заявка на «(.+)» записана, оплаты здесь нет$/, (m, tr) => `Demo: tu solicitud de «${tr(m[1])}» queda anotada; aquí no hay pago`],
   [/^Адрес: (.+)$/, (m) => `Dirección: ${m[1]}`],
   [/^(.+): доступ приостановлен$/, (m, tr) => `${tr(m[1])}: acceso en pausa`],
+  [/^(.+) уже ваш организатор: чемпионат добавлен к нему$/, (m) => `${m[1]} ya es tu organizador: el campeonato se añadió a su cuenta`],
   [/^(.+): доступ возобновлён$/, (m, tr) => `${tr(m[1])}: acceso reanudado`],
   [/^(.+): доступ активен$/, (m, tr) => `${tr(m[1])}: acceso activo`],
   [/^(.+) удалён$/, (m, tr) => `${tr(m[1])} eliminado`],

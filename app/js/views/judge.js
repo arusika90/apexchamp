@@ -31,13 +31,13 @@ function workCard(w, jid) {
   } else if (stt === 'draft') {
     const ready = isComplete(sh, nom, jid);
     line = `<span class="small" style="color:var(--warn);font-weight:700">${ready ? 'Готово к отправке' : `Черновик · заполнено ${f} из ${n}`}</span>`;
-    cta = `<span class="btn s primary" style="width:100%">${ready ? 'Отправить' : 'Продолжить'}</span>`;
+    cta = st().championship.stage === 'judging' ? `<span class="btn s primary" style="width:100%">${ready ? 'Отправить' : 'Продолжить'}</span>` : '<span class="btn s" style="width:100%">Открыть</span>';
   } else if (stt === 'recused') {
     line = '<span class="small muted">Вы взяли отвод</span>';
     cta = `<button class="btn s" style="width:100%" data-action="unrecuse" data-code="${esc(w.code)}">Вернуть работу</button>`;
   } else {
     line = '<span class="small muted">Не оценена</span>';
-    cta = '<span class="btn s primary" style="width:100%">Оценить</span>';
+    cta = st().championship.stage === 'judging' ? '<span class="btn s primary" style="width:100%">Оценить</span>' : '<span class="btn s" style="width:100%">Открыть</span>';
   }
   const inner = `
     <div class="photo card-top">${I.photo}<span>${nom.photos.length} ${plural(nom.photos.length, 'ракурс', 'ракурса', 'ракурсов')}${videosOf(nom).length ? ` · видео: ${videosOf(nom).length}` : ''}</span></div>
@@ -93,7 +93,7 @@ export function list() {
     <div class="tabs">
       ${tab('todo', 'Не начаты', stats.none)}${tab('draft', 'Черновики', stats.draft)}${tab('sent', 'Отправлены', stats.sent)}${tab('all', 'Все', stats.assigned)}
     </div>
-    ${sections || `<div class="empty">${f === 'todo' ? 'Все работы начаты. Загляните в черновики.' : 'Здесь пока пусто.'}</div>`}
+    ${sections || `<div class="empty">${f === 'todo' ? (stats.draft ? 'Все работы начаты. Загляните в черновики.' : 'Все оценки отправлены. Спасибо!') : 'Здесь пока пусто.'}</div>`}
     <div class="empty small" style="text-align:left">Если участник — ваша ученица или коллега, откройте работу и нажмите «Не могу судить». Работа уйдёт из вашего списка, организатор увидит отвод.</div>`;
   return shell('judge', body);
 }
@@ -178,7 +178,7 @@ export function sheet(code) {
       </div>
       <div class="row">
         ${sh && !locked ? `<span class="row small muted" style="gap:6px">${I.check.replace('<svg', '<svg width="16" height="16" style="color:var(--ok)"')}Сохраняется автоматически</span>` : ''}
-        ${!pub && !recused ? `<button class="btn s" data-action="recuse" data-code="${esc(code)}">Не могу судить эту работу</button>` : ''}
+        ${!pub && !recused && sh?.status !== 'sent' ? `<button class="btn s" data-action="recuse" data-code="${esc(code)}">Не могу судить эту работу</button>` : ''}
       </div>
     </div>
     ${audit.length ? `<div class="card lemon pad-s small"><b>Организатор изменил вашу оценку:</b> ${audit.map((a) => `${esc(a.critName)} ${num(a.from)} → ${num(a.to)} (${dateTime(a.at)})`).join('; ')}</div>` : ''}
@@ -225,9 +225,9 @@ export function sheet(code) {
         </div>
         <div class="crit" style="gap:8px">
           <label for="comment" class="crit-name">Комментарий участнику</label>
-          <div class="crit-hint" style="margin:0">Обязательно. Участник увидит его после оглашения, подпись — «Судья ${nom.judgeIds.indexOf(j.id) + 1}», без имени.</div>
+          <div class="crit-hint" style="margin:0">Обязательно. Участник увидит его, когда вы отправите оценку; подпись — «Судья ${nom.judgeIds.indexOf(j.id) + 1}», без имени.</div>
           <textarea id="comment" class="input" rows="5" data-input="comment" data-code="${esc(code)}" placeholder="Что получилось, что снизило балл, над чем поработать" ${locked ? 'disabled' : ''}>${esc(sh?.comment || '')}</textarea>
-          <div class="row-between xs muted"><span>Пишите по делу: участник платит за обратную связь</span><span id="comment-count">${(sh?.comment || '').length} знаков</span></div>
+          <div class="row-between xs muted"><span>Пишите по делу: участник платит за обратную связь</span><span id="comment-count">${(sh?.comment || '').length} ${plural((sh?.comment || '').length, 'знак', 'знака', 'знаков')}</span></div>
         </div>
       </section>
     </div>`;
@@ -267,17 +267,25 @@ function goNextTodo(code) {
   location.hash = nextTodo ? href('judge', 'work', nextTodo.code) : '#/judge';
 }
 
+// Можно ли судье сейчас менять ведомость: идёт судейство, нет отвода, а отправленная открыта для правки.
+function editable(code) {
+  const sh = sheetOf(code, sessionUser().id);
+  if (st().championship.stage !== 'judging' || sh?.status === 'recused') return false;
+  return sh?.status !== 'sent' || (!!ui.editSent?.[code] && (selfEdit() || !!sh.unlocked));
+}
+
 export const actions = {
   'judge-filter': (el) => { ui.judgeFilter = el.dataset.f; rerender(); },
   score: (el) => {
+    if (!editable(el.dataset.code)) return;
     const sh = ensureSheet(el.dataset.code, sessionUser().id);
-    if (sh.status === 'recused') return;
     sh.v[el.dataset.crit] = Number(el.dataset.val);
     sh.at = Date.now();
     save();
     rerender();
   },
   'score-half': (el) => {
+    if (!editable(el.dataset.code)) return;
     const sh = ensureSheet(el.dataset.code, sessionUser().id);
     const v = sh.v[el.dataset.crit];
     if (v == null || sh.status === 'recused') return;
@@ -287,6 +295,7 @@ export const actions = {
     rerender();
   },
   pen: (el) => {
+    if (!editable(el.dataset.code)) return;
     const sh = ensureSheet(el.dataset.code, sessionUser().id);
     sh.pen = Number(el.dataset.val);
     sh.at = Date.now();
@@ -351,6 +360,7 @@ export const actions = {
   },
   recuse: (el) => {
     const code = el.dataset.code;
+    if (sheetOf(code, sessionUser().id)?.status === 'sent') { toast('Оценка уже отправлена. Чтобы взять отвод, напишите организатору'); return; }
     const sh = ensureSheet(code, sessionUser().id);
     sh.status = 'recused';
     sh.at = Date.now();
@@ -374,6 +384,7 @@ export const changes = {
     const c = nomOf(workByCode(el.dataset.code)).criteria.find((x) => x.id === el.dataset.crit);
     if (v < 0 || v > Number(c.max)) { toast(`От 0 до ${num(c.max)}`); rerender(); return; }
     if (v % (c.half ? 0.5 : 1) !== 0) { toast(c.half ? 'Шаг — 0,5 балла' : 'В этом критерии только целые баллы'); rerender(); return; }
+    if (!editable(el.dataset.code)) { rerender(); return; }
     const sh = ensureSheet(el.dataset.code, sessionUser().id);
     sh.v[el.dataset.crit] = v;
     save();
@@ -384,6 +395,7 @@ export const changes = {
 export const inputs = {
   comment: (el) => {
     const code = el.dataset.code;
+    if (!editable(code)) return;
     const sh = ensureSheet(code, sessionUser().id);
     sh.comment = el.value;
     sh.at = Date.now();
@@ -395,6 +407,6 @@ export const inputs = {
     const btn = document.getElementById('send-btn');
     if (btn) btn.disabled = !isComplete(sh, nom, jid);
     const cnt = document.getElementById('comment-count');
-    if (cnt) cnt.textContent = `${el.value.length} знаков`;
+    if (cnt) cnt.textContent = `${el.value.length} ${plural(el.value.length, 'знак', 'знака', 'знаков')}`;
   },
 };

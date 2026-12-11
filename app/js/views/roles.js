@@ -79,7 +79,7 @@ export function render() {
       </div>
 
       <section class="card row-between" style="padding:16px 24px">
-        <span class="small muted">Текущий этап: <b style="color:var(--ink)">${{ submission: 'приём работ', judging: 'судейство', published: 'итоги опубликованы' }[s.championship.stage]}</b>. Данные живут в этом браузере.</span>
+        <span class="small muted">Текущий этап: <b style="color:var(--ink)">${{ setup: 'создание чемпионата', submission: 'приём работ', judging: 'судейство', published: 'итоги опубликованы' }[s.championship.stage]}</b>. Данные живут в этом браузере.</span>
         <button class="btn s" data-action="reset-data">Сбросить демо-данные</button>
       </section>
     </div>

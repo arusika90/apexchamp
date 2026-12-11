@@ -2,7 +2,7 @@
 // Правило «ничего мимо кассы»: чемпионат начинает работать только после активации, а активация списывает оптовую цену
 // и навсегда остаётся в журнале, который видит владелец платформы. Внутрь чемпионата (имена, оценки) дистрибьютор не заходит.
 import { st, ui, save } from '../store.js';
-import { esc, I, plural, rerender, toast, dateTime } from '../ui.js';
+import { esc, I, plural, rerender, toast, dateTime, isEmail } from '../ui.js';
 import { shell } from './common.js';
 import { HOLD_DAYS } from '../data.js';
 import { TARIFFS, FORMATS, PLAN_IDS, FORMAT_IDS, AGENT_RATE, WHOLESALE_SHARE, rub, price, minimum, wholesale, agentFee } from '../tariffs.js';
@@ -363,8 +363,18 @@ export const forms = {
   'dist-org': (form) => {
     const f = Object.fromEntries(new FormData(form).entries());
     if (!f.name?.trim() || !f.email?.trim() || !f.champ?.trim()) { toast('Заполните все поля'); return; }
+    if (!isEmail(f.email)) { toast('Проверьте почту: нужен адрес вида name@example.com'); return; }
     const id = Date.now().toString(36);
-    mine().orgs.unshift({ id: 'o' + id, name: f.name.trim(), email: f.email.trim(), champs: [{ id: 'c' + id, name: f.champ.trim(), people: 0, plan: null, format: f.format === 'offline' ? 'offline' : 'online' }] });
+    const champ = { id: 'c' + id, name: f.champ.trim(), people: 0, plan: null, format: f.format === 'offline' ? 'offline' : 'online' };
+    const known = mine().orgs.find((o) => (o.email || '').toLowerCase() === f.email.trim().toLowerCase());
+    if (known) {
+      known.champs.push(champ);
+      save();
+      toast(`${known.name} уже ваш организатор: чемпионат добавлен к нему`);
+      rerender();
+      return;
+    }
+    mine().orgs.unshift({ id: 'o' + id, name: f.name.trim(), email: f.email.trim(), champs: [champ] });
     ui.tf = ui.tf || {};
     save();
     toast('Организатор добавлен, приглашение отправлено');
