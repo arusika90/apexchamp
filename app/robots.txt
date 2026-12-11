@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://arusika90.github.io/apexchamp/sitemap.xml

@@ -3,6 +3,7 @@ import { isUnlocked, lock, checkPassword, renderLogin } from './gate.js';
 import { PERSONAS } from './personas.js';
 import { demoDates } from './data.js';
 import { initI18n, setNameSource } from './i18n.js';
+import { pageRoute, ANCHORS } from './site.js';
 import { applyTheme, resetTheme } from './theme.js';
 import { load, st, ui, save, roleHome, resetData, addParticipant, updateParticipant, sessionUser, confirmInvite } from './store.js';
 import { toast, rerender, isEmail } from './ui.js';
@@ -69,12 +70,19 @@ function match(path) {
 const home = () => '#/' + (st().session ? roleHome(st().session.role) : isUnlocked() ? 'roles' : 'landing');
 const entry = () => (isUnlocked() ? '#/roles' : '#/login');
 let lastPath = null;
+// Заголовок входной страницы написан для поиска и приходит в готовом HTML — его не трогаем.
+const ENTRY_TITLE = document.title;
 
 function render() {
-  const path = location.hash.replace(/^#\/?/, '');
-  const m = path ? match(path) : null;
-  if (!m) { location.replace(home()); return; }
+  const raw = location.hash.replace(/^#\/?/, '');
+  // #features и другие якоря главной — это место на странице, а не экран приложения
+  const anchor = ANCHORS.includes(raw) ? raw : '';
+  const path = anchor ? '' : raw;
   const s = st();
+  // Без адреса после «#» гость видит входную страницу (главную или тарифы) прямо по её адресу, без переадресации.
+  const entryPage = !path && ((!s.session && !isUnlocked()) || !!anchor);
+  const m = path ? match(path) : entryPage ? match(anchor ? 'landing' : pageRoute()) : null;
+  if (!m) { location.replace(home()); return; }
   if (m.r.role && !s.session) { location.replace(entry()); return; }
   if (m.r.role && s.session.role !== m.r.role) { location.replace(home()); return; }
   if (m.r.demo && !isUnlocked() && !(m.r.only && s.session?.role === m.r.only)) { location.replace(s.session ? home() : '#/login'); return; }
@@ -88,14 +96,16 @@ function render() {
   if (platformPage) resetTheme(); else applyTheme(s.championship.theme);
   document.documentElement.classList.toggle('platform', platformPage);
   document.getElementById('app').innerHTML = m.r.v(...m.params);
-  document.title = `${m.r.t} · ApexChamp`;
+  document.title = entryPage && !anchor ? ENTRY_TITLE : `${m.r.t} · ApexChamp`;
   applyTableFilters();
   motion();
   tickCountdown();
   document.body.classList.toggle('modal-open', !!ui.roleModal || !!ui.navOpen || !!ui.stageAsk || !!ui.bridge);
   if (ui.bridge) document.getElementById('bridge-dialog')?.focus();
   if (ui.roleModal && !wasOpen) document.getElementById('role-modal')?.focus();
-  if (path !== lastPath) { window.scrollTo(0, 0); lastPath = path; }
+  if (anchor) document.getElementById(anchor)?.scrollIntoView();
+  else if (path !== lastPath) window.scrollTo(0, 0);
+  lastPath = path;
 }
 
 // Оживление страниц: блоки с data-reveal появляются при прокрутке, числа с data-count досчитываются до значения.
@@ -337,6 +347,9 @@ function start() {
     if (e.target.hasAttribute?.('data-stage-backdrop')) { ui.stageAsk = null; render(); return; }
     if (e.target.hasAttribute?.('data-bridge-backdrop')) { ui.bridge = null; render(); return; }
     if (e.target.classList?.contains('modal-backdrop')) { if (e.target.hasAttribute('data-nav-backdrop')) { ui.navOpen = false; render(); } else closeModal(); return; }
+    const jump = e.target.closest('a[data-scroll]');
+    const target = jump && document.getElementById(jump.dataset.scroll);
+    if (target) { e.preventDefault(); ui.navOpen = false; target.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const rowLink = e.target.closest('tr.row-link');
     if (rowLink && !e.target.closest('a, button, input, select')) { location.hash = rowLink.dataset.href; return; }
     const el = e.target.closest('[data-action]');
@@ -373,5 +386,4 @@ function start() {
   render();
 }
 
-await initI18n();
-start();
+if (await initI18n() !== false) start();

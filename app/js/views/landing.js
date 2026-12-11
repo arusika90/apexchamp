@@ -4,6 +4,8 @@ import { st } from '../store.js';
 import { I } from '../ui.js';
 import { shell } from './common.js';
 import { isUnlocked } from '../gate.js';
+import { siteHref, CONTACT } from '../site.js';
+import { TARIFFS, PLAN_IDS, rub } from '../tariffs.js';
 
 const ic = (svg, bg, color) => `<span class="icon-sq" style="background:${bg};color:${color}">${svg}</span>`;
 
@@ -33,14 +35,57 @@ const TRUST = [
   [I.chat, 'Обратная связь каждому', 'Комментарий судьи обязателен. Участник получает разбор, а не только место.'],
 ];
 
-const FAQ = [
+export const FAQ = [
   ['Видят ли судьи имена участников?', 'Нет. Судья видит номер работы, номинацию, категорию мастера и фото. Имена, инстаграм и страну видит только организатор.'],
   ['Что если судья не успел оценить?', 'На обзоре видно, кто не закончил, и можно отправить напоминание. Процент считается по отправленным ведомостям.'],
   ['Можно ли исправить оценку?', 'Да, пока идёт судейство. Судья правит отправленную оценку сам или через организатора — как решит организатор. Организатор может исправить оценку до публикации, правка попадает в журнал.'],
   ['Подходит ли для очного чемпионата?', 'Да. Судьи ставят баллы с телефона прямо на площадке, фото работ загружает организатор или участник.'],
   ['Свои критерии и правила мест?', 'Критерии, максимумы баллов, пороги мест и правило Гран-при настраиваются отдельно для каждого чемпионата.'],
   ['На каких языках работает?', 'Русский и английский есть у всех. Испанский и другие языки организатор подключает к своему чемпионату.'],
+  ['Нужно ли что-то устанавливать?', 'Нет. ApexChamp работает в браузере на телефоне и компьютере — и у организатора, и у судей, и у участников.'],
+  ['Сколько это стоит?', 'Цена зависит от размера чемпионата: от 50 ₽ за работу или участника, минимум 2 900 ₽ за чемпионат. Первый чемпионат до 30 работ — бесплатно.'],
+  ['Как участники оплачивают взнос?', 'Взнос участник платит организатору напрямую. Организатор отмечает оплату в системе и видит, какие работы ещё не оплачены.'],
   ['Сколько времени на запуск?', 'Чемпионат по шаблону собирается за вечер: мастер из шести шагов ведёт от названия до открытия приёма работ.'],
+];
+
+const FACTS = [
+  ['Онлайн и офлайн', 'по фото и видео или на площадке'],
+  ['Слепое судейство', 'судья видит только номер работы'],
+  ['Три языка', 'русский, английский, испанский'],
+  ['От 2 900 ₽', 'за чемпионат, по числу работ'],
+];
+
+const FEATURES = [
+  [I.photo, 'Приём работ по ракурсам', 'Участник загружает фото и видео в своём кабинете: под каждый обязательный ракурс — свой слот с подсказкой.'],
+  [I.eyeOff, 'Работы под номерами', 'Работа получает номер. Судья не видит ни имени участника, ни оценок других судей.'],
+  [I.gavel, 'Ведомость в телефоне', 'Баллы ставятся кнопками, штраф и комментарий — там же. Черновик сохраняется сам.'],
+  [I.table, 'Подсчёт без формул', 'Проценты, места по категориям мастеров, равные результаты и штрафы считаются по правилам вашего регламента.'],
+  [I.trophy, 'Гран-при и спец-призы', 'Гран-при по направлениям, вице-Гран-при и именные призы судей.'],
+  [I.chat, 'Разбор для участника', 'Оценки каждого судьи по каждому критерию и комментарии — в кабинете участника.'],
+  [I.globe, 'Страница чемпионата', 'Своя страница с номинациями, жюри, сроками и регистрацией. Ваши цвета и логотип.'],
+  [I.star, 'Церемония награждения', 'Экран для оглашения итогов: места открываются по одному.'],
+  [I.history, 'Апелляции и журнал правок', 'Участник подаёт апелляцию в кабинете, а любая правка оценки остаётся в истории.'],
+];
+
+const FORMATS = [
+  ['Онлайн-чемпионат', 'Участники из разных стран присылают фото и видео работ. Судьи оценивают в удобное время.', ['Обязательные ракурсы и видео до и после', 'Черновики и приём работ до назначенного срока', 'Оплата — по числу поданных работ']],
+  ['Офлайн-чемпионат', 'Судьи ходят по залу с телефонами, итоги готовы к церемонии.', ['Регистрация участников заранее или прямо в зале', 'Критерии можно распределить между судьями', 'Оплата — по числу участников']],
+];
+
+const AUDIENCE = [
+  [I.users, 'Школам и учебным центрам', 'Чемпионат для учениц и выпускниц без недели ручной сводки. Судья-преподаватель берёт отвод от работы своей ученицы.'],
+  [I.palette, 'Брендам и дистрибьюторам', 'Чемпионат под вашим брендом: логотип, цвета, страница события. Участники из разных стран видят интерфейс на своём языке.'],
+  [I.sliders, 'Оргкомитетам и выставкам', 'Десятки номинаций и судей в одном месте: видно, кто не закончил, где разброс оценок и какие работы без оплаты.'],
+  [I.star, 'Топ-мастерам и судьям', 'Свой первый чемпионат по готовому шаблону — за вечер. Первый чемпионат до 30 работ — бесплатно.'],
+];
+
+const COMPARE = [
+  ['Фото по обязательным ракурсам', 'собирать из чатов и папок', 'общая форма с файлами', 'слот под каждый ракурс'],
+  ['Судейство без имён', 'имена скрывают вручную', 'есть', 'есть, по номерам работ'],
+  ['Места по категориям, пороги, Гран-при', 'формулы в таблице', 'настраивать самим', 'считаются сами'],
+  ['Лист оценок для участника', 'рассылать вручную', 'зависит от сервиса', 'в кабинете участника'],
+  ['Шаблоны критериев для ресниц и бровей', 'нет', 'нет', 'есть'],
+  ['Цена', 'бесплатно, но дни ручной работы', 'сотни и тысячи долларов в год', 'от 2 900 ₽ за чемпионат'],
 ];
 
 // Мини-ведомость в первом экране: показывает продукт в действии. Чистый CSS, без данных и без смысла для скринридера.
@@ -63,33 +108,60 @@ export function render() {
   const works = (s.works || []).length;
   const noms = (s.nominations || []).length;
   const judges = (s.judges || []).length;
+  const demo = `#/${isUnlocked() ? 'roles' : 'login'}`;
+  const pricing = s.session || isUnlocked() ? '#/pricing' : siteHref('pricing');
+  const head = (id, title, lead) => `<div class="col land-head" style="gap:6px"><h2${id ? ` id="${id}"` : ''}>${title}</h2>${lead ? `<p class="muted">${lead}</p>` : ''}</div>`;
+  const glass = 'style="background:rgba(255,255,255,.16);color:#fff"';
+  const contact = [
+    CONTACT.email ? `<a class="btn primary" href="mailto:${CONTACT.email}">Написать на почту</a>` : '',
+    CONTACT.telegram ? `<a class="btn" ${glass} href="https://t.me/${CONTACT.telegram}" rel="noopener">Написать в Telegram</a>` : '',
+  ].join('');
+  const cards = (list, cols) => `<div class="grid-${cols}">${list.map(([icon, t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${(i % cols) * 90}ms">${ic(icon, 'var(--peach)', 'var(--brand)')}<h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>`;
   const body = `
     <section class="hero land-hero">
       <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
       <div class="stack land-hero-text">
         <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start"><span class="live-dot"></span>Для организаторов бьюти-чемпионатов</span>
-        <h1>Чемпионат без таблиц,<br>чатов и ручного подсчёта</h1>
-        <p class="muted" style="max-width:560px;font-size:18px">ApexChamp принимает работы, проводит слепое судейство и сам считает проценты, места и Гран-при. Участник получает оценки и комментарии каждого судьи.</p>
+        <h1>Платформа для проведения и судейства бьюти-чемпионатов</h1>
+        <p class="muted" style="max-width:580px;font-size:18px">Онлайн- и офлайн-чемпионаты по наращиванию ресниц, ламинированию, бровям, ногтям и перманентному макияжу — без таблиц, чатов и ручного подсчёта. ApexChamp принимает работы, проводит слепое судейство и сам считает проценты, места и Гран-при.</p>
         <div class="row" style="gap:12px">
-          <a class="btn primary" href="#/${isUnlocked() ? 'roles' : 'login'}">Посмотреть демо-чемпионат</a>
-          <a class="btn" style="background:rgba(255,255,255,.16);color:#fff" href="#/pricing">Тарифы</a>
+          <a class="btn primary" href="${demo}">Посмотреть демо-чемпионат</a>
+          <a class="btn" ${glass} href="${pricing}">Тарифы</a>
         </div>
+        <span class="small land-note">Без регистрации и установки · работает в браузере и на телефоне · первый чемпионат до 30 работ — бесплатно</span>
       </div>
       ${heroDemo()}
     </section>
 
+    <section class="land-facts" aria-label="Коротко о платформе">${FACTS.map(([t, d]) => `<div class="land-fact"><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</section>
+
     <section class="stack" style="gap:16px">
-      <div class="col" style="gap:6px"><h2>Как чемпионаты проходят сейчас</h2><p class="muted">Форма для заявки, почта для чека, файлообменник для фото, таблица для баллов.</p></div>
-      <div class="grid-3">${NOW.map(([icon, t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${i * 90}ms">${ic(icon, 'var(--peach)', 'var(--brand)')}<h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
+      ${head('', 'Как чемпионаты проходят сейчас', 'Форма для заявки, почта для чека, файлообменник для фото, таблица для баллов.')}
+      ${cards(NOW, 3)}
     </section>
 
     <section class="stack" style="gap:16px">
-      <div class="col" style="gap:6px"><h2>Как это работает</h2><p class="muted">Четыре шага от пустой страницы до оглашения итогов.</p></div>
+      ${head('how', 'Как это работает', 'Четыре шага от пустой страницы до оглашения итогов.')}
       <div class="grid-4 land-steps">${STEPS.map(([t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${i * 90}ms"><span class="num-badge">${i + 1}</span><h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
     </section>
 
     <section class="stack" style="gap:16px">
-      <div class="col" style="gap:6px"><h2>Каждому — свой кабинет</h2><p class="muted">Никто не видит лишнего и не ищет нужное.</p></div>
+      ${head('features', 'Возможности', 'Всё, что нужно чемпионату: от заявки участника до церемонии награждения.')}
+      ${cards(FEATURES, 3)}
+    </section>
+
+    <section class="stack" style="gap:16px">
+      ${head('formats', 'Онлайн и офлайн', 'Один сервис для чемпионата по фото и для чемпионата на площадке.')}
+      <div class="grid-2">${FORMATS.map(([t, d, list], i) => `<section class="card ${i ? '' : 'peach'} stack" data-reveal style="gap:10px;--d:${i * 90}ms"><h3>${t}</h3><p class="small">${d}</p><ul class="land-list">${list.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>
+    </section>
+
+    <section class="stack" style="gap:16px">
+      ${head('for', 'Кому подходит', 'Тем, кто проводит чемпионаты по ресницам, бровям, ламинированию и другим бьюти-направлениям.')}
+      ${cards(AUDIENCE, 4)}
+    </section>
+
+    <section class="stack" style="gap:16px">
+      ${head('', 'Каждому — свой кабинет', 'Никто не видит лишнего и не ищет нужное.')}
       <div class="grid-3">${ROLES.map(([icon, bg, color, t, list], i) => `<section class="card stack lift" data-reveal style="gap:12px;--d:${i * 90}ms">${ic(icon, bg, color)}<h3>${t}</h3><ul class="land-list">${list.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>
     </section>
 
@@ -98,10 +170,18 @@ export function render() {
       <div class="grid-4">${TRUST.map(([icon, t, d], i) => `<div class="col" data-reveal style="gap:8px;--d:${i * 90}ms"><span class="trust-ic">${icon}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</div>
     </section>
 
+    <section class="stack" style="gap:16px">
+      ${head('compare', 'Чем это лучше таблиц и общих сервисов', 'Общие сервисы для премий не знают, что такое ракурс, категория мастера и Гран-при.')}
+      <div class="card flat"><div class="table-wrap"><table class="table compact land-compare">
+        <thead><tr><th></th><th>Формы, таблицы и чаты</th><th>Общие сервисы для премий</th><th data-no-i18n>ApexChamp</th></tr></thead>
+        <tbody>${COMPARE.map(([name, a, b, c]) => `<tr><td class="small"><b>${name}</b></td><td class="small muted">${a}</td><td class="small muted">${b}</td><td class="small"><b>${c}</b></td></tr>`).join('')}</tbody>
+      </table></div></div>
+    </section>
+
     <div class="grid-2">
       <section class="card peach stack" style="gap:10px">
         <h2>Сделано под бьюти</h2>
-        <p class="small">Общие сервисы для премий не знают, что такое ракурс, категория мастера и Гран-при. Здесь это есть с первого дня.</p>
+        <p class="small">Номинации, ракурсы и категории мастеров есть с первого дня. Свои критерии можно собрать для любого направления: ногти, перманентный макияж, макияж, причёски.</p>
         <ul class="land-list">
           <li>Шаблоны критериев для наращивания, ламинирования и бровей</li>
           <li>Обязательные ракурсы фото с подсказками, как снимать</li>
@@ -119,27 +199,29 @@ export function render() {
           <div class="kpi"><span class="value" data-count="${judges}">${judges}</span><span class="label">судей</span></div>
         </div>
         <p class="xs muted">Это данные демо-чемпионата: его можно открыть и пройти за любую роль.</p>
-        <a class="btn s" style="align-self:flex-start" href="#/${isUnlocked() ? 'roles' : 'login'}">Открыть демо</a>
+        <a class="btn s" style="align-self:flex-start" href="${demo}">Открыть демо</a>
       </section>
     </div>
 
-    <section class="card row-between" style="gap:20px;padding:28px 32px">
-      <div class="col" style="gap:6px;max-width:640px">
-        <h2>От 2 900 ₽ за чемпионат</h2>
-        <p class="muted">Цена зависит от размера: онлайн — от 50 ₽ за работу, офлайн — от 50 ₽ за участника. Полный чемпионат на 60 работ — 15 000 ₽.</p>
-      </div>
-      <a class="btn dark" href="#/pricing">Смотреть тарифы</a>
+    <section class="stack" style="gap:16px">
+      ${head('', 'Сколько стоит', 'Платите за размер чемпионата: онлайн — за работу, офлайн — за участника. Первый чемпионат до 30 работ — бесплатно.')}
+      <div class="grid-3">${PLAN_IDS.map((id) => `<section class="card stack" style="gap:8px"><h3>${TARIFFS[id].name}</h3><p class="small muted">${TARIFFS[id].lead}</p><b class="land-price"><span data-no-i18n>${rub(TARIFFS[id].online.min)}</span></b><span class="xs muted">минимум за чемпионат</span></section>`).join('')}</div>
+      <a class="btn dark" style="align-self:flex-start" href="${pricing}">Смотреть тарифы</a>
     </section>
 
     <section class="stack" style="gap:16px">
-      <h2>Вопросы и ответы</h2>
+      ${head('faq', 'Вопросы и ответы', '')}
       <div class="card flat land-faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p class="small muted">${a}</p></details>`).join('')}</div>
     </section>
 
-    <section class="hero stack" style="align-items:flex-start">
-      <h2 style="color:#fff">Покажем на вашем регламенте</h2>
+    <section class="hero stack" id="contact" style="align-items:flex-start">
+      ${contact
+    ? `<h2 style="color:#fff">Покажем на вашем регламенте</h2>
       <p class="muted" style="max-width:640px">Пришлите номинации и критерии вашего чемпионата — соберём его в системе и покажем, как он будет выглядеть для судей и участников.</p>
-      <a class="btn primary" href="#/${isUnlocked() ? 'roles' : 'login'}">Посмотреть демо-чемпионат</a>
+      <div class="row" style="gap:12px">${contact}<a class="btn" ${glass} href="${demo}">Посмотреть демо-чемпионат</a></div>`
+    : `<h2 style="color:#fff">Пройдите чемпионат за любую роль</h2>
+      <p class="muted" style="max-width:640px">В демо-чемпионате ${noms} номинаций, ${works} работ и ${judges} судей. Откройте его как организатор, судья или участник — без регистрации.</p>
+      <a class="btn primary" href="${demo}">Посмотреть демо-чемпионат</a>`}
     </section>`;
   return shell('landing', body);
 }

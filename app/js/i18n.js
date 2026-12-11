@@ -7,6 +7,8 @@
 // Как добавить язык: положить рядом i18n-xx.js (export const DICT) и i18n-xx-rules.js (export const RULES)
 // с теми же ключами, что в английском, и дописать язык в LANGS ниже.
 
+import { pageLang, pageRoute, siteHref } from './site.js';
+
 const KEY = 'predragovic.lang';
 const CYR = /[А-Яа-яЁё]/;
 const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -63,11 +65,25 @@ function refreshNames() {
   TOKEN = new RegExp(BASE + (list.length ? `|(?<![А-Яа-яЁё])(?:${list.join('|')})(?![А-Яа-яЁё])` : ''), 'g');
 }
 
-export function getLang() {
+// Порядок выбора языка:
+// 1) адрес страницы: /en/ и /es/ всегда на своём языке;
+// 2) язык, который человек выбрал сам;
+// 3) главная и тарифы у корня сайта — по-русски: поисковик приходит без выбора и должен увидеть язык адреса;
+// 4) внутри приложения (кабинеты, результаты) — язык браузера.
+const stored = () => {
   try {
     const v = localStorage.getItem(KEY);
-    if (v && LANGS[v]) return v;
-  } catch (e) { /* приватный режим */ }
+    return v && LANGS[v] ? v : null;
+  } catch (e) { return null; /* приватный режим */ }
+};
+const onEntryPage = () => !/^#\/./.test(globalThis.location?.hash || '');
+
+export function getLang() {
+  const page = pageLang();
+  if (page !== 'ru' && LANGS[page]) return page;
+  const v = stored();
+  if (v) return v;
+  if (onEntryPage()) return 'ru';
   const nav = (globalThis.navigator?.language || 'ru').toLowerCase();
   return nav.startsWith('ru') || nav.startsWith('be') || nav.startsWith('uk') || nav.startsWith('kk') ? 'ru' : 'en';
 }
@@ -166,7 +182,7 @@ export function translate(text, quiet = false) {
 }
 
 // Числа в тексте без слов: «71,38 %» → «71.38%» для английского.
-const plainNumbers = (v) => { let r = F.decimal === ',' ? v : v.replace(/(\d),(\d)/g, `$1${F.decimal}$2`); if (!F.pctSpace) r = r.replace(/(\d) %/g, '$1%'); return r; };
+export const plainNumbers = (v) => { let r = F.decimal === ',' ? v : v.replace(/(\d),(\d)/g, `$1${F.decimal}$2`); if (!F.pctSpace) r = r.replace(/(\d) %/g, '$1%'); return r; };
 
 const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA']);
@@ -192,16 +208,22 @@ function walk(node) {
 
 // Включает перевод страницы. Вызывается один раз при старте, до первого показа.
 export async function initI18n() {
+  // Человек уже выбирал другой язык, а открыл главную или тарифы у корня — ведём на адрес его языка.
+  const mine = stored();
+  if (pageLang() === 'ru' && mine && mine !== 'ru' && onEntryPage()) { location.replace(siteHref(pageRoute(), mine) + location.hash); return false; }
   const l = getLang();
   document.documentElement.lang = l;
   document.addEventListener('change', (e) => {
     const sel = e.target.closest?.('[data-lang-select]');
     if (!sel) return;
     setLang(sel.value);
-    location.reload();
+    // у каждого языка свой адрес: /, /en/, /es/ — экран приложения после «#» сохраняется
+    const hash = /^#\/./.test(location.hash) ? location.hash : '';
+    const to = new URL(siteHref(hash ? 'landing' : pageRoute(), sel.value) + hash, location.href).href;
+    if (to === location.href) location.reload(); else location.href = to;
   });
   await loadLang(l);
-  if (l === 'ru') return;
+  if (l === 'ru') return true;
   window.__i18nMiss = misses;
   const fixTitle = () => { const t = translate(document.title); if (t !== document.title) document.title = t; };
   new MutationObserver((list) => {

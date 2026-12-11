@@ -4,6 +4,7 @@ import { esc, I } from '../ui.js';
 import { progress } from '../scoring.js';
 import { langSwitch, LANGS, PLATFORM_LANGS, EXTRA_LANGS } from '../i18n.js';
 import { isUnlocked } from '../gate.js';
+import { siteHref, pageRoute } from '../site.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
 
 // Страница чемпионата (белый лейбл) или страница платформы.
@@ -67,6 +68,21 @@ export function header(active) {
     ? `${backBtn}<span class="avatar ${role === 'org' || role === 'owner' || role === 'dist' ? 'brand' : ''}" title="${esc(u.name)} · ${ROLE_NAME[role]}">${esc(u.initials)}</span><button type="button" class="btn s" data-action="logout">Выйти</button>`
     : active === 'login' ? '' : `<a class="btn s primary" href="#/login">Войти</a>`;
   const platformHome = demo ? 'roles' : 'landing';
+  // Гость на главной и в тарифах видит меню сайта: разделы главной, тарифы, вход и кнопку демо.
+  if (!role && !demo && (active === 'landing' || active === 'pricing')) {
+    const jump = (id, label) => (active === 'landing' ? `<a href="#${id}" data-scroll="${id}">${label}</a>` : `<a href="${siteHref('landing')}#${id}">${label}</a>`);
+    return `
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="logo" href="${siteHref('landing')}" aria-label="ApexChamp — на главную">${logoMark()}${wordmark()}</a>
+      <nav class="nav site-nav" aria-label="Разделы сайта">
+        ${jump('features', 'Возможности')}${jump('how', 'Как это работает')}${jump('for', 'Кому подходит')}
+        <a href="${siteHref('pricing')}" class="${active === 'pricing' ? 'active' : ''}">Тарифы</a>${jump('faq', 'Вопросы')}
+      </nav>
+      <div class="user">${langSwitch(EXTRA_LANGS)}<a class="btn s site-login" href="#/login">Войти</a><a class="btn s primary" href="#/login">Открыть демо</a></div>
+    </div>
+  </header>`;
+  }
   return `
   <header class="topbar">
     <div class="topbar-in">
@@ -91,7 +107,26 @@ function partnerBar(active) {
     </nav>`;
 }
 
+// Подвал сайта для гостя: разделы, кому подходит, языки. Ссылки на языки — настоящие адреса, их видит поисковик.
+function siteFooter() {
+  const home = siteHref('landing');
+  return `
+  <footer class="footer">
+    <div class="footer-in site-footer">
+      <div class="col" style="gap:8px">
+        <span class="wordmark" style="font-size:17px">apex<span>champ</span></span>
+        <span class="xs muted">Платформа для проведения и судейства бьюти-чемпионатов: приём работ, слепое судейство, подсчёт мест и Гран-при.</span>
+      </div>
+      <nav class="col" aria-label="Платформа"><b class="xs muted">Платформа</b><a href="${home}#features">Возможности</a><a href="${home}#how">Как это работает</a><a href="${siteHref('pricing')}">Тарифы</a><a href="${home}#faq">Вопросы и ответы</a></nav>
+      <nav class="col" aria-label="Демо"><b class="xs muted">Демо</b><a href="#/login">Демо-чемпионат</a><a href="#/results">Страница и итоги чемпионата</a><a href="#/login">Вход</a></nav>
+      <nav class="col" aria-label="Языки" data-no-i18n><b class="xs muted">Language</b>${Object.keys(LANGS).map((l) => `<a href="${siteHref(pageRoute(), l)}" hreflang="${l}" lang="${l}">${LANGS[l].name}</a>`).join('')}</nav>
+    </div>
+    <div class="footer-in site-legal"><span class="xs muted">© 2026 ApexChamp</span><span class="xs muted">Сайт работает в демо-режиме: данные хранятся в вашем браузере.</span></div>
+  </footer>`;
+}
+
 export function footer() {
+  if (!st().session && !isUnlocked()) return siteFooter();
   return `
   <footer class="footer">
     <div class="footer-in">

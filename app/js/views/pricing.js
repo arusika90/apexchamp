@@ -58,7 +58,7 @@ export function render() {
   const body = `
     <section class="hero stack">
       <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start">Тарифы</span>
-      <h1>Платите за размер чемпионата,<br>а не за пустые места</h1>
+      <h1>Тарифы: платите за размер чемпионата,<br>а не за пустые места</h1>
       <p class="muted" style="max-width:680px;font-size:17px">Онлайн — за каждую поданную работу, офлайн — за каждого участника. Маленький чемпионат стоит мало, большой — больше. Число судей и номинаций на цену не влияет.</p>
     </section>
 
