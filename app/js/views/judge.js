@@ -1,5 +1,5 @@
 // Кабинет судьи: список работ и судейская ведомость.
-import { st, ui, save, nomById, workByCode, sheetOf, ensureSheet, nomOf, sessionUser } from '../store.js';
+import { st, ui, save, nomById, workByCode, sheetOf, ensureSheet, nomOf, sessionUser, media, videosOf } from '../store.js';
 import { maxOf, sheetTotal, filledCount, isComplete, groupsOf, judgeStats, critsOf } from '../scoring.js';
 import { esc, num, I, href, toast, catName, bar, plural, rerender, dateTime, when } from '../ui.js';
 import { shell } from './common.js';
@@ -40,7 +40,7 @@ function workCard(w, jid) {
     cta = '<span class="btn s primary" style="width:100%">Оценить</span>';
   }
   const inner = `
-    <div class="photo card-top">${I.photo}<span>${nom.photos.length} ${plural(nom.photos.length, 'ракурс', 'ракурса', 'ракурсов')}</span></div>
+    <div class="photo card-top">${I.photo}<span>${nom.photos.length} ${plural(nom.photos.length, 'ракурс', 'ракурса', 'ракурсов')}${videosOf(nom).length ? ` · видео: ${videosOf(nom).length}` : ''}</span></div>
     <div class="col" style="padding:16px 18px 18px;gap:10px">
       <div class="row-between"><span style="font-size:20px;font-weight:800;letter-spacing:-.3px">${esc(w.code)}</span><span class="chip">${catName(w.cat)}</span></div>
       ${line}
@@ -196,6 +196,14 @@ export function sheet(code) {
           </div>
           <div class="row-between small muted"><span>${esc(photos[cur] || '')} · ракурсов загружено ${photos.filter((p) => { const v = w.photos?.[p]; return v && typeof v === 'string' && v.startsWith('data:'); }).length} из ${photos.length}</span></div>
         </section>
+        ${videosOf(nom).length ? `<section class="card stack" style="padding:16px;gap:10px">
+          <b class="small">Видео до и после</b>
+          ${videosOf(nom).map((v) => { const f = w.videos?.[v]; const url = media[code + '|' + v]; return `<div class="col" style="gap:6px">
+            <span class="xs b muted">${esc(v)}</span>
+            ${url ? `<video src="${url}" controls preload="metadata" style="width:100%;border-radius:12px;background:#000"></video>`
+              : `<div class="photo" style="height:120px;border-radius:12px">${I.photo}<span class="xs">${f ? 'Видео загружено, в демо не воспроизводится' : 'Видео не загружено'}</span></div>`}
+          </div>`; }).join('')}
+        </section>` : ''}
         <section class="card lemon pad-s col">
           <b class="small">Нет нужного ракурса?</b>
           <span class="small">Правило чемпионата: ставьте 0 по этому критерию и напишите об этом в комментарии.</span>

@@ -1,5 +1,10 @@
 // Состояние приложения. Пока бэкенда нет, всё живёт в localStorage этого браузера.
-import { seed, VERSION, TEMPLATES } from './data.js';
+import { seed, VERSION, TEMPLATES, DEFAULT_VIDEOS } from './data.js';
+
+// Видео в демо не помещается в хранилище браузера: в состоянии лежит только имя и размер файла,
+// а сам файл доступен для просмотра до перезагрузки страницы. В рабочей версии видео хранится на сервере.
+export const media = {};
+export const videosOf = (nom) => nom.videos || [];
 
 const KEY = 'predragovic.state';
 let state = null;
@@ -95,7 +100,7 @@ export function addNomination(d) {
     id, block: d.block, name: String(d.name).trim(), prefix: String(d.prefix).trim(), template: tpl ? d.template : 'empty',
     criteria: tpl ? JSON.parse(JSON.stringify(tpl.criteria)) : [{ id: 'c1', group: 'Критерии', name: 'Общее впечатление', max: 10, hint: '' }],
     penaltyMax: tpl ? tpl.penaltyMax : 10, penaltyHint: tpl ? tpl.penaltyHint : 'Нарушения регламента',
-    photos: tpl ? [...tpl.photos] : ['До', 'После'], judgeIds: [...blockJudges], confirmed: false,
+    photos: tpl ? [...tpl.photos] : ['До', 'После'], videos: [...DEFAULT_VIDEOS], judgeIds: [...blockJudges], confirmed: false,
   });
   save();
   return id;

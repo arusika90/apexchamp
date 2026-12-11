@@ -1,10 +1,10 @@
 // Кабинет участника. На этапе приёма — подача работ, на судействе — ожидание, после оглашения — результаты.
-import { st, ui, save, nomOf, nomById, sessionUser, addWork, removeWork, workStatus } from '../store.js';
+import { st, ui, save, nomOf, nomById, sessionUser, addWork, removeWork, workStatus, media, videosOf } from '../store.js';
 import { result, placeOf, gapToNext, groupBreakdown, grandPrixAll, groupsOf, judgesOfCrit } from '../scoring.js';
 import { editNoticeTo, appealWindow, appealsOf } from '../rules.js';
 import { esc, pct, num, I, catName, bar, placeChip, plural, toast, rerender, CATEGORIES, when, dateTime } from '../ui.js';
 import { shell, stageChip } from './common.js';
-import { PHOTO_HINTS } from '../data.js';
+import { PHOTO_HINTS, VIDEO_HINTS, VIDEO_MAX_MB } from '../data.js';
 
 function comments(w) {
   const nom = nomOf(w);
@@ -57,12 +57,39 @@ function workForm(me) {
     </form>`;
 }
 
+const mb = (bytes) => num(bytes / 1048576);
+/** Загружены ли все фото и видео, которые требует номинация. */
+export const mediaReady = (w, nom = nomOf(w)) => nom.photos.every((p) => w.photos?.[p]) && videosOf(nom).every((v) => w.videos?.[v]);
+
+function videoTiles(w) {
+  return videosOf(nomOf(w)).map((v) => {
+    const f = w.videos?.[v];
+    const hint = VIDEO_HINTS[v] || 'Видео по регламенту номинации.';
+    const info = `<span class="tip" data-tip="${esc(hint)}" tabindex="0" aria-label="${esc(hint)}">i</span>`;
+    const input = `<input type="file" accept="video/*" data-change="video-file" data-code="${esc(w.code)}" data-label="${esc(v)}">`;
+    if (f) {
+      const url = media[w.code + '|' + v];
+      return `<div class="photo-tile has" style="display:flex;flex-direction:column">
+        ${url ? `<video src="${url}" controls preload="metadata" style="width:100%;aspect-ratio:4/3;object-fit:cover;background:#000"></video>` : `<div class="photo" style="aspect-ratio:4/3;border-radius:0">${I.photo}<span class="xs" data-no-i18n>${esc(f.name)}</span></div>`}
+        <div class="photo-tile-bar"><span class="small b">${esc(v)}</span>${info}</div>
+        <span class="xs muted" style="padding:0 10px 4px" data-no-i18n>${esc(f.name)} · ${mb(f.size)} MB</span>
+        <div class="photo-tile-actions"><label class="btn xs file-btn">Заменить${input}</label><button type="button" class="btn xs ghost" data-action="video-remove" data-code="${esc(w.code)}" data-label="${esc(v)}">Убрать</button></div>
+      </div>`;
+    }
+    return `<label class="photo-tile empty">${input}<span class="photo-plus">${I.plus}</span>
+      <div class="photo-tile-bar"><span class="small b">${esc(v)}</span>${info}</div>
+      <span class="xs muted" style="padding:0 10px 10px">видео до ${VIDEO_MAX_MB} МБ</span></label>`;
+  }).join('');
+}
+
 function workSubmissionCard(w) {
   const nom = nomOf(w);
   const status = workStatus(w);
   const photos = nom.photos;
+  const vids = videosOf(nom);
   const have = photos.filter((p) => w.photos?.[p]).length;
-  const all = have === photos.length;
+  const haveV = vids.filter((v) => w.videos?.[v]).length;
+  const all = mediaReady(w, nom);
   const tiles = photos.map((p) => {
     const v = w.photos?.[p];
     const hint = PHOTO_HINTS[p] || 'Фото по регламенту номинации.';
@@ -83,7 +110,7 @@ function workSubmissionCard(w) {
   }).join('');
   const statusChip = status === 'submitted'
     ? `<span class="chip ok">${I.check.replace('<svg', '<svg width="14" height="14"')}Подана</span>`
-    : all ? '<span class="chip warn">Готова к подаче</span>' : `<span class="chip">Черновик · фото ${have} из ${photos.length}</span>`;
+    : all ? '<span class="chip warn">Готова к подаче</span>' : `<span class="chip">Черновик · фото ${have} из ${photos.length}${vids.length ? ` · видео ${haveV} из ${vids.length}` : ''}</span>`;
   return `
     <section class="card stack" style="gap:16px">
       <div class="row-between">
@@ -96,13 +123,15 @@ function workSubmissionCard(w) {
       <div class="col" style="gap:8px">
         <span class="label">Фото по регламенту · ${have} из ${photos.length}</span>
         <div class="photo-grid">${tiles}</div>
-        <div class="row-between"><span class="xs muted">${status === 'submitted' ? 'Фото можно заменить до закрытия приёма.' : 'Наведите на (i), чтобы узнать, как снимать ракурс. Фото уменьшаются до 1200 px.'}</span>${status !== 'submitted' && !all ? `<button type="button" class="btn xs ghost" data-action="photo-demo" data-code="${esc(w.code)}">Демо: подставить образцы</button>` : ''}</div>
+        ${vids.length ? `<span class="label" style="margin-top:8px">Видео до и после · ${haveV} из ${vids.length}</span><div class="photo-grid">${videoTiles(w)}</div>` : ''}
+        <div class="row-between"><span class="xs muted">${status === 'submitted' ? 'Фото и видео можно заменить до закрытия приёма.' : 'Наведите на (i), чтобы узнать, как снимать ракурс. Фото уменьшаются до 1200 px.'}</span>${status !== 'submitted' && !all ? `<button type="button" class="btn xs ghost" data-action="photo-demo" data-code="${esc(w.code)}">Демо: подставить образцы</button>` : ''}</div>
       </div>
       <div class="row" style="border-top:1px solid var(--line);padding-top:14px">
         ${status === 'submitted'
           ? `<button class="btn s" data-action="work-unsend" data-code="${esc(w.code)}">Вернуть в черновик</button>`
           : `<button class="btn s primary" data-action="work-send" data-code="${esc(w.code)}" ${all ? '' : 'disabled'}>Подать на судейство</button><button class="btn s ghost" data-action="work-delete" data-code="${esc(w.code)}">${I.trash}<span>Удалить</span></button>`}
-        ${!all && status !== 'submitted' ? `<span class="small muted">Не хватает ${photos.length - have} ${plural(photos.length - have, 'ракурса', 'ракурсов', 'ракурсов')}</span>` : ''}
+        ${!all && status !== 'submitted' && have < photos.length ? `<span class="small muted">Не хватает ${photos.length - have} ${plural(photos.length - have, 'ракурса', 'ракурсов', 'ракурсов')}</span>` : ''}
+        ${!all && status !== 'submitted' && haveV < vids.length ? `<span class="small muted">Не хватает видео: ${vids.length - haveV}</span>` : ''}
       </div>
     </section>`;
 }
@@ -310,6 +339,14 @@ export const actions = {
   diploma: () => toast('PDF-дипломы появятся вместе с сервером — сейчас это демо'),
   'work-new': () => { ui.bridge = null; ui.newWork = true; rerender(); },
   'work-cancel': () => { ui.newWork = false; rerender(); },
+  'video-remove': (el) => {
+    const w = myWork(el.dataset.code);
+    if (!w?.videos) return;
+    delete w.videos[el.dataset.label];
+    delete media[w.code + '|' + el.dataset.label];
+    save();
+    rerender();
+  },
   'photo-remove': (el) => {
     const w = myWork(el.dataset.code);
     if (!w) return;
@@ -323,6 +360,8 @@ export const actions = {
     const nom = nomOf(w);
     w.photos = w.photos || {};
     nom.photos.forEach((p, i) => { if (!w.photos[p]) w.photos[p] = samplePhoto(p, i); });
+    w.videos = w.videos || {};
+    videosOf(nom).forEach((v) => { if (!w.videos[v]) w.videos[v] = { name: `${v.toLowerCase().replace(/\s+/g, '-')}-образец.mp4`, size: 18 * 1048576, demo: true }; });
     save();
     toast('Образцы подставлены, замените их настоящими фото');
     rerender();
@@ -332,6 +371,7 @@ export const actions = {
     if (!w) return;
     const nom = nomOf(w);
     if (!nom.photos.every((p) => w.photos?.[p])) { toast('Загрузите все ракурсы'); return; }
+    if (!videosOf(nom).every((v) => w.videos?.[v])) { toast('Загрузите видео до и после'); return; }
     w.status = 'submitted';
     save();
     ui.bridge = { icon: 'ok', title: `Работа ${w.code} подана`, lead: 'До закрытия приёма её можно вернуть в черновик и заменить фото.',
@@ -401,6 +441,21 @@ function samplePhoto(label, i) {
 }
 
 export const changes = {
+  'video-file': (el) => {
+    const w = myWork(el.dataset.code);
+    const file = el.files && el.files[0];
+    if (!w || !file) return;
+    if (!file.type.startsWith('video/')) { toast('Нужен видеофайл'); return; }
+    if (file.size > VIDEO_MAX_MB * 1048576) { toast(`Видео больше ${VIDEO_MAX_MB} МБ — сожмите его или обрежьте`); return; }
+    const key = w.code + '|' + el.dataset.label;
+    if (media[key]) URL.revokeObjectURL(media[key]);
+    media[key] = URL.createObjectURL(file);
+    w.videos = w.videos || {};
+    w.videos[el.dataset.label] = { name: file.name, size: file.size };
+    save();
+    toast(`Видео «${el.dataset.label}» загружено`);
+    rerender();
+  },
   'photo-file': async (el) => {
     const w = myWork(el.dataset.code);
     const file = el.files && el.files[0];

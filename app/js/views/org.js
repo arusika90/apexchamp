@@ -398,7 +398,8 @@ export function nomination(id) {
         <section class="card stack" style="gap:12px">
           <h3>Что сдаёт участник</h3>
           <div class="field"><label for="n-photos">Ракурсы фото через запятую</label><textarea id="n-photos" class="input" style="min-height:90px" data-change="nom-field" data-nom="${esc(id)}" data-field="photos">${esc(n.photos.join(', '))}</textarea></div>
-          <p class="xs muted">Судья видит этот список как чек-лист. Нет ракурса — 0 по критерию.</p>
+          <div class="field"><label for="n-videos">Видео через запятую</label><textarea id="n-videos" class="input" style="min-height:60px" data-change="nom-field" data-nom="${esc(id)}" data-field="videos" placeholder="Пусто — видео не нужно">${esc((n.videos || []).join(', '))}</textarea></div>
+          <p class="xs muted">Судья видит эти списки как чек-лист. Нет ракурса — 0 по критерию.</p>
         </section>
       </aside>
     </div>`;
@@ -1027,7 +1028,7 @@ export const changes = {
     const n = nomById(el.dataset.nom);
     const f = el.dataset.field;
     if (f === 'penaltyMax') { const v = parseNum(el.value); if (v == null || v < 0) { toast('Нужно число'); rerender(); return; } n.penaltyMax = Math.round(v); }
-    else if (f === 'photos') n.photos = el.value.split(',').map((x) => x.trim()).filter(Boolean);
+    else if (f === 'photos' || f === 'videos') n[f] = el.value.split(',').map((x) => x.trim()).filter(Boolean);
     else n[f] = el.value.trim();
     save();
     toast('Сохранено');

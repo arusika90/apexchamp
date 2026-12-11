@@ -168,6 +168,14 @@ for (const [tpl, ids] of Object.entries(TECH)) for (const cr of TEMPLATES[tpl].c
 const HALF = { browColor: ['density'] };
 for (const [tpl, ids] of Object.entries(HALF)) for (const cr of TEMPLATES[tpl].criteria) cr.half = ids.includes(cr.id);
 
+// Видео до и после (ответ эксперта, 31): в каждом направлении свои. Организатор меняет список в номинации или убирает его.
+export const DEFAULT_VIDEOS = ['Видео до', 'Видео после'];
+export const VIDEO_HINTS = {
+  'Видео до': 'Исходное состояние модели: медленно поверните голову анфас → профиль, ровный дневной свет.',
+  'Видео после': 'Итог работы при том же свете и с тех же ракурсов, что и видео «до». Без фильтров и монтажа.',
+};
+export const VIDEO_MAX_MB = 200;
+
 export const PHOTO_HINTS = {
   'Глаза закрыты': 'Модель лежит, глаза закрыты, камера строго сверху. Видны оба глаза целиком, фокус на ресницах.',
   'Глаза открыты': 'Анфас, взгляд в камеру, без макияжа. Свет ровный, без теней на веках.',
@@ -354,6 +362,7 @@ export function seed() {
       criteria: JSON.parse(JSON.stringify(t.criteria)),
       penaltyMax: t.penaltyMax, penaltyHint: t.penaltyHint,
       photos: [...t.photos],
+      videos: [...DEFAULT_VIDEOS],
       judgeIds: [...JUDGES_BY_BLOCK[block]],
       confirmed: tpl === 'browColor',
     };

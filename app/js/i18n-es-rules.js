@@ -17,6 +17,7 @@ export const RULES = [
   [/^Номинация «(.+)» убрана$/, (m, tr) => `Categoría «${tr(m[1])}» quitada`],
   [/^Номинация «(.+)» добавлена$/, (m, tr) => `Categoría «${tr(m[1])}» añadida`],
   [/^Фото «(.+)» загружено$/, (m, tr) => `Foto «${tr(m[1])}» subida`],
+  [/^Видео «(.+)» загружено$/, (m, tr) => `Vídeo «${tr(m[1])}» subido`],
   [/^Приглашение отправлено на (\S+)\. Статус «ожидает» сменится на «подтверждено» после первого входа\.$/, (m) => `Invitación enviada a ${m[1]}. El estado «pendiente» cambiará a «confirmado» tras el primer acceso.`],
   [/^Приглашение отправлено на (\S+)\. Участник сам подаст работы и загрузит фото\.$/, (m) => `Invitación enviada a ${m[1]}. El participante presentará sus trabajos y subirá las fotos por su cuenta.`],
   [/^Приглашение отправлено на (\S+)\. Организатор войдёт по ссылке и пройдёт мастер создания чемпионата\.$/, (m) => `Invitación enviada a ${m[1]}. El organizador entrará con el enlace y completará el asistente de creación del campeonato.`],
