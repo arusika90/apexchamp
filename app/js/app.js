@@ -250,6 +250,7 @@ const common = {
     const wasSetup = st().championship.stage === 'setup';
     ui.stageAsk = null;
     st().championship.stage = el.dataset.stage;
+    if (el.dataset.stage === 'published') st().championship.publishedAt = Date.now(); // от этой даты считается срок апелляции онлайн
     save();
     toast({ submission: 'Приём работ открыт', judging: 'Судейство открыто', published: 'Итоги опубликованы: участники видят проценты, места и комментарии' }[el.dataset.stage] || 'Этап изменён');
     if (wasSetup) { ui.setupStep = 0; location.hash = '#/org'; }

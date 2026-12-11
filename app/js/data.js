@@ -5,7 +5,7 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 12;
+export const VERSION = 13;
 import { price, minimum, wholesale, agentFee } from './tariffs.js';
 
 // Дистрибьютор на рынке РФ: 12 организаторов, 23 чемпионата, 875 человек. Все имена и названия вымышленные.
@@ -153,6 +153,16 @@ export const TEMPLATES = {
     ],
   },
 };
+
+// Критерии техники исполнения: по ним разводят работы с одинаковым процентом (ответ эксперта, 21).
+// Сложность модели и общее впечатление в технику не входят. Организатор меняет отметки в настройках номинации.
+const TECH = {
+  lash: ['clean', 'offset', 'transition', 'direction'],
+  lami: ['symmetry', 'curl', 'parallel', 'color', 'clean', 'separation'],
+  browColor: ['clean', 'start', 'height', 'tails', 'width', 'length', 'symmetry', 'stretch'],
+  browDu: ['laying', 'volume', 'hair'],
+};
+for (const [tpl, ids] of Object.entries(TECH)) for (const cr of TEMPLATES[tpl].criteria) cr.tech = ids.includes(cr.id);
 
 export const PHOTO_HINTS = {
   'Глаза закрыты': 'Модель лежит, глаза закрыты, камера строго сверху. Видны оба глаза целиком, фокус на ресницах.',
@@ -413,8 +423,15 @@ export function seed() {
       placeRule: 'thresholds',
       thresholds: { junior: [70, 60, 55], master: [80, 70, 60], expert: [90, 80, 70] },
       tieRule: 'shift',
+      // правила по ответам эксперта — значения по умолчанию, организатор меняет их на экране «Места и правила»
+      tieBreak: 'technique', // равный процент: выше та, у кого больше баллов за технику; 'share' — делят место
       rankMin: 60,
       gpMin: 3,
+      gpVice: 0, // вице-Гран-при: сколько мест после Гран-при (0 — нет)
+      judgeEdit: 'ask', // 'ask' — судья просит организатора открыть ведомость; 'self' — правит сам до конца судейства
+      editNotice: 'auto', // кому сообщать о правке оценки организатором: 'auto' (офлайн — участнику, онлайн — никому), 'none', 'participant', 'judge'
+      appeals: true, // участник может оспорить оценку
+      appealDays: 3, // онлайн: сколько дней после оглашения; офлайн — сразу после оценки работы и до оглашения
     },
     blocks: BLOCKS,
     nominations,
@@ -430,5 +447,7 @@ export function seed() {
       { id: 't4', name: 'Nail Olymp Online', slug: 'nail-olymp', orgName: 'Дарья В.', orgEmail: 'daria@example.com', plan: 'trial', until: '15 ноября 2026', status: 'trial', note: 'Пробный период, 12 работ', invite: { confirmed: true } },
     ],
     audit: [],
+    appeals: [],
+    editRequests: [],
   };
 }

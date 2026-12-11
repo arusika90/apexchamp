@@ -1,7 +1,8 @@
 // Кабинет участника. На этапе приёма — подача работ, на судействе — ожидание, после оглашения — результаты.
 import { st, ui, save, nomOf, nomById, sessionUser, addWork, removeWork, workStatus } from '../store.js';
-import { result, placeOf, gapToNext, groupBreakdown, grandPrixAll, groupsOf } from '../scoring.js';
-import { esc, pct, num, I, catName, bar, placeChip, plural, toast, rerender, CATEGORIES, when } from '../ui.js';
+import { result, placeOf, gapToNext, groupBreakdown, grandPrixAll, groupsOf, judgesOfCrit } from '../scoring.js';
+import { editNoticeTo, appealWindow, appealsOf } from '../rules.js';
+import { esc, pct, num, I, catName, bar, placeChip, plural, toast, rerender, CATEGORIES, when, dateTime } from '../ui.js';
 import { shell, stageChip } from './common.js';
 import { PHOTO_HINTS } from '../data.js';
 
@@ -160,17 +161,37 @@ function judgeDetail(w) {
   const n = (jid) => nom.judgeIds.indexOf(jid) + 1;
   const rows = groupsOf(nom).map((g) => `
     <tr><td colspan="${ids.length + 2}" style="background:var(--bg);padding:8px 16px"><span class="group-title">${esc(g.name)}</span></td></tr>
-    ${g.items.map((c) => `<tr><td class="small">${esc(c.name)}</td><td class="small muted num">${num(c.max)}</td>${ids.map((j) => `<td class="num b">${num(sheets[j].v[c.id])}</td>`).join('')}</tr>`).join('')}`).join('');
+    ${g.items.map((c) => `<tr><td class="small">${esc(c.name)}</td><td class="small muted num">${num(c.max)}</td>${ids.map((j) => (judgesOfCrit(nom, c.id).includes(j) ? `<td class="num b">${num(sheets[j].v[c.id])}</td>` : '<td class="muted" title="Этот критерий оценивал другой судья">·</td>')).join('')}</tr>`).join('')}`).join('');
+  const edits = editNoticeTo() === 'participant' ? st().audit.filter((a) => a.code === w.code) : [];
   const cm = ids.map((j) => ({ n: n(j), text: (sheets[j].comment || '').trim() })).filter((x) => x.text);
   return `
     <div class="table-wrap" style="border:1px solid var(--line);border-radius:14px"><table class="table compact">
       <thead><tr><th>Критерий</th><th>Макс</th>${ids.map((j) => `<th style="text-transform:none;letter-spacing:0">Судья ${n(j)}</th>`).join('')}</tr></thead>
       <tbody>${rows}<tr><td class="small" style="color:var(--danger)">Штраф</td><td class="small muted">−${nom.penaltyMax}</td>${ids.map((j) => `<td class="num b" style="color:var(--danger)">${num(sheets[j].pen || 0)}</td>`).join('')}</tr></tbody>
     </table></div>
+    ${edits.length ? `<div class="card lemon pad-s small"><b>Организатор изменил оценки:</b> ${edits.map((a) => `<span>Судья ${n(a.judgeId)}</span> · <span>${esc(a.critName)}</span> <span data-no-i18n>${num(a.from)} → ${num(a.to)}</span>`).join('; ')}</div>` : ''}
     <div class="stack" style="gap:8px">
       <h3 style="font-size:16px">Комментарии судей · ${cm.length}</h3>
       ${cm.map((c) => `<div class="col" style="gap:4px;padding:12px 14px;border-radius:14px;background:var(--fill)"><span class="xs b muted">Судья ${c.n}</span><span class="small">${esc(c.text)}</span></div>`).join('') || '<span class="small muted">Комментариев пока нет.</span>'}
     </div>`;
+}
+
+// Апелляция: участник пишет, с чем не согласен; организатор отвечает на странице работы.
+function appealBox(w) {
+  const mine = appealsOf(w.code);
+  const win = appealWindow(w);
+  const done = mine.map((a) => `<div class="col" style="gap:4px;padding:12px 14px;border-radius:14px;background:var(--fill)">
+      <span class="xs b muted">Ваша апелляция · ${{ open: 'на рассмотрении', changed: 'оценку пересмотрели', kept: 'оценку оставили без изменений' }[a.status]}</span>
+      <span class="small" data-no-i18n>${esc(a.text)}</span>${a.reply ? `<span class="small"><b>Ответ организатора:</b> <span data-no-i18n>${esc(a.reply)}</span></span>` : ''}</div>`).join('');
+  if (mine.some((a) => a.status === 'open') || !win.open) return done;
+  if (ui.appealFor === w.code) {
+    return `${done}<form class="stack" style="gap:8px" data-form="appeal" data-code="${esc(w.code)}">
+      <label class="small b" for="ap-${esc(w.code)}">С чем вы не согласны</label>
+      <textarea id="ap-${esc(w.code)}" name="text" class="input" rows="3" required placeholder="Критерий, судья и почему вы считаете оценку неверной"></textarea>
+      <div class="row"><button class="btn s primary" type="submit">Отправить организатору</button><button class="btn s ghost" type="button" data-action="appeal-cancel">Отмена</button></div>
+    </form>`;
+  }
+  return `${done}<div class="row"><button class="btn s" data-action="appeal-new" data-code="${esc(w.code)}">Оспорить оценку</button><span class="xs muted">${win.until ? `<span>Можно до</span> <span data-no-i18n>${dateTime(win.until)}</span>` : 'До оглашения итогов'} · рассматривает организатор</span></div>`;
 }
 
 function workPublished(w, open) {
@@ -202,6 +223,7 @@ function workPublished(w, open) {
     <section class="card stack" style="gap:20px">
       ${head}
       ${judgeDetail(w)}
+      ${appealBox(w)}
       <div class="row" style="border-top:1px solid var(--line);padding-top:16px">
         ${place >= 1 ? `<button class="btn s" data-action="diploma">${I.download}<span>Диплом за ${place} место, PDF</span></button>` : `<button class="btn s" data-action="diploma">${I.download}<span>Сертификат участника, PDF</span></button>`}
         <button class="btn s ghost" data-action="toggle-work" data-code="${esc(w.code)}">Свернуть</button>
@@ -228,7 +250,7 @@ function workPending(w) {
       ${head}
       <details class="stage-details" ${ui.expanded[w.code] ? 'open' : ''}>
         <summary data-action="toggle-work" data-code="${esc(w.code)}">Оценки и комментарии судей · ${r.sent}</summary>
-        <div class="stack" style="gap:14px;padding-bottom:14px">${judgeDetail(w)}<p class="xs muted">Процент и место появятся после оглашения итогов.</p></div>
+        <div class="stack" style="gap:14px;padding-bottom:14px">${judgeDetail(w)}${appealBox(w)}<p class="xs muted">Процент и место появятся после оглашения итогов.</p></div>
       </details>
     </section>`;
 }
@@ -247,7 +269,7 @@ export function home() {
       ${pub
         ? (myGps.length
           ? myGps.map(({ g, r }) => `<div class="col" style="gap:4px;padding:14px;border-radius:14px;background:${r.title === 'gp' ? 'var(--brand)' : 'var(--peach)'};color:${r.title === 'gp' ? '#fff' : 'var(--ink)'}">
-              <b>${r.title === 'gp' ? 'Гран-при' : `${g.rows.indexOf(r) + 1} место в зачёте`} · ${esc(g.block.name)}</b>
+              <b>${r.title === 'gp' ? 'Гран-при' : r.title === 'vice' ? 'Вице-Гран-при' : `${g.rows.indexOf(r) + 1} место в зачёте`} · ${esc(g.block.name)}</b>
               <span class="small">${r.works.map(esc).join(' · ')} → ${num(r.sum)}${g.awarded ? '' : ' · Гран-при не определяется: мало претендентов'}</span></div>`).join('')
           : '<p class="small muted">В зачёт Гран-при попадают работы с призовыми местами. У вас их нет.</p>')
         : '<p class="small muted">Гран-при в каждом направлении: сумма процентов призовых работ. Итог — после оглашения.</p>'}
@@ -280,7 +302,10 @@ function myWork(code) {
   return w && w.pid === sessionUser().id ? w : null;
 }
 
+
 export const actions = {
+  'appeal-new': (el) => { ui.appealFor = el.dataset.code; rerender(); },
+  'appeal-cancel': () => { ui.appealFor = null; rerender(); },
   'toggle-work': (el) => { const c = el.dataset.code; ui.expanded[c] = !ui.expanded[c]; rerender(); },
   diploma: () => toast('PDF-дипломы появятся вместе с сервером — сейчас это демо'),
   'work-new': () => { ui.bridge = null; ui.newWork = true; rerender(); },
@@ -391,6 +416,17 @@ export const changes = {
 };
 
 export const forms = {
+  appeal: (form) => {
+    const text = form.text.value.trim();
+    if (!text) { toast('Опишите, с чем вы не согласны'); return; }
+    const s = st();
+    s.appeals = s.appeals || [];
+    s.appeals.push({ id: 'ap' + Date.now(), code: form.dataset.code, pid: sessionUser().id, text, at: Date.now(), status: 'open' });
+    ui.appealFor = null;
+    save();
+    toast('Апелляция отправлена организатору');
+    rerender();
+  },
   work: (form) => {
     const d = Object.fromEntries(new FormData(form).entries());
     if (!d.nom || !nomById(d.nom)) { toast('Выберите номинацию'); return; }

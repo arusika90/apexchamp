@@ -1,7 +1,8 @@
 // Кабинет организатора: видит и правит всё.
 import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, updateJudge, resendInvite, addWork } from '../store.js';
-import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll } from '../scoring.js';
+import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll, judgesOfCrit, critsOf, isSplit } from '../scoring.js';
 import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
+import { editNoticeTo, appealsOf, openRequests, openAppeals } from '../rules.js';
 import { shell, stageChip, langsField } from './common.js';
 import { pageOf, judgeFace, venueOf } from './event.js';
 import { HERO_ART } from '../hero-art.js';
@@ -123,9 +124,11 @@ export function dashboard() {
             <b>Работа ${esc(w.code)}: большой разброс оценок</b>
             <span class="small muted">от ${num(Math.min(...r.totals))} до ${num(Math.max(...r.totals))} из ${r.max}. Посмотрите ведомости.</span>
           </a>`).join('')}
+          ${openRequests().map((r) => `<a class="attention" style="color:var(--ink)" href="${href('org', 'work', r.code)}"><b><span data-no-i18n>${esc(judgeById(r.judgeId)?.short || '')}</span> просит изменить оценку</b><span class="small muted">работа ${esc(r.code)} · откройте ведомость или поправьте сами</span></a>`).join('')}
+          ${openAppeals().map((a) => `<a class="attention" style="color:var(--ink)" href="${href('org', 'work', a.code)}"><b>Апелляция по работе ${esc(a.code)}</b><span class="small muted" data-no-i18n>${esc(a.text.slice(0, 90))}${a.text.length > 90 ? '…' : ''}</span></a>`).join('')}
           ${recusals.map(({ w, j }) => `<a class="attention" style="color:var(--ink)" href="${href('org', 'work', w.code)}"><b>Отвод: ${esc(j?.short || '')}</b><span class="small muted">работа ${esc(w.code)} · нужен другой судья или оценка без него</span></a>`).join('')}
           ${(() => { const up = s.participants.filter((p) => p.invite && !p.invite.confirmed).length; const uj = s.judges.filter((j) => j.invite && !j.invite.confirmed).length; return up || uj ? `<a class="attention" style="color:var(--ink)" href="#/org/${uj ? 'judges' : 'participants'}"><b>Не подтвердили приглашение</b><span class="small muted">${uj ? `${uj} ${plural(uj, 'судья', 'судьи', 'судей')}` : ''}${uj && up ? ', ' : ''}${up ? `${up} ${plural(up, 'участник', 'участника', 'участников')}` : ''} · можно отправить письмо снова</span></a>` : ''; })()}
-          ${!unfinished.length && !spread.length && !recusals.length ? '<p class="small muted">Всё в порядке.</p>' : ''}
+          ${!unfinished.length && !spread.length && !recusals.length && !openRequests().length && !openAppeals().length ? '<p class="small muted">Всё в порядке.</p>' : ''}
         </section>
         <section class="card stack" style="gap:10px">
           <h3>Быстрые действия</h3>
@@ -333,14 +336,27 @@ export function nomination(id) {
 
   const groupsList = [...new Set(n.criteria.map((c) => c.group))];
   const critRows = n.criteria.map((c, i) => `
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,2fr) 90px 40px;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--fill)">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,2fr) 90px 92px 40px;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--fill)">
       <input class="input s" style="background:#fff" value="${esc(c.group)}" list="groups-${esc(id)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="group" aria-label="Группа">
       <input class="input s b" style="background:#fff" value="${esc(c.name)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="name" aria-label="Название критерия">
       <input class="input s" style="background:#fff" value="${esc(c.hint)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="hint" aria-label="Подсказка судье">
       <input class="input s num" style="background:#fff;width:100%" inputmode="decimal" value="${num(c.max)}" data-change="crit-field" data-nom="${esc(id)}" data-i="${i}" data-field="max" aria-label="Максимум баллов">
+      <label class="check xs" title="По критериям техники разводят работы с одинаковым процентом"><input type="checkbox" ${c.tech ? 'checked' : ''} data-change="crit-tech" data-nom="${esc(id)}" data-i="${i}">техника</label>
       <button class="btn icon ghost" data-action="del-crit" data-nom="${esc(id)}" data-i="${i}" aria-label="Удалить критерий">${I.trash}</button>
     </div>`).join('');
 
+  const offline = s.championship.format === 'offline';
+  const judgesOfNom = n.judgeIds.map((jid) => judgeById(jid)).filter(Boolean);
+  const splitCard = offline ? `
+        <section class="card stack">
+          <div class="row-between"><h3>Кто оценивает критерии</h3><span class="chip">офлайн</span></div>
+          <p class="small muted">Часть критериев оценивают все судьи, остальные распределяют на брифинге. Процент считается по каждому критерию из оценок тех, кто его судил.</p>
+          <div class="table-wrap"><table class="table compact">
+            <thead><tr><th>Критерий</th>${judgesOfNom.map((j) => `<th style="text-transform:none;letter-spacing:0">${esc(j.short)}</th>`).join('')}</tr></thead>
+            <tbody>${n.criteria.map((c) => { const who = judgesOfCrit(n, c.id); return `<tr><td class="small">${esc(c.name)}${who.length === n.judgeIds.length ? ' <span class="xs muted">· все</span>' : ''}</td>${judgesOfNom.map((j) => `<td><input type="checkbox" ${who.includes(j.id) ? 'checked' : ''} data-change="crit-judge" data-nom="${esc(id)}" data-crit="${esc(c.id)}" data-judge="${j.id}" aria-label="${esc(j.short)} оценивает «${esc(c.name)}»"></td>`).join('')}</tr>`; }).join('')}</tbody>
+          </table></div>
+          ${isSplit(n) ? '' : '<span class="xs muted">Сейчас все судьи оценивают все критерии.</span>'}
+        </section>` : '';
   const setupTab = `
     <div class="two-col">
       <div class="main stack">
@@ -352,7 +368,7 @@ export function nomination(id) {
           </div>
         </section>
         <section class="card stack">
-          <div class="row-between"><h3>Критерии оценки</h3><span class="small muted">Группа · критерий · подсказка судье · максимум</span></div>
+          <div class="row-between"><h3>Критерии оценки</h3><span class="small muted">Группа · критерий · подсказка судье · максимум · техника</span></div>
           <datalist id="groups-${esc(id)}">${groupsList.map((g) => `<option value="${esc(g)}">`).join('')}</datalist>
           ${critRows}
           <button class="btn s" style="align-self:flex-start;border:1px dashed var(--line-2);background:transparent" data-action="add-crit" data-nom="${esc(id)}">${I.plus}<span>Добавить критерий</span></button>
@@ -363,16 +379,17 @@ export function nomination(id) {
           <div class="row-between" style="padding:16px 18px;border-radius:14px;background:${max === 100 ? 'var(--ok-bg)' : 'var(--info-bg)'}">
             <div class="col" style="gap:2px">
               <b style="color:${max === 100 ? 'var(--ok)' : 'var(--info)'}">Максимум на судью: ${num(max)} ${plural(max, 'балл', 'балла', 'баллов')}</b>
-              <span class="small">Процент работы = сумма баллов всех судей ÷ (число судей × ${num(max)})</span>
+              <span class="small">${isSplit(n) ? `Процент работы = сумма средних по каждому критерию ÷ ${num(max)}` : `Процент работы = сумма баллов всех судей ÷ (число судей × ${num(max)})`}. Штраф не уводит итог судьи ниже нуля.</span>
             </div>
             ${max === 100 ? '' : '<span class="small">Можно и не 100 — процент всё равно считается верно</span>'}
           </div>
         </section>
+        ${splitCard}
       </div>
       <aside class="side">
         <section class="card stack" style="gap:12px">
           <h3>Судьи номинации</h3>
-          <p class="small muted">Каждый отмеченный судья оценивает все работы номинации.</p>
+          <p class="small muted">${offline ? 'Каждый отмеченный судья обязан оценить свои критерии во всех работах номинации.' : 'Каждый отмеченный судья оценивает все работы номинации целиком. Не закончил — снимите отметку, его оценки не войдут в подсчёт.'} Если судья связан с участником, не назначайте его на эту номинацию.</p>
           <div class="col" style="gap:8px">
             ${s.judges.map((j) => `<label class="check small"><input type="checkbox" ${n.judgeIds.includes(j.id) ? 'checked' : ''} data-change="nom-judge" data-nom="${esc(id)}" data-judge="${j.id}">${esc(j.name)}</label>`).join('')}
           </div>
@@ -504,7 +521,7 @@ export function participants() {
       <td>${cats.map((c) => `<span class="chip">${catName(c)}</span>`).join(' ') || (p.cat ? `<span class="chip">${catName(p.cat)}</span>` : '')}</td>
       <td>${p.free ? '<span class="chip peach">бесплатно</span>' : p.paid ? '<span class="chip ok">оплачено</span>' : `<button class="btn xs" data-action="mark-paid" data-id="${p.id}">Отметить оплату</button>`}</td>
       <td>${inviteChip('part', p)}</td>
-      <td class="small">${(() => { const g = grandPrixAll().filter((x) => x.rows.some((r) => r.p.id === p.id)).map((x) => (x.rows.find((r) => r.p.id === p.id).title === 'gp' ? '<b>Гран-при</b> ' : '') + esc(x.block.name.toLowerCase())); return g.length ? g.join('<br>') : '<span class="muted">—</span>'; })()}</td>
+      <td class="small">${(() => { const g = grandPrixAll().filter((x) => x.rows.some((r) => r.p.id === p.id)).map((x) => ({ gp: '<b>Гран-при</b> ', vice: '<b>Вице-Гран-при</b> ' }[x.rows.find((r) => r.p.id === p.id).title] || '') + esc(x.block.name.toLowerCase())); return g.length ? g.join('<br>') : '<span class="muted">—</span>'; })()}</td>
       <td><button class="btn xs ghost" data-action="impersonate" data-role="part" data-id="${p.id}">Войти как</button></td>
     </tr>`;
   }).join('');
@@ -560,7 +577,9 @@ export function work(code) {
   const audit = s.audit.filter((a) => a.code === code);
   const locked = s.championship.stage === 'published';
 
-  const cell = (jid, sh, critId, val, max) => (sh && sh.status !== 'recused'
+  const cell = (jid, sh, critId, val, max) => (critId !== 'pen' && !judgesOfCrit(n, critId).includes(jid)
+    ? '<span class="muted" title="Этот критерий оценивают другие судьи">·</span>'
+    : sh && sh.status !== 'recused'
     ? `<input class="input s num" style="width:64px;height:36px;font-size:15px" inputmode="decimal" value="${val == null ? '' : num(val)}" data-change="org-score" data-code="${esc(code)}" data-judge="${jid}" data-crit="${esc(critId)}" aria-label="Оценка" ${locked ? 'disabled' : ''}>`
     : '<span class="muted">—</span>');
 
@@ -597,15 +616,26 @@ export function work(code) {
         <span class="xs muted">В таблице будет пометка «решение оргкомитета»</span>
       </section>
     </div>
+    ${(() => {
+      const reqs = (s.editRequests || []).filter((r) => r.code === code && r.status === 'open');
+      const aps = appealsOf(code);
+      if (!reqs.length && !aps.length) return '';
+      return `<section class="card stack" style="gap:10px;border:2px solid var(--warn)">
+        ${reqs.map((r) => `<div class="attention"><b><span data-no-i18n>${esc(judgeById(r.judgeId)?.short || '')}</span> просит изменить отправленную оценку</b><span class="small muted">${dateTime(r.at)} · обсудите правку с судьёй</span>
+          <div class="row"><button class="btn xs primary" data-action="er-open" data-id="${r.id}">Открыть ведомость судье</button><button class="btn xs" data-action="er-close" data-id="${r.id}">Поправлю сам в таблице ниже</button></div></div>`).join('')}
+        ${aps.map((a) => `<div class="attention"><b>Апелляция участника${a.status === 'open' ? '' : a.status === 'changed' ? ' · оценку пересмотрели' : ' · оставили без изменений'}</b><span class="small" data-no-i18n>${esc(a.text)}</span><span class="xs muted">${dateTime(a.at)}${a.reply ? ` · ответ: <span data-no-i18n>${esc(a.reply)}</span>` : ''}</span>
+          ${a.status === 'open' ? `<textarea id="ap-reply-${a.id}" class="input" rows="2" placeholder="Ответ участнику (необязательно)"></textarea><div class="row"><button class="btn xs primary" data-action="ap-resolve" data-id="${a.id}" data-v="changed">Оценку пересмотрели</button><button class="btn xs" data-action="ap-resolve" data-id="${a.id}" data-v="kept">Оставить без изменений</button></div>` : ''}</div>`).join('')}
+      </section>`;
+    })()}
     <section class="card flat">
-      <div class="section-title"><h3>Ведомости судей</h3><span class="small muted">${locked ? 'Итоги опубликованы — правка закрыта' : 'Организатор может исправить любую оценку. Судья увидит отметку об изменении.'}</span></div>
+      <div class="section-title"><h3>Ведомости судей</h3><span class="small muted">${locked ? 'Итоги опубликованы — правка закрыта' : `Организатор может исправить любую оценку. ${{ none: 'Уведомлений нет, правка останется в истории.', participant: 'Участник увидит отметку об изменении.', judge: 'Судья увидит отметку об изменении.' }[editNoticeTo()]}`}</span></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Критерий</th><th>Макс</th>${cols.map(({ j }) => `<th style="text-transform:none;letter-spacing:0">${esc(j.short)}</th>`).join('')}</tr></thead>
         <tbody>
           ${groupRows}
           <tr><td><b class="small" style="color:var(--danger)">Штраф</b></td><td class="small muted">−${n.penaltyMax}</td>${cols.map(({ j, sh }) => `<td>${cell(j.id, sh, 'pen', sh?.pen ?? 0)}</td>`).join('')}</tr>
-          <tr><td><b>Итого</b></td><td class="small muted num">${num(r.max)}</td>${cols.map(({ sh }) => `<td class="b num">${sh && sh.status !== 'recused' ? num(sheetTotal(sh, n)) : '—'}</td>`).join('')}</tr>
-          <tr><td class="small muted">Статус</td><td></td>${cols.map(({ sh }) => `<td>${statusChip(sh)}${sh && sh.status === 'draft' ? `<div class="xs muted">${filledCount(sh, n)} из ${n.criteria.length}</div>` : ''}</td>`).join('')}</tr>
+          <tr><td><b>Итого</b></td><td class="small muted num">${num(r.max)}</td>${cols.map(({ j, sh }) => `<td class="b num">${sh && sh.status !== 'recused' ? num(sheetTotal(sh, n, j.id)) : '—'}</td>`).join('')}</tr>
+          <tr><td class="small muted">Статус</td><td></td>${cols.map(({ j, sh }) => `<td>${statusChip(sh)}${sh && sh.status === 'draft' ? `<div class="xs muted">${filledCount(sh, n, j.id)} из ${critsOf(n, j.id).length}</div>` : ''}</td>`).join('')}</tr>
         </tbody>
       </table></div>
     </section>
@@ -645,7 +675,7 @@ export function places() {
 
   const body = `
     <div class="page-head">
-      <div class="col" style="gap:8px"><h1>Места и Гран-при</h1><p class="muted">Правило мест — настройка чемпионата. Всё пересчитывается сразу.</p></div>
+      <div class="col" style="gap:8px"><h1>Места и Гран-при</h1><p class="muted">Правила — настройка чемпионата: у каждого организатора свои. Всё пересчитывается сразу.</p></div>
       <a class="btn" href="#/org/ceremony">${I.trophy}<span>Экран церемонии</span></a>
       ${pubBtn()}
     </div>
@@ -659,8 +689,11 @@ export function places() {
         ${set.placeRule === 'thresholds' ? `<section class="card stack"><div class="row-between"><h3>Пороги по категориям, %</h3><span class="chip ok">по ответу эксперта</span></div>${thTable}
           <div class="col" style="gap:8px;padding-top:6px;border-top:1px solid var(--line)"><b class="small">Если на одно место претендуют несколько работ</b>
             <div class="tabs"><button class="tab s ${set.tieRule !== 'share' ? 'active' : ''}" data-action="set-tie" data-tie="shift">Распределять по баллам</button><button class="tab s ${set.tieRule === 'share' ? 'active' : ''}" data-action="set-tie" data-tie="share">Делить место</button></div>
-            <span class="xs muted">По баллам: лучшая работа берёт место, следующие сдвигаются ниже. Так сказал эксперт.</span></div>
+            <span class="xs muted">По баллам: лучшая работа берёт место, следующие сдвигаются ниже.</span></div>
         </section>` : ''}
+        ${set.placeRule !== 'manual' ? `<section class="card stack" style="gap:8px"><b class="small">Если у работ одинаковый процент</b>
+          <div class="tabs"><button class="tab s ${set.tieBreak !== 'share' ? 'active' : ''}" data-action="set-tiebreak" data-v="technique">Выше — у кого больше за технику</button><button class="tab s ${set.tieBreak === 'share' ? 'active' : ''}" data-action="set-tiebreak" data-v="share">Делят место</button></div>
+          <span class="xs muted">Критерии техники отмечаются в каждой номинации. Если и техника равна — место делят.</span></section>` : ''}
         ${set.placeRule === 'ranking' ? `<section class="card stack"><h3>Минимальный процент для места</h3><div class="row"><input class="input num" inputmode="decimal" value="${num(set.rankMin)}" data-change="setting" data-key="rankMin" aria-label="Минимальный процент"><span class="muted">%</span></div></section>` : ''}
         <section class="card stack">
           <h3>Что получится</h3>
@@ -686,12 +719,32 @@ export function places() {
         ${gpBlocksCard(gp, { showAll: true })}
         <section class="card stack" style="gap:10px">
           <h3>Правила Гран-при</h3>
-          <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх.</p>
+          <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше заданного минимума.</p>
           <div class="field"><label for="gp-min">Минимум претендентов</label><input id="gp-min" class="input num" style="width:100%" value="${set.gpMin ?? 3}" data-change="setting" data-key="gpMin"></div>
+          <div class="field"><label for="gp-vice">Вице-Гран-при</label><select id="gp-vice" class="input" data-change="rule" data-key="gpVice" data-num="1">${[[0, 'Нет'], [1, 'Одно'], [2, 'Два']].map(([v, t]) => `<option value="${v}" ${Number(set.gpVice || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         </section>
+        ${rulesCard(set)}
       </aside>
     </div>`;
   return shell('org/places', body);
+}
+
+// Правила судейства: правка отправленной оценки, кому сообщать о правке организатора, апелляции.
+function rulesCard(set) {
+  const offline = st().championship.format === 'offline';
+  const opt = (key, v, t) => `<option value="${v}" ${(set[key] ?? '') === v ? 'selected' : ''}>${t}</option>`;
+  return `
+        <section class="card stack" style="gap:10px">
+          <h3>Правила судейства</h3>
+          <div class="field"><label for="r-edit">Судья хочет изменить отправленную оценку</label>
+            <select id="r-edit" class="input" data-change="rule" data-key="judgeEdit">${opt('judgeEdit', 'ask', 'Просит организатора, правят вместе')}${opt('judgeEdit', 'self', 'Правит сам до конца судейства')}</select></div>
+          <div class="field"><label for="r-notice">Организатор изменил оценку — кому сообщить</label>
+            <select id="r-notice" class="input" data-change="rule" data-key="editNotice">${opt('editNotice', 'auto', `По формату: ${offline ? 'сейчас участнику' : 'сейчас никому'}`)}${opt('editNotice', 'none', 'Никому')}${opt('editNotice', 'participant', 'Участнику')}${opt('editNotice', 'judge', 'Судье')}</select>
+            <span class="xs muted">По формату: офлайн — участнику, онлайн — никому. История правок у организатора есть всегда.</span></div>
+          <label class="check small"><input type="checkbox" ${set.appeals !== false ? 'checked' : ''} data-change="rule" data-key="appeals">Участник может оспорить оценку</label>
+          ${set.appeals !== false ? `<div class="field"><label for="r-days">Онлайн: дней на апелляцию после оглашения</label><input id="r-days" class="input num" style="width:100%" value="${set.appealDays ?? 3}" data-change="setting" data-key="appealDays">
+            <span class="xs muted">Офлайн апелляцию подают сразу, как только работу оценили, и до оглашения.</span></div>` : ''}
+        </section>`;
 }
 
 // ---------- Действия ----------
@@ -752,6 +805,27 @@ export const actions = {
     toast(`Критерий «${c.name}» удалён, проценты пересчитаны`);
     rerender();
   },
+  'er-open': (el) => {
+    const s = st();
+    const r = s.editRequests.find((x) => x.id === el.dataset.id);
+    const sh = s.sheets[r.code]?.[r.judgeId];
+    if (sh) sh.unlocked = true;
+    r.status = 'opened';
+    save();
+    toast('Ведомость открыта: судья может поправить оценку');
+    rerender();
+  },
+  'er-close': (el) => { const r = st().editRequests.find((x) => x.id === el.dataset.id); r.status = 'closed'; save(); rerender(); },
+  'ap-resolve': (el) => {
+    const a = st().appeals.find((x) => x.id === el.dataset.id);
+    a.status = el.dataset.v;
+    a.reply = (document.getElementById('ap-reply-' + a.id)?.value || '').trim();
+    a.doneAt = Date.now();
+    save();
+    toast('Ответ отправлен участнику');
+    rerender();
+  },
+  'set-tiebreak': (el) => { st().settings.tieBreak = el.dataset.v; save(); rerender(); },
   'set-tie': (el) => { st().settings.tieRule = el.dataset.tie; save(); rerender(); },
   'set-rule': (el) => { st().settings.placeRule = el.dataset.rule; save(); rerender(); },
   'add-prize': () => {
@@ -849,6 +923,9 @@ export const forms = {
   },
   'hall-work': (form) => {
     const d = Object.fromEntries(new FormData(form).entries());
+    // офлайн одна работа в номинации от участника: в зале у мастера одна модель (ответ эксперта, 27)
+    const dup = st().works.find((w) => w.pid === d.pid && w.nom === d.nomId);
+    if (dup) { toast(`У участника уже есть работа ${dup.code} в этой номинации`); return; }
     const code = addWork({ nomId: d.nomId, pid: d.pid, cat: d.cat });
     if (!code) { toast('Выберите номинацию'); return; }
     const w = workByCode(code);
@@ -966,6 +1043,28 @@ export const changes = {
     save();
     rerender();
   },
+  'crit-tech': (el) => {
+    const c = nomById(el.dataset.nom).criteria[Number(el.dataset.i)];
+    c.tech = el.checked;
+    save();
+    rerender();
+  },
+  'crit-judge': (el) => {
+    const n = nomById(el.dataset.nom);
+    const cur = judgesOfCrit(n, el.dataset.crit);
+    const next = el.checked ? [...new Set([...cur, el.dataset.judge])] : cur.filter((x) => x !== el.dataset.judge);
+    if (!next.length) { toast('Критерий должен оценивать хотя бы один судья'); rerender(); return; }
+    n.split = { ...(n.split || {}), [el.dataset.crit]: next.length === n.judgeIds.length ? null : next };
+    save();
+    rerender();
+  },
+  rule: (el) => {
+    const v = el.type === 'checkbox' ? el.checked : el.value;
+    st().settings[el.dataset.key] = el.dataset.num ? Number(v) : v;
+    save();
+    toast('Правило сохранено');
+    rerender();
+  },
   'nom-judge': (el) => {
     const n = nomById(el.dataset.nom);
     const id = el.dataset.judge;
@@ -995,7 +1094,7 @@ export const changes = {
     if (crit === 'pen') sh.pen = v; else sh.v[crit] = v;
     s.audit.push({ at: Date.now(), code, judgeId: judge, critName: critName(n, crit), from, to: v });
     save();
-    toast('Оценка изменена, судья увидит отметку');
+    toast({ none: 'Оценка изменена, правка записана в историю', participant: 'Оценка изменена, участник увидит отметку', judge: 'Оценка изменена, судья увидит отметку' }[editNoticeTo()]);
     rerender();
   },
   th: (el) => {

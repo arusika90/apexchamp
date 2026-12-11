@@ -91,7 +91,7 @@ export function render() {
       <div class="section-title"><h3>Гран-при · ${esc(g.block?.name || '')}</h3><span class="small muted">${g.awarded ? `${g.rows.length} претендентов` : `не определяется: претендентов ${g.rows.length} из ${g.min}`}</span></div>
       ${g.rows.length ? `<div class="table-wrap"><table class="table">
         <thead><tr><th>Место</th><th>Участник</th><th>Призовые работы</th><th>Сумма</th></tr></thead>
-        <tbody>${g.rows.map((r, i) => `<tr><td>${r.title === 'gp' ? '<span class="place gp">Гран-при</span>' : `<span class="place p0">${i + 1}</span>`}</td><td class="b">${esc(r.p.name)}</td><td class="small">${r.works.map((c, k) => `${esc(c)} <span class="muted">${pct(r.pcts[k])} · ${r.places[k]} место</span>`).join('<br>')}</td><td class="pct num">${num(r.sum)}</td></tr>`).join('')}</tbody>
+        <tbody>${g.rows.map((r, i) => `<tr><td>${r.title === 'gp' ? '<span class="place gp">Гран-при</span>' : r.title === 'vice' ? `<span class="place gp" style="opacity:.75">Вице · ${i}</span>` : `<span class="place p0">${i + 1}</span>`}</td><td class="b">${esc(r.p.name)}</td><td class="small">${r.works.map((c, k) => `${esc(c)} <span class="muted">${pct(r.pcts[k])} · ${r.places[k]} место</span>`).join('<br>')}</td><td class="pct num">${num(r.sum)}</td></tr>`).join('')}</tbody>
       </table></div>` : '<div class="table-empty">Пока нет призовых работ в этом направлении.</div>'}
     </section>`).join('')}
     ${prizesCard()}` : '';

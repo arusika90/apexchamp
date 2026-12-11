@@ -95,10 +95,11 @@ export function gpBlocksCard(groups, { showAll = false } = {}) {
           ${win
             ? `<span style="font-size:18px;font-weight:800">${esc(win.p.name)}</span><span class="small">${win.works.map(esc).join(' · ')} → <b>${num(win.sum)}</b></span>`
             : `<span class="small" style="color:#B6BCC4">Не определяется: претендентов ${g.rows.length} из ${g.min} нужных</span>`}
-          ${showAll && g.rows.length > 1 ? g.rows.slice(win ? 1 : 0).map((r) => `<div class="row-between small" style="color:#D9DDE1"><span>${esc(r.p.name)}</span><span>${num(r.sum)}</span></div>`).join('') : ''}
+          ${g.rows.filter((r) => r.title === 'vice').map((r) => `<div class="row-between small"><span><b>Вице</b> · ${esc(r.p.name)}</span><span>${num(r.sum)}</span></div>`).join('')}
+          ${showAll && g.rows.length > 1 ? g.rows.filter((r) => !r.title).map((r) => `<div class="row-between small" style="color:#D9DDE1"><span>${esc(r.p.name)}</span><span>${num(r.sum)}</span></div>`).join('') : ''}
         </div>`;
       }).join('')}
-      <p class="xs" style="color:#B6BCC4">Сумма процентов призовых работ в направлении. Определяется при трёх и более претендентах.</p>
+      <p class="xs" style="color:#B6BCC4">Сумма процентов призовых работ в направлении. Определяется при ${groups[0]?.min ?? 3} и более претендентах.</p>
     </section>`;
 }
 

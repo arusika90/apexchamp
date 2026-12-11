@@ -39,7 +39,7 @@ const flagSets = [
   {}, { newWork: true }, { editProfile: true }, { newParticipant: true }, { newJudge: true }, { editJudge: 'j1' }, { hallWork: true }, { navOpen: true },
   { roleModal: true }, { stageAsk: 'submission' }, { stageAsk: 'judging' }, { stageAsk: 'published' },
   { settingsTab: 'main' }, { settingsTab: 'dates' }, { settingsTab: 'page' }, { settingsTab: 'design' },
-  { resultsBlock: 'gp' }, { judgeApplied: true },
+  { resultsBlock: 'gp' }, { judgeApplied: true }, { orgNomTab: 'setup' },
   ...[0, 1, 2, 3, 4, 5].map((i) => ({ setupStep: i })),
 ];
 const base = JSON.parse(JSON.stringify(ui));
@@ -56,6 +56,12 @@ for (const format of ['online', 'offline']) {
       if (role === 'org') run(V.setup.render);
     }
   }
+  // апелляции и запросы на правку: по одной на первую работу
+  s.appeals = [{ id: 'a1', code: s.works[0].code, pid: s.works[0].pid, text: 'x', at: 0, status: 'open' }, { id: 'a2', code: s.works[0].code, pid: s.works[0].pid, text: 'y', at: 0, status: 'changed', reply: 'z' }];
+  s.editRequests = [{ id: 'r1', code: s.works[0].code, judgeId: s.nominations.find((n) => n.id === s.works[0].nom).judgeIds[0], at: 0, status: 'open' }];
+  s.session = { role: 'org', id: null }; run(V.org.dashboard); run(() => V.org.work(s.works[0].code));
+  for (const stage of ['judging', 'published']) { s.championship.stage = stage; s.session = { role: 'part', id: s.works[0].pid }; Object.assign(ui, { expanded: { [s.works[0].code]: true }, appealFor: s.works[0].code }); run(V.participant.home); }
+  s.appeals = []; s.editRequests = [];
   // гость, тарифы, церемония
   for (const stage of ['submission', 'judging', 'published']) {
     s.championship.stage = stage;

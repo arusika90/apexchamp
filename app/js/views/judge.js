@@ -1,10 +1,14 @@
 // Кабинет судьи: список работ и судейская ведомость.
 import { st, ui, save, nomById, workByCode, sheetOf, ensureSheet, nomOf, sessionUser } from '../store.js';
-import { maxOf, sheetTotal, filledCount, isComplete, groupsOf, judgeStats } from '../scoring.js';
+import { maxOf, sheetTotal, filledCount, isComplete, groupsOf, judgeStats, critsOf } from '../scoring.js';
 import { esc, num, I, href, toast, catName, bar, plural, rerender, dateTime, when } from '../ui.js';
 import { shell } from './common.js';
+import { editNoticeTo } from '../rules.js';
 
 const statusOf = (code, jid) => sheetOf(code, jid)?.status || 'none';
+const myMax = (nom, jid) => critsOf(nom, jid).reduce((a, c) => a + (Number(c.max) || 0), 0);
+// Правка отправленной оценки: по умолчанию судья просит организатора (ответ эксперта, 19), либо правит сам до конца судейства.
+const selfEdit = () => st().settings.judgeEdit === 'self';
 
 function myGroups(jid) {
   const s = st();
@@ -17,15 +21,15 @@ function workCard(w, jid) {
   const nom = nomOf(w);
   const sh = sheetOf(w.code, jid);
   const stt = sh?.status || 'none';
-  const n = nom.criteria.length;
-  const f = filledCount(sh, nom);
+  const n = critsOf(nom, jid).length;
+  const f = filledCount(sh, nom, jid);
   let line;
   let cta;
   if (stt === 'sent') {
-    line = `<span class="row small" style="gap:6px;color:var(--ok);font-weight:700">${I.check.replace('<svg', '<svg width="16" height="16"')}Отправлена · ${num(sheetTotal(sh, nom))} из ${maxOf(nom)}</span>`;
+    line = `<span class="row small" style="gap:6px;color:var(--ok);font-weight:700">${I.check.replace('<svg', '<svg width="16" height="16"')}Отправлена · ${num(sheetTotal(sh, nom, jid))} из ${myMax(nom, jid)}</span>`;
     cta = '<span class="btn s" style="width:100%">Открыть</span>';
   } else if (stt === 'draft') {
-    const ready = isComplete(sh, nom);
+    const ready = isComplete(sh, nom, jid);
     line = `<span class="small" style="color:var(--warn);font-weight:700">${ready ? 'Готово к отправке' : `Черновик · заполнено ${f} из ${n}`}</span>`;
     cta = `<span class="btn s primary" style="width:100%">${ready ? 'Отправить' : 'Продолжить'}</span>`;
   } else if (stt === 'recused') {
@@ -70,7 +74,7 @@ export function list() {
     if (!shown.length) return '';
     return `
       <section class="stack">
-        <div class="row-between"><h3>${esc(nom.name)} <span class="muted" style="font-weight:500">· ${shown.length} ${plural(shown.length, 'работа', 'работы', 'работ')}</span></h3><span class="small muted">максимум ${maxOf(nom)} баллов · ${nom.criteria.length} ${plural(nom.criteria.length, 'критерий', 'критерия', 'критериев')}</span></div>
+        <div class="row-between"><h3>${esc(nom.name)} <span class="muted" style="font-weight:500">· ${shown.length} ${plural(shown.length, 'работа', 'работы', 'работ')}</span></h3><span class="small muted">максимум ${myMax(nom, j.id)} баллов · ${critsOf(nom, j.id).length} ${plural(critsOf(nom, j.id).length, 'критерий', 'критерия', 'критериев')}</span></div>
         <div class="grid-3">${shown.map((w) => workCard(w, j.id)).join('')}</div>
       </section>`;
   }).join('');
@@ -109,10 +113,10 @@ function critBlock(c, val, code, locked) {
     </div>`;
 }
 
-function fillNote(sh, nom) {
-  const n = nom.criteria.length;
-  const f = filledCount(sh, nom);
-  if (isComplete(sh, nom)) return `<span class="row small" style="gap:6px;color:var(--ok);font-weight:700">${I.check.replace('<svg', '<svg width="16" height="16"')}Все ${n} ${plural(n, 'критерий', 'критерия', 'критериев')} и комментарий заполнены</span>`;
+function fillNote(sh, nom, jid) {
+  const n = critsOf(nom, jid).length;
+  const f = filledCount(sh, nom, jid);
+  if (isComplete(sh, nom, jid)) return `<span class="row small" style="gap:6px;color:var(--ok);font-weight:700">${I.check.replace('<svg', '<svg width="16" height="16"')}Все ${n} ${plural(n, 'критерий', 'критерия', 'критериев')} и комментарий заполнены</span>`;
   const noComment = !(sh?.comment || '').trim();
   return `<span class="small muted">Заполнено ${f} из ${n}${noComment ? ' · нужен комментарий' : ''}</span>`;
 }
@@ -124,22 +128,24 @@ export function sheet(code) {
   if (!w || !nomById(w.nom).judgeIds.includes(j.id)) return shell('judge', '<div class="empty">Эта работа вам не назначена.</div>');
   const nom = nomOf(w);
   const sh = sheetOf(code, j.id);
-  const max = maxOf(nom);
+  const max = myMax(nom, j.id);
   const pub = s.championship.stage === 'published';
   const recused = sh?.status === 'recused';
   const judging = s.championship.stage === 'judging';
   ui.editSent = ui.editSent || {};
-  const editing = sh?.status === 'sent' && !!ui.editSent[code];
+  const editing = sh?.status === 'sent' && !!ui.editSent[code] && (selfEdit() || !!sh.unlocked);
+  const request = (s.editRequests || []).find((r) => r.code === code && r.judgeId === j.id && r.status === 'open');
   const locked = pub || recused || !judging || (sh?.status === 'sent' && !editing);
   if (ui.photoFor !== code) { ui.photoFor = code; ui.photo = 0; }
-  const total = sh ? sheetTotal(sh, nom) : 0;
+  const total = sh ? sheetTotal(sh, nom, j.id) : 0;
+  const mine = critsOf(nom, j.id);
   const siblings = s.works.filter((x) => x.nom === w.nom);
   const idx = siblings.findIndex((x) => x.code === code);
   const prev = siblings[idx - 1];
   const next = siblings[idx + 1];
-  const audit = s.audit.filter((a) => a.code === code && a.judgeId === j.id);
+  const audit = editNoticeTo() === 'judge' ? s.audit.filter((a) => a.code === code && a.judgeId === j.id) : [];
 
-  const groups = groupsOf(nom);
+  const groups = groupsOf(nom, j.id);
   const groupsHtml = groups.map((g) => {
     const got = g.items.reduce((a, c) => a + (Number(sh?.v[c.id]) || 0), 0);
     return `
@@ -172,6 +178,8 @@ export function sheet(code) {
       </div>
     </div>
     ${audit.length ? `<div class="card lemon pad-s small"><b>Организатор изменил вашу оценку:</b> ${audit.map((a) => `${esc(a.critName)} ${num(a.from)} → ${num(a.to)} (${dateTime(a.at)})`).join('; ')}</div>` : ''}
+    ${mine.length < nom.criteria.length ? `<div class="card info pad-s small"><b>Ваши критерии: ${mine.length} из ${nom.criteria.length}.</b> Остальные оценивают другие судьи — так распределили на брифинге.</div>` : ''}
+    ${sh?.unlocked && !editing && sh.status === 'sent' ? '<div class="card lemon pad-s small"><b>Организатор открыл ведомость для правки.</b> Нажмите «Изменить оценку».</div>' : ''}
     ${recused ? '<div class="card lemon pad-s small">Вы взяли отвод от этой работы. Она не учитывается в вашем списке. <button class="btn xs" data-action="unrecuse" data-code="' + esc(code) + '">Вернуть работу</button></div>' : ''}
     <div class="two-col">
       <aside class="side" style="flex:1 1 380px">
@@ -215,9 +223,15 @@ export function sheet(code) {
   let action;
   if (pub) action = '<span class="chip">' + I.lock.replace('<svg', '<svg width="14" height="14"') + 'Итоги опубликованы — оценка закрыта</span>';
   else if (recused) action = '<span class="chip">Отвод</span>';
-  else if (sh?.status === 'sent' && editing) action = `<button class="btn s ghost" data-action="edit-sent-cancel" data-code="${esc(code)}">Отмена</button><button id="send-btn" class="btn primary" data-action="send" data-code="${esc(code)}" ${isComplete(sh, nom) ? '' : 'disabled'}>Сохранить изменения</button>`;
-  else if (sh?.status === 'sent') action = `<span class="chip ok">${I.check.replace('<svg', '<svg width="14" height="14"')}Отправлено</span><button class="btn s" data-action="edit-sent" data-code="${esc(code)}">${I.edit}<span>Изменить оценку</span></button>`;
-  else action = `<button id="send-btn" class="btn primary" data-action="send" data-code="${esc(code)}" ${isComplete(sh, nom) ? '' : 'disabled'}>Отправить оценку</button>`;
+  else if (sh?.status === 'sent' && editing) action = `<button class="btn s ghost" data-action="edit-sent-cancel" data-code="${esc(code)}">Отмена</button><button id="send-btn" class="btn primary" data-action="send" data-code="${esc(code)}" ${isComplete(sh, nom, j.id) ? '' : 'disabled'}>Сохранить изменения</button>`;
+  else if (sh?.status === 'sent') {
+    const sent = `<span class="chip ok">${I.check.replace('<svg', '<svg width="14" height="14"')}Отправлено</span>`;
+    if (!judging) action = sent;
+    else if (selfEdit() || sh.unlocked) action = `${sent}<button class="btn s" data-action="edit-sent" data-code="${esc(code)}">${I.edit}<span>Изменить оценку</span></button>`;
+    else if (request) action = `${sent}<span class="chip warn">Запрос организатору отправлен</span>`;
+    else action = `${sent}<button class="btn s" data-action="edit-ask" data-code="${esc(code)}">${I.edit}<span>Попросить изменить</span></button>`;
+  }
+  else action = `<button id="send-btn" class="btn primary" data-action="send" data-code="${esc(code)}" ${isComplete(sh, nom, j.id) ? '' : 'disabled'}>Отправить оценку</button>`;
 
   const nav = `
     ${prev ? `<a class="btn s ghost" href="${href('judge', 'work', prev.code)}">${I.left}<span>${esc(prev.code)}</span></a>` : ''}
@@ -227,7 +241,7 @@ export function sheet(code) {
     <div class="actionbar"><div class="actionbar-in">
       <div class="row" style="gap:16px">
         <span style="font-size:24px;font-weight:800;letter-spacing:-.4px">${num(total)} <span class="small muted" style="font-weight:700">из ${max}</span></span>
-        <span id="fill-note">${fillNote(sh, nom)}</span>
+        <span id="fill-note">${fillNote(sh, nom, j.id)}</span>
       </div>
       <div class="row">${nav}${action}</div>
     </div></div>`;
@@ -263,9 +277,10 @@ export const actions = {
     const code = el.dataset.code;
     const w = workByCode(code);
     const sh = sheetOf(code, sessionUser().id);
-    if (!isComplete(sh, nomOf(w))) { toast('Заполните все критерии и комментарий'); return; }
+    if (!isComplete(sh, nomOf(w), sessionUser().id)) { toast('Заполните все критерии и комментарий'); return; }
     if (sh.status === 'sent') {
       ui.editSent[code] = false;
+      sh.unlocked = false;
       sh.at = Date.now();
       save();
       toast(`Изменения в оценке ${code} сохранены`);
@@ -280,10 +295,10 @@ export const actions = {
     const left = all.filter((x) => x.code !== code && !['sent', 'recused'].includes(statusOf(x.code, j.id)));
     const next = left[0];
     ui.bridge = next
-      ? { icon: 'ok', keep: true, title: `Оценка ${code} отправлена`, lead: `Осталось ${left.length} ${plural(left.length, 'работа', 'работы', 'работ')}. Отправленную оценку можно поправить до закрытия судейства.`,
+      ? { icon: 'ok', keep: true, title: `Оценка ${code} отправлена`, lead: `Осталось ${left.length} ${plural(left.length, 'работа', 'работы', 'работ')}. ${selfEdit() ? 'Отправленную оценку можно поправить до закрытия судейства.' : 'Чтобы поправить отправленную оценку, попросите организатора.'}`,
           actions: [{ label: 'К списку', href: '#/judge' }, { label: `Следующая: ${next.code}`, href: href('judge', 'work', next.code), primary: true }] }
       : { icon: 'ok', keep: true, title: 'Все работы оценены', lead: 'Спасибо! Организатор увидит, что вы закончили. Итоги откроются после оглашения.',
-          details: ['До закрытия судейства оценки можно поправить', 'После оглашения ведомости закроются для правок', 'Участники увидят ваш комментарий с подписью «Судья N»'], detailsTitle: 'Что дальше',
+          details: [selfEdit() ? 'До закрытия судейства оценки можно поправить' : 'Поправить оценку можно через организатора, до закрытия судейства', 'После оглашения ведомости закроются для правок', 'Участники увидят ваш комментарий с подписью «Судья N»'], detailsTitle: 'Что дальше',
           actions: [{ label: 'К списку', href: '#/judge', primary: true }] };
     location.hash = '#/judge';
   },
@@ -293,6 +308,15 @@ export const actions = {
     ui.editSent[el.dataset.code] = true;
     ui.editBackup = ui.editBackup || {};
     ui.editBackup[el.dataset.code] = JSON.stringify(sheetOf(el.dataset.code, sessionUser().id));
+    rerender();
+  },
+  'edit-ask': (el) => {
+    const s = st();
+    const j = sessionUser();
+    s.editRequests = s.editRequests || [];
+    s.editRequests.push({ id: 'er' + Date.now(), code: el.dataset.code, judgeId: j.id, at: Date.now(), status: 'open' });
+    save();
+    toast('Запрос отправлен. Организатор откроет ведомость или поправит оценку вместе с вами');
     rerender();
   },
   'edit-sent-cancel': (el) => {
@@ -342,9 +366,10 @@ export const inputs = {
     save();
     const nom = nomOf(workByCode(code));
     const note = document.getElementById('fill-note');
-    if (note) note.innerHTML = fillNote(sh, nom);
+    const jid = sessionUser().id;
+    if (note) note.innerHTML = fillNote(sh, nom, jid);
     const btn = document.getElementById('send-btn');
-    if (btn) btn.disabled = !isComplete(sh, nom);
+    if (btn) btn.disabled = !isComplete(sh, nom, jid);
     const cnt = document.getElementById('comment-count');
     if (cnt) cnt.textContent = `${el.value.length} знаков`;
   },
