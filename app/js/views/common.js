@@ -1,6 +1,7 @@
 // Общая шапка и каркас страниц.
 import { st, ui, sessionUser, judgeById, partById, roleHome } from '../store.js';
 import { esc, I } from '../ui.js';
+import { progress } from '../scoring.js';
 import { langSwitch, LANGS, PLATFORM_LANGS, EXTRA_LANGS } from '../i18n.js';
 import { isUnlocked } from '../gate.js';
 import { PERSONAS, currentState, phaseName, ROLE_DESC, TIPS } from '../personas.js';
@@ -55,14 +56,15 @@ export function header(active) {
   const nav = role ? NAV[role] : [];
   const navHtml = nav.map(([r, label]) => `<a href="#/${r}" class="${active === r ? 'active' : ''}">${label}</a>`).join('');
   const impersonated = !!s.session?.by;
+  const backBtn = impersonated ? `<button class="btn xs" style="background:var(--peach);color:var(--brand-ink)" data-action="back-to-org">${s.session.by === 'owner' ? 'Вернуться к платформе' : 'Вернуться к организатору'}</button>` : '';
   const userHtml = u
-    ? `${impersonated ? `<button class="btn xs" style="background:var(--peach);color:var(--brand-ink)" data-action="back-to-org">${s.session.by === 'owner' ? 'Вернуться к платформе' : 'Вернуться к организатору'}</button>` : ''}
+    ? `${backBtn}
        <button type="button" class="avatar-btn" data-action="open-role-modal" title="${esc(u.name)} · ${ROLE_NAME[role]}${currentState() ? ' · ' + esc(currentState()) : ''}. Нажмите, чтобы сменить роль или выйти" aria-label="${esc(u.name)}, ${ROLE_NAME[role]}. Сменить роль или выйти" aria-haspopup="dialog"><span class="avatar ${role === 'org' || role === 'designer' || role === 'owner' || role === 'researcher' ? 'brand' : ''}">${esc(u.initials)}</span></button>`
     : `<button type="button" class="avatar-btn" data-action="open-role-modal" title="Роль не выбрана. Нажмите, чтобы войти" aria-label="Выбрать роль" aria-haspopup="dialog"><span class="avatar" style="background:var(--fill-2);color:var(--ink)">?</span></button>`;
   // Обычный вход (по паролю роли): имя и «Выйти», без смены ролей. Смена ролей и этапов — только в полном демо-режиме.
   const demo = isUnlocked();
   const portalUser = u
-    ? `<span class="avatar ${role === 'org' || role === 'owner' || role === 'dist' ? 'brand' : ''}" title="${esc(u.name)} · ${ROLE_NAME[role]}">${esc(u.initials)}</span><button type="button" class="btn s" data-action="logout">Выйти</button>`
+    ? `${backBtn}<span class="avatar ${role === 'org' || role === 'owner' || role === 'dist' ? 'brand' : ''}" title="${esc(u.name)} · ${ROLE_NAME[role]}">${esc(u.initials)}</span><button type="button" class="btn s" data-action="logout">Выйти</button>`
     : active === 'login' ? '' : `<a class="btn s primary" href="#/login">Войти</a>`;
   const platformHome = demo ? 'roles' : 'landing';
   return `
@@ -157,11 +159,24 @@ export function stageDialog() {
   const to = ui.stageAsk;
   const info = STAGE_INFO[to];
   if (!info) return '';
+  const s = st();
+  const warn = [];
+  if (to === 'judging') {
+    const drafts = s.works.filter((w) => w.status === 'draft').length;
+    const unpaid = s.works.filter((w) => w.status !== 'draft' && partById(w.pid) && !partById(w.pid).paid && !partById(w.pid).free).length;
+    if (drafts) warn.push(`Черновиков: ${drafts}. Они не поданы, и судьи их не увидят.`);
+    if (unpaid) warn.push(`Поданных работ без отметки об оплате: ${unpaid}. В судейство они попадут — проверьте оплату в «Участниках».`);
+  }
+  if (to === 'published') {
+    const pr = progress();
+    if (pr.sent < pr.expected) warn.push(`Судьи отправили ${pr.sent} из ${pr.expected} оценок. Проценты и места посчитаются только по отправленным ведомостям.`);
+  }
   return `
   <div class="modal-backdrop center" data-stage-backdrop>
     <div class="dialog" id="stage-dialog" role="dialog" aria-modal="true" aria-labelledby="stage-dialog-title" tabindex="-1">
       <div class="row-between" style="flex-wrap:nowrap"><h2 id="stage-dialog-title" style="font-size:22px">${info.title}?</h2><button class="btn icon ghost" data-action="stage-cancel" aria-label="Закрыть">${I.plus.replace('<svg', '<svg style="transform:rotate(45deg)"')}</button></div>
       <p class="muted">${info.lead}</p>
+      ${warn.map((x) => `<div class="attention"><span class="small">${x}</span></div>`).join('')}
       <details class="stage-details">
         <summary>Что будет на этом этапе</summary>
         <ul>${info.what.map((x) => `<li>${x}</li>`).join('')}</ul>

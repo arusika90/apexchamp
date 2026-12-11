@@ -5,7 +5,7 @@
 // был близок к прошлой ведомости. Критерии всех номинаций, кроме бровей краской, — шаблоны
 // по практике других чемпионатов, пока эксперт не прислал настоящие формы.
 
-export const VERSION = 13;
+export const VERSION = 14;
 import { price, minimum, wholesale, agentFee } from './tariffs.js';
 
 // Дистрибьютор на рынке РФ: 12 организаторов, 23 чемпионата, 875 человек. Все имена и названия вымышленные.
@@ -418,7 +418,6 @@ export function seed() {
       contact: '@lashbrowcup',
       theme: { preset: 'berry', brand: null, cta: null, bg: 'theme' },
       ...demoDates('judging'), // submitUntil, deadline, announce — в виде ГГГГ-ММ-ДД[TЧЧ:ММ], показываются через when() из ui.js
-      acceptClosed: '15 октября',
       // формат: онлайн (участники загружают фото) или офлайн (работы делают в зале в день чемпионата)
       format: 'online',
       venue: { city: 'Москва', place: 'Конгресс-холл «Гранд»', address: 'ул. Примерная, 12', schedule: '09:00 Регистрация и жеребьёвка\n10:00 Наращивание ресниц\n13:30 Ламинирование и брови\n16:30 Работа жюри\n19:00 Награждение' },
@@ -457,7 +456,7 @@ export function seed() {
       { id: 't1', real: true, name: 'Lash & Brow Cup 2026', slug: 'lashbrowcup', orgName: 'Мария Т.', orgEmail: 'org@lashbrowcup.example', plan: 'pro', until: '31 декабря 2026', status: 'active', invite: { confirmed: true } },
       { id: 't2', name: 'Мисс Мышь 2022', slug: 'miss-mysh-2022', orgName: 'Ольга К.', orgEmail: 'olga@example.com', plan: 'start', until: '31 декабря 2022', status: 'expired', note: 'Архив: 84 работы, 9 номинаций', invite: { confirmed: true } },
       { id: 't3', name: 'Brow Battle Минск 2027', slug: 'brow-battle-minsk', orgName: 'Елена А.', orgEmail: 'elena@example.com', plan: 'start', until: 'после оплаты', status: 'draft', note: 'Организатор приглашён, ждём оплату', invite: { confirmed: false, sentAt: 1792600000000, resent: 1 } },
-      { id: 't4', name: 'Nail Olymp Online', slug: 'nail-olymp', orgName: 'Дарья В.', orgEmail: 'daria@example.com', plan: 'trial', until: '15 ноября 2026', status: 'trial', note: 'Пробный период, 12 работ', invite: { confirmed: true } },
+      { id: 't4', name: 'Nail Olymp Online', slug: 'nail-olymp', orgName: 'Дарья В.', orgEmail: 'daria@example.com', plan: 'trial', until: '15 января 2027', status: 'trial', note: 'Пробный период, 12 работ', invite: { confirmed: true } },
     ],
     audit: [],
     appeals: [],

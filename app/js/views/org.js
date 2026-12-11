@@ -1,7 +1,7 @@
 // Кабинет организатора: видит и правит всё.
-import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, blockName, sheetOf, addParticipant, addJudge, updateJudge, resendInvite, addWork } from '../store.js';
+import { st, ui, save, nomById, workByCode, judgeById, partById, nomOf, worksOfNom, liveWorks, blockName, sheetOf, addParticipant, addJudge, updateJudge, resendInvite, addWork } from '../store.js';
 import { result, placeOf, maxOf, sheetTotal, filledCount, groupsOf, judgeStats, progress, placeSummary, grandPrixAll, judgesOfCrit, critsOf, isSplit } from '../scoring.js';
-import { esc, pct, num, parseNum, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
+import { esc, pct, num, parseNum, confirmTwice, isEmail, I, href, toast, catName, bar, placeChip, plural, rerender, dateTime, CATEGORIES, tableToolbar, inviteChip, gpBlocksCard, when } from '../ui.js';
 import { editNoticeTo, appealsOf, openRequests, openAppeals } from '../rules.js';
 import { shell, stageChip, langsField } from './common.js';
 import { pageOf, judgeFace, venueOf } from './event.js';
@@ -60,8 +60,8 @@ export function dashboard() {
   const pr = progress();
   const jst = s.judges.map((j) => ({ j, ...judgeStats(j.id) })).filter((x) => x.assigned > 0);
   const unfinished = jst.filter((x) => x.left > 0);
-  const recusals = s.works.flatMap((w) => Object.entries(s.sheets[w.code] || {}).filter(([, sh]) => sh.status === 'recused').map(([jid]) => ({ w, j: judgeById(jid) })));
-  const spread = s.works.map((w) => ({ w, r: result(w) })).filter((x) => x.r.sent >= 2 && x.r.spread > 0.25);
+  const recusals = liveWorks().flatMap((w) => Object.entries(s.sheets[w.code] || {}).filter(([, sh]) => sh.status === 'recused').map(([jid]) => ({ w, j: judgeById(jid) })));
+  const spread = liveWorks().map((w) => ({ w, r: result(w) })).filter((x) => x.r.sent >= 2 && x.r.spread > 0.25);
   const countries = new Set(s.participants.map((p) => p.country).filter(Boolean)).size;
   const step = (label, text, cls) => `<div class="step ${cls}"><div class="line"></div><div class="label">${label}</div><div class="small muted">${text}</div></div>`;
 
@@ -84,20 +84,20 @@ export function dashboard() {
     <div class="page-head">
       <div class="col" style="gap:10px">
         <h1>${esc(c.name)}</h1>
-        <div class="row">${stageChip()}<span class="small muted">${pub ? `оглашение ${esc(when(c.announce))}` : `до ${esc(when(c.deadline))}`}</span></div>
+        <div class="row">${stageChip()}<span class="small muted">${pub ? `оглашение ${esc(when(c.announce))}` : `до ${esc(when(c.stage === 'submission' ? c.submitUntil : c.deadline))}`}</span></div>
       </div>
       <div class="row"><a class="btn" href="#/org/places">${I.trophy}<span>Места и Гран-при</span></a>${c.stage === 'submission' ? '<button class="btn primary" data-action="stage-ask" data-stage="judging">Закрыть приём и открыть судейство</button>' : pubBtn()}</div>
     </div>
 
     <section class="card stage">
-      ${step('Приём работ', c.stage === 'submission' ? `Идёт до ${esc(when(c.submitUntil))} · ${s.works.filter((w) => (w.status || 'submitted') === 'submitted').length} подано` : `Закрыт ${esc(c.acceptClosed)} · ${s.works.length} работ`, c.stage === 'submission' ? 'now' : 'done')}
+      ${step('Приём работ', c.stage === 'submission' ? `Идёт до ${esc(when(c.submitUntil))} · ${s.works.filter((w) => (w.status || 'submitted') === 'submitted').length} подано` : `Закрыт · ${liveWorks().length} ${plural(liveWorks().length, 'работа', 'работы', 'работ')}`, c.stage === 'submission' ? 'now' : 'done')}
       ${step('Судейство', pub ? 'Завершено' : c.stage === 'submission' ? 'После закрытия приёма' : `Идёт · отправлено ${Math.round(pr.frac * 100)} %`, pub ? 'done' : c.stage === 'judging' ? 'now' : '')}
       ${step('Проверка', 'Разброс оценок, места, Гран-при', pub ? 'done' : c.stage === 'judging' && pr.frac >= 1 ? 'now' : '')}
       ${step('Оглашение', pub ? 'Итоги опубликованы' : esc(when(c.announce)), pub ? 'done' : '')}
     </section>
 
     <div class="grid-4">
-      <section class="card kpi"><span class="label">Работ</span><span class="value">${s.works.length}</span><span class="small muted">в ${s.nominations.length} номинациях</span></section>
+      <section class="card kpi"><span class="label">Работ</span><span class="value">${liveWorks().length}</span><span class="small muted">в ${s.nominations.length} номинациях</span></section>
       <section class="card kpi"><span class="label">Оценки отправлены</span><span class="value">${Math.round(pr.frac * 100)} %</span><div class="mt-8">${bar(pr.frac, 'ok')}</div></section>
       <section class="card kpi"><span class="label">Судей</span><span class="value">${jst.length}</span><span class="small" style="color:${unfinished.length ? 'var(--brand-ink)' : 'var(--ok)'};font-weight:700">${unfinished.length ? `${unfinished.length} ещё не ${plural(unfinished.length, 'закончил', 'закончили', 'закончили')}` : 'все закончили'}</span></section>
       <section class="card kpi"><span class="label">Участников</span><span class="value">${s.participants.length}</span><span class="small muted">из ${countries} ${plural(countries, 'страны', 'стран', 'стран')}</span></section>
@@ -118,7 +118,7 @@ export function dashboard() {
           ${unfinished.length ? `<div class="attention">
             <b>${unfinished.length} ${plural(unfinished.length, 'судья не закончил', 'судьи не закончили', 'судей не закончили')}</b>
             <span class="small muted">${unfinished.map((x) => `${esc(x.j.short)} — ${x.left}`).join(', ')}</span>
-            <button class="btn xs" style="align-self:flex-start;background:#fff" data-action="remind" data-who="all">Напомнить всем</button>
+            ${pub ? '<span class="xs muted">Итоги опубликованы: их ведомости в подсчёт не вошли.</span>' : '<button class="btn xs" style="align-self:flex-start;background:#fff" data-action="remind" data-who="all">Напомнить всем</button>'}
           </div>` : ''}
           ${spread.map(({ w, r }) => `<a class="attention" style="color:var(--ink)" href="${href('org', 'work', w.code)}">
             <b>Работа ${esc(w.code)}: большой разброс оценок</b>
@@ -577,7 +577,9 @@ export function work(code) {
   const sheets = s.sheets[code] || {};
   const cols = n.judgeIds.map((jid) => ({ j: judgeById(jid), sh: sheets[jid] || null }));
   const audit = s.audit.filter((a) => a.code === code);
-  const locked = s.championship.stage === 'published';
+  const appealOpen = (s.appeals || []).some((a) => a.code === code && a.status === 'open');
+  // После публикации оценки закрыты. Исключение — открытая апелляция: её разбирают уже после оглашения.
+  const locked = s.championship.stage === 'published' && !appealOpen;
 
   const cell = (jid, sh, critId, val, max) => (critId !== 'pen' && !judgesOfCrit(n, critId).includes(jid)
     ? '<span class="muted" title="Этот критерий оценивают другие судьи">·</span>'
@@ -601,7 +603,7 @@ export function work(code) {
     <div class="page-head">
       <div class="col" style="gap:8px">
         <h1>Работа ${esc(code)}</h1>
-        <div class="row small"><span class="chip">${esc(n.name)}</span><span class="chip">${catName(w.cat)}</span><b>${esc(p.name)}</b><span class="muted">${esc(p.insta)} · ${esc(p.country)}</span></div>
+        <div class="row small"><span class="chip">${esc(n.name)}</span>${s.championship.stage === 'published' ? `<span class="chip">${catName(w.cat)}</span>` : `<select class="input s" style="width:auto;height:32px" data-change="work-cat" data-code="${esc(code)}" aria-label="Категория работы" title="Категорию проверяет организатор">${CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === w.cat ? 'selected' : ''}>${c.name}</option>`).join('')}</select>`}<b>${esc(p.name)}</b><span class="muted">${esc(p.insta)} · ${esc(p.country)}</span></div>
       </div>
     </div>
     <div class="grid-4">
@@ -630,7 +632,7 @@ export function work(code) {
       </section>`;
     })()}
     <section class="card flat">
-      <div class="section-title"><h3>Ведомости судей</h3><span class="small muted">${locked ? 'Итоги опубликованы — правка закрыта' : `Организатор может исправить любую оценку. ${{ none: 'Уведомлений нет, правка останется в истории.', participant: 'Участник увидит отметку об изменении.', judge: 'Судья увидит отметку об изменении.' }[editNoticeTo()]}`}</span></div>
+      <div class="section-title"><h3>Ведомости судей</h3><span class="small muted">${locked ? 'Итоги опубликованы — правка закрыта' : s.championship.stage === 'published' ? 'Идёт апелляция: оценку можно исправить, правка останется в истории, места пересчитаются' : `Организатор может исправить любую оценку. ${{ none: 'Уведомлений нет, правка останется в истории.', participant: 'Участник увидит отметку об изменении.', judge: 'Судья увидит отметку об изменении.' }[editNoticeTo()]}`}</span></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Критерий</th><th>Макс</th>${cols.map(({ j }) => `<th style="text-transform:none;letter-spacing:0">${esc(j.short)}</th>`).join('')}</tr></thead>
         <tbody>
@@ -672,7 +674,7 @@ export function places() {
       ${CATEGORIES.map((c) => `<b>${c.name}</b>${[0, 1, 2].map((i) => `<input class="input s num" style="width:100%" inputmode="decimal" value="${num(set.thresholds[c.id][i])}" data-change="th" data-cat="${c.id}" data-i="${i}" aria-label="${c.name}, ${i + 1} место, процент">`).join('')}`).join('')}
     </div>`;
 
-  const prizeOpts = s.works.map((w) => `<option value="${esc(w.code)}" ${ui.prizeDraft.code === w.code ? 'selected' : ''}>${esc(w.code)} · ${esc(nomOf(w).name)}</option>`).join('');
+  const prizeOpts = liveWorks().map((w) => `<option value="${esc(w.code)}" ${ui.prizeDraft.code === w.code ? 'selected' : ''}>${esc(w.code)} · ${esc(nomOf(w).name)}</option>`).join('');
   const judgeOpts = s.judges.map((j) => `<option value="${j.id}" ${ui.prizeDraft.judgeId === j.id ? 'selected' : ''}>${esc(j.name)}</option>`).join('');
 
   const body = `
@@ -700,9 +702,9 @@ export function places() {
         <section class="card stack">
           <h3>Что получится</h3>
           <div class="grid-4">
-            <div class="kpi"><span class="label">1 мест</span><span class="value">${sum[1]}</span></div>
-            <div class="kpi"><span class="label">2 мест</span><span class="value">${sum[2]}</span></div>
-            <div class="kpi"><span class="label">3 мест</span><span class="value">${sum[3]}</span></div>
+            <div class="kpi"><span class="label">1 место</span><span class="value">${sum[1]}</span></div>
+            <div class="kpi"><span class="label">2 место</span><span class="value">${sum[2]}</span></div>
+            <div class="kpi"><span class="label">3 место</span><span class="value">${sum[3]}</span></div>
             <div class="kpi"><span class="label">без места</span><span class="value">${sum[0]}</span></div>
           </div>
           ${sum.none ? `<p class="small muted">${sum.none} ${plural(sum.none, 'работа ещё не оценена', 'работы ещё не оценены', 'работ ещё не оценены')} ни одним судьёй.</p>` : ''}
@@ -757,7 +759,11 @@ function critName(n, critId) {
 
 export const actions = {
   'org-nom-tab': (el) => { ui.orgNomTab = el.dataset.tab; rerender(); },
-  'champ-format': (el) => { st().championship.format = el.dataset.format; save(); toast(el.dataset.format === 'offline' ? 'Формат: офлайн. Заполните площадку и расписание во вкладке «Сроки»' : 'Формат: онлайн'); rerender(); },
+  'champ-format': (el) => {
+    const c = st().championship;
+    if ((c.format || 'online') === el.dataset.format) return;
+    if (c.stage !== 'setup' && st().works.length && !confirmTwice('format:' + el.dataset.format, 'В чемпионате уже есть работы. Формат меняет подачу работ, правила и цену. Нажмите ещё раз, чтобы сменить')) return;
+    c.format = el.dataset.format; save(); toast(el.dataset.format === 'offline' ? 'Формат: офлайн. Заполните площадку и расписание во вкладке «Сроки»' : 'Формат: онлайн'); rerender(); },
   'hall-new': () => { ui.newParticipant = false; ui.hallWork = true; rerender(); },
   'hall-cancel': () => { ui.hallWork = false; rerender(); },
   'part-new': () => { ui.bridge = null; ui.newParticipant = true; rerender(); },
@@ -802,7 +808,10 @@ export const actions = {
   },
   'del-crit': (el) => {
     const n = nomById(el.dataset.nom);
-    const [c] = n.criteria.splice(Number(el.dataset.i), 1);
+    const i = Number(el.dataset.i);
+    const scored = sheetsOfNom(n.id).some((sh) => sh.v?.[n.criteria[i].id] != null);
+    if (scored && !confirmTwice(`del-crit:${n.id}:${i}`, 'По этому критерию уже стоят оценки судей. Нажмите ещё раз, чтобы удалить его вместе с оценками')) return;
+    const [c] = n.criteria.splice(i, 1);
     save();
     toast(`Критерий «${c.name}» удалён, проценты пересчитаны`);
     rerender();
@@ -833,6 +842,7 @@ export const actions = {
   'add-prize': () => {
     const { code, judgeId } = ui.prizeDraft;
     if (!code || !judgeId) { toast('Выберите работу и судью'); return; }
+    if (st().prizes.some((p) => p.code === code && p.judgeId === judgeId)) { toast('Этот судья уже отметил эту работу спец-призом'); return; }
     st().prizes.push({ id: 'pr' + Date.now().toString(36), code, judgeId });
     ui.prizeDraft = { code: '', judgeId: '' };
     save();
@@ -903,12 +913,18 @@ function fitLogo(file) {
   });
 }
 
+// Все ведомости работ номинации — чтобы не дать правке критериев разойтись с уже выставленными оценками.
+const sheetsOfNom = (nomId) => st().works.filter((w) => w.nom === nomId).flatMap((w) => Object.values(st().sheets[w.code] || {}));
+
 export const forms = {
   'org-judge': (form) => {
     const d = Object.fromEntries(new FormData(form).entries());
     const nomIds = [...form.querySelectorAll('input[name="nom"]:checked')].map((x) => x.value);
     if (!d.name?.trim()) { toast('Укажите имя и фамилию'); form.name.focus(); return; }
     if (!d.email?.trim()) { toast('Нужна почта: по ней судья войдёт'); form.email.focus(); return; }
+    if (!isEmail(d.email)) { toast('Проверьте почту: нужен адрес вида name@example.com'); form.email.focus(); return; }
+    const mail = d.email.trim().toLowerCase();
+    if (st().judges.some((j) => j.id !== ui.editJudge && (j.email || '').toLowerCase() === mail)) { toast('Судья с такой почтой уже есть'); form.email.focus(); return; }
     if (!nomIds.length) { toast('Отметьте хотя бы одну номинацию'); return; }
     if (ui.editJudge) {
       updateJudge(ui.editJudge, { ...d, nomIds });
@@ -1007,6 +1023,12 @@ export const changes = {
     const v = el.value.trim();
     const optional = ['about', 'contact', 'short'];
     if (!v && !optional.includes(key)) { toast('Это поле обязательное'); rerender(); return; }
+    if (['submitUntil', 'deadline', 'announce'].includes(key)) {
+      const c = { ...st().championship, [key]: v };
+      const day = (x) => String(x || '').slice(0, 10);
+      if (c.submitUntil && c.deadline && c.deadline < c.submitUntil) { toast('Судейство не может закончиться раньше приёма работ'); rerender(); return; }
+      if (c.deadline && c.announce && day(c.announce) < day(c.deadline)) { toast('Оглашение не может быть раньше конца судейства'); rerender(); return; }
+    }
     st().championship[key] = key === 'short' ? v.slice(0, 3).toUpperCase() : v;
     save();
     toast('Сохранено');
@@ -1039,9 +1061,15 @@ export const changes = {
     const c = n.criteria[Number(el.dataset.i)];
     if (el.dataset.field === 'max') {
       const v = parseNum(el.value);
-      if (v == null || v <= 0) { toast('Максимум — положительное число'); rerender(); return; }
+      if (!el.value.trim() || v == null || v <= 0) { toast('Максимум — положительное число'); rerender(); return; }
+      const top = Math.max(0, ...sheetsOfNom(n.id).map((sh) => Number(sh.v?.[c.id]) || 0));
+      if (v < top) { toast(`Судьи уже ставили по этому критерию до ${num(top)}. Максимум не может быть меньше`); rerender(); return; }
       c.max = v;
-    } else c[el.dataset.field] = el.value.trim();
+    } else {
+      const text = el.value.trim();
+      if (el.dataset.field === 'name' && !text) { toast('У критерия должно быть название'); rerender(); return; }
+      c[el.dataset.field] = text;
+    }
     save();
     rerender();
   },
@@ -1080,6 +1108,14 @@ export const changes = {
     save();
     rerender();
   },
+  'work-cat': (el) => {
+    const w = workByCode(el.dataset.code);
+    if (!w || !CATEGORIES.some((c) => c.id === el.value)) return;
+    w.cat = el.value;
+    save();
+    toast('Категория работы изменена, места пересчитаны');
+    rerender();
+  },
   override: (el) => {
     const w = workByCode(el.dataset.code);
     w.override = el.value === '' ? null : Number(el.value);
@@ -1096,6 +1132,7 @@ export const changes = {
     const v = parseNum(el.value);
     const max = crit === 'pen' ? 0 : Number(n.criteria.find((c) => c.id === crit)?.max);
     const min = crit === 'pen' ? -n.penaltyMax : 0;
+    if (!el.value.trim()) { toast('Оценка не может быть пустой. Чтобы обнулить, поставьте 0'); rerender(); return; }
     if (v == null || v < min || v > max) { toast(`Допустимо от ${num(min)} до ${num(max)}`); rerender(); return; }
     const half = crit !== 'pen' && n.criteria.find((c) => c.id === crit)?.half;
     if (v % (half ? 0.5 : 1) !== 0) { toast(half ? 'Шаг — 0,5 балла' : 'В этом критерии только целые баллы'); rerender(); return; }
@@ -1109,14 +1146,17 @@ export const changes = {
   },
   th: (el) => {
     const v = parseNum(el.value);
-    if (v == null || v < 0 || v > 100) { toast('Порог — от 0 до 100'); rerender(); return; }
+    if (!el.value.trim() || v == null || v < 0 || v > 100) { toast('Порог — от 0 до 100'); rerender(); return; }
+    const row = [...st().settings.thresholds[el.dataset.cat]];
+    row[Number(el.dataset.i)] = v;
+    if (row[0] < row[1] || row[1] < row[2]) { toast('Порог 1 места не может быть ниже порога 2 места, а 2 места — ниже 3'); rerender(); return; }
     st().settings.thresholds[el.dataset.cat][Number(el.dataset.i)] = v;
     save();
     rerender();
   },
   setting: (el) => {
     const v = parseNum(el.value);
-    if (v == null || v < 0) { toast('Нужно число'); rerender(); return; }
+    if (!el.value.trim() || v == null || v < 0) { toast('Нужно число'); rerender(); return; }
     st().settings[el.dataset.key] = el.dataset.key === 'rankMin' ? v : Math.round(v);
     save();
     rerender();

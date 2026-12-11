@@ -64,7 +64,11 @@ export const workByCode = (code) => state.works.find((w) => w.code === code);
 export const judgeById = (id) => state.judges.find((j) => j.id === id);
 export const partById = (id) => state.participants.find((p) => p.id === id);
 export const nomOf = (w) => nomById(w.nom);
-export const worksOfNom = (id) => state.works.filter((w) => w.nom === id);
+// Черновик — работа, которую участник не подал. Пока идёт приём, организатор видит и черновики;
+// после закрытия приёма в судейство, подсчёт и таблицы идут только поданные работы.
+const isSubmitted = (w) => (w.status || 'submitted') === 'submitted';
+export const liveWorks = () => (['setup', 'submission'].includes(state.championship.stage) ? state.works : state.works.filter(isSubmitted));
+export const worksOfNom = (id) => liveWorks().filter((w) => w.nom === id);
 export const blockName = (id) => state.blocks.find((b) => b.id === id)?.name || id;
 export const sheetOf = (code, jid) => state.sheets[code]?.[jid] || null;
 

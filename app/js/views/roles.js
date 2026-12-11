@@ -8,6 +8,11 @@ import { CATEGORIES } from '../ui.js';
 // Регистрация нового участника. Без пароля: вход пока по выбору роли, настоящая авторизация придёт с сервером.
 export function register() {
   const s = st();
+  const c = s.championship;
+  // Онлайн регистрация идёт, пока открыт приём работ; офлайн — до оглашения итогов.
+  if (c.stage === 'published' || (c.format !== 'offline' && c.stage === 'judging')) {
+    return shell('register', `<div class="page-head"><div class="col" style="gap:8px"><h1>Регистрация закрыта</h1><p class="muted">${c.stage === 'published' ? 'Итоги чемпионата уже опубликованы.' : 'Приём работ завершён, идёт судейство.'} Если вы участник, войдите в кабинет.</p><div class="row"><a class="btn primary" href="#/login">Войти в кабинет</a><a class="btn" href="#/results">Страница чемпионата</a></div></div></div>`);
+  }
   const body = `
     <div class="page-head"><div class="col" style="gap:8px"><h1>Регистрация участника</h1><p class="muted">Чемпионат ${esc(s.championship.name)}. Имя и инстаграм увидит только организатор, в таблицах вы будете номером работы.</p></div></div>
     <div class="two-col">
@@ -16,7 +21,7 @@ export function register() {
           <div class="field"><label for="r-name">Имя и фамилия</label><input id="r-name" name="name" class="input" required placeholder="Как в дипломе"></div>
           <div class="field"><label for="r-insta">Инстаграм</label><input id="r-insta" name="insta" class="input" placeholder="@ваш_ник"></div>
           <div class="field"><label for="r-country">Страна</label><input id="r-country" name="country" class="input" placeholder="Беларусь"></div>
-          <div class="field"><label for="r-email">Почта</label><input id="r-email" name="email" class="input" type="email" placeholder="для дипломов и уведомлений"></div>
+          <div class="field"><label for="r-email">Почта</label><input id="r-email" name="email" class="input" type="email" required placeholder="по ней вы войдёте в кабинет"></div>
         </div>
         <div class="field">
           <label for="r-cat">Категория</label>

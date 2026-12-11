@@ -29,7 +29,8 @@ function nomSection(nom, hidden) {
 }
 
 function gpCard() {
-  return gpBlocksCard(grandPrixAll(), { showAll: true });
+  // Имена всех претендентов видит только организатор; гостям, участникам и судьям — обладатель Гран-при и вице.
+  return gpBlocksCard(grandPrixAll(), { showAll: st().session?.role === 'org' });
 }
 
 function prizesCard() {

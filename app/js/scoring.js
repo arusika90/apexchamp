@@ -1,5 +1,5 @@
 // Подсчёт баллов, процентов, мест и Гран-при. Вся «математика чемпионата» — здесь.
-import { st, nomOf, worksOfNom, workByCode, partById } from './store.js';
+import { st, nomOf, worksOfNom, workByCode, partById, liveWorks, workStatus } from './store.js';
 
 export const maxOf = (nom) => nom.criteria.reduce((a, c) => a + (Number(c.max) || 0), 0);
 
@@ -184,7 +184,7 @@ export function groupBreakdown(work) {
 export function grandPrixBlock(blockId) {
   const s = st();
   const by = {};
-  for (const w of s.works) {
+  for (const w of liveWorks()) {
     const nom = s.nominations.find((n) => n.id === w.nom);
     if (!nom || nom.block !== blockId) continue;
     const { place } = placeOf(w);
@@ -227,6 +227,7 @@ export function judgeStats(jid) {
   const s = st();
   const out = { assigned: 0, sent: 0, draft: 0, recused: 0, none: 0 };
   for (const w of s.works) {
+    if (workStatus(w) !== 'submitted') continue; // черновик судья не видит
     if (!nomOf(w).judgeIds.includes(jid)) continue;
     out.assigned++;
     const stt = s.sheets[w.code]?.[jid]?.status || 'none';
@@ -241,6 +242,7 @@ export function progress(nomId = null) {
   let expected = 0;
   let sent = 0;
   for (const w of s.works) {
+    if (workStatus(w) !== 'submitted') continue;
     if (nomId && w.nom !== nomId) continue;
     const act = activeJudges(w);
     expected += act.length;

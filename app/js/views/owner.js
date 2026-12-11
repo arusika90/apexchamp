@@ -1,15 +1,16 @@
 // Консоль владельца платформы: чемпионаты, организаторы, доступы.
 // Сейчас по-настоящему работает один чемпионат (демо-данные), остальные строки — пример того,
 // как будет выглядеть список при нескольких арендаторах.
-import { st, save } from '../store.js';
-import { esc, I, toast, rerender, plural, href, pct, tableToolbar, dateTime } from '../ui.js';
+import { st, ui, save } from '../store.js';
+import { esc, I, toast, rerender, plural, href, pct, tableToolbar, dateTime, confirmTwice, isEmail } from '../ui.js';
 import { shell } from './common.js';
 import { progress } from '../scoring.js';
 
 const PLANS = [
-  { id: 'trial', name: 'Пробный', desc: 'до 30 работ, 1 чемпионат' },
-  { id: 'start', name: 'Судейство', desc: 'кабинеты судей, стандартное оформление' },
-  { id: 'pro', name: 'Полный', desc: 'кабинеты участников, своя тема, дипломы' },
+  { id: 'trial', name: 'Пробный', desc: 'первый чемпионат до 30 работ, всё как в «Полном»' },
+  { id: 'count', name: 'Подсчёт', desc: 'баллы вносит организатор, система считает места' },
+  { id: 'start', name: 'Судейство', desc: 'кабинеты судей, слепое судейство' },
+  { id: 'pro', name: 'Полный', desc: 'регистрация, подача работ, кабинеты участников, своя тема' },
 ];
 export const planName = (id) => PLANS.find((p) => p.id === id)?.name || id;
 
@@ -42,7 +43,7 @@ export function console_() {
       <td class="small"><a href="https://${esc(t.slug)}.apexchamp.beauty" onclick="return false">${esc(t.slug)}.apexchamp.beauty</a></td>
       <td class="small">${esc(t.orgName)}<div class="xs muted">${esc(t.orgEmail)}</div></td>
       <td>${inviteCell(t)}</td>
-      <td class="small">${planName(t.plan)}<div class="xs muted">до ${esc(t.until)}</div></td>
+      <td class="small">${planName(t.plan)}<div class="xs muted">${/^\d/.test(t.until || '') ? 'до ' : ''}${esc(t.until)}</div></td>
       <td>${statusChip(t)}</td>
       <td><a class="btn xs" href="${href('owner', 'tenant', t.id)}">Открыть ${I.right.replace('<svg', '<svg width="14" height="14"')}</a></td>
     </tr>`).join('');
@@ -159,6 +160,8 @@ export const changes = {
     if (!t) return;
     const v = el.dataset.key === 'slug' ? slugify(el.value) : el.value.trim();
     if (!v) { toast('Поле не может быть пустым'); rerender(); return; }
+    if (el.dataset.key === 'slug' && st().tenants.some((x) => x.id !== t.id && x.slug === v)) { toast('Такой адрес уже занят'); rerender(); return; }
+    if (el.dataset.key === 'orgEmail' && !isEmail(v)) { toast('Проверьте почту: нужен адрес вида name@example.com'); rerender(); return; }
     t[el.dataset.key] = v;
     save();
     toast('Сохранено');
@@ -187,6 +190,7 @@ export const actions = {
     const s = st();
     const t = (s.tenants || []).find((x) => x.id === el.dataset.id);
     if (!t || t.real) return;
+    if (!confirmTwice('tenant-delete:' + t.id, 'Нажмите ещё раз, чтобы удалить чемпионат. Отменить будет нельзя')) return;
     s.tenants = s.tenants.filter((x) => x.id !== t.id);
     save();
     toast(`${t.name} удалён`);
@@ -195,9 +199,12 @@ export const actions = {
   'tenant-status': (el) => {
     const t = (st().tenants || []).find((x) => x.id === el.dataset.id);
     if (!t) return;
-    t.status = el.dataset.status;
+    // Пауза запоминает прежний статус: возобновление возвращает его, а не активирует неоплаченный доступ.
+    if (el.dataset.status === 'paused') { t.prevStatus = t.status; t.status = 'paused'; }
+    else if (t.status === 'paused') { t.status = t.prevStatus || 'active'; delete t.prevStatus; }
+    else t.status = el.dataset.status;
     save();
-    toast(`${t.name}: ${el.dataset.status === 'paused' ? 'доступ приостановлен' : 'доступ активен'}`);
+    toast(`${t.name}: ${t.status === 'paused' ? 'доступ приостановлен' : t.status === 'active' ? 'доступ активен' : 'доступ возобновлён'}`);
     rerender();
   },
 };
@@ -215,6 +222,7 @@ export const forms = {
     const slug = slugify(d.slug || d.name);
     if (!d.name?.trim() || !slug) { toast('Нужны название и адрес'); return; }
     if (!d.orgName?.trim() || !d.orgEmail?.trim()) { toast('Нужны имя и почта организатора'); return; }
+    if (!isEmail(d.orgEmail)) { toast('Проверьте почту: нужен адрес вида name@example.com'); return; }
     const s = st();
     s.tenants = s.tenants || [];
     if (s.tenants.some((t) => t.slug === slug)) { toast('Такой адрес уже занят'); return; }

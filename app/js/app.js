@@ -5,7 +5,7 @@ import { demoDates } from './data.js';
 import { initI18n, setNameSource } from './i18n.js';
 import { applyTheme, resetTheme } from './theme.js';
 import { load, st, ui, save, roleHome, resetData, addParticipant, updateParticipant, sessionUser, confirmInvite } from './store.js';
-import { toast, rerender } from './ui.js';
+import { toast, rerender, isEmail } from './ui.js';
 import { ROLE_NAME } from './views/common.js';
 import * as roles from './views/roles.js';
 import * as design from './views/design.js';
@@ -293,6 +293,9 @@ const FORMS = {
   register: (form) => {
     const d = Object.fromEntries(new FormData(form).entries());
     if (!d.name?.trim()) { toast('Укажите имя и фамилию'); form.name.focus(); return; }
+    if (!isEmail(d.email)) { toast('Укажите почту: по ней вы войдёте в кабинет'); form.email.focus(); return; }
+    if (st().participants.some((p) => (p.email || '').toLowerCase() === d.email.trim().toLowerCase())) { toast('Участник с такой почтой уже зарегистрирован. Войдите в кабинет'); return; }
+    if (!form.querySelector('input[type="checkbox"]')?.checked) { toast('Нужно согласие на обработку данных'); return; }
     const id = addParticipant(d);
     st().session = { role: 'part', id };
     ui.roleModal = false;

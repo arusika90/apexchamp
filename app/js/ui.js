@@ -61,6 +61,17 @@ export function toast(msg) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
 }
 
+// Необратимое действие — в два нажатия: первое предупреждает, второе (в течение 6 секунд) выполняет.
+let armed = { key: null, at: 0 };
+export function confirmTwice(key, msg) {
+  if (armed.key === key && Date.now() - armed.at < 6000) { armed = { key: null, at: 0 }; return true; }
+  armed = { key, at: Date.now() };
+  toast(msg);
+  return false;
+}
+
+export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
+
 export const CATEGORIES = [
   { id: 'junior', name: 'Юниор' },
   { id: 'master', name: 'Мастер' },

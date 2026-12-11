@@ -142,7 +142,7 @@ function paymentCard(me, works) {
   return `
     <section class="card stack" style="gap:10px">
       <div class="row-between"><h3>Оплата</h3>${chip}</div>
-      <p class="small muted">${submitted} ${plural(submitted, 'работа подана', 'работы поданы', 'работ подано')}. Реквизиты присылает организатор, он же отмечает оплату. Неоплаченные работы не попадут в судейство.</p>
+      <p class="small muted">${submitted} ${plural(submitted, 'работа подана', 'работы поданы', 'работ подано')}. Реквизиты присылает организатор, он же отмечает оплату. Работу без оплаты организатор может не допустить до судейства.</p>
     </section>`;
 }
 
@@ -150,7 +150,7 @@ function gpCardSubmission() {
   return `
     <section class="card stack" style="gap:8px">
       <h3>Гран-при</h3>
-      <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх. Заявка не нужна: зачёт считается сам.</p>
+      <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше ${st().settings.gpMin}. Заявка не нужна: зачёт считается сам.</p>
     </section>`;
 }
 
@@ -313,7 +313,7 @@ export function home() {
       </div>
       ${pub ? '<a class="btn" href="#/results">Общая таблица</a>' : ''}
     </div>
-    ${pub ? '' : `<section class="card lemon row" style="gap:14px">${I.bell.replace('<svg', '<svg width="22" height="22"')}<div class="col" style="gap:2px"><b>Судейство идёт до ${esc(when(s.championship.deadline))}</b><span class="small">Проценты, места и комментарии судей появятся здесь ${esc(when(s.championship.announce))}, после оглашения.</span></div></section>`}
+    ${pub ? '' : `<section class="card lemon row" style="gap:14px">${I.bell.replace('<svg', '<svg width="22" height="22"')}<div class="col" style="gap:2px"><b>Судейство идёт до ${esc(when(s.championship.deadline))}</b><span class="small">Оценки и комментарии судей появляются у работы по мере судейства. Проценты и места — ${esc(when(s.championship.announce))}, после оглашения.</span></div></section>`}
     <div class="two-col">
       <div class="main stack">
         ${works.map((w) => (pub ? workPublished(w, !!ui.expanded[w.code]) : workPending(w))).join('') || '<div class="empty">У вас пока нет работ.</div>'}

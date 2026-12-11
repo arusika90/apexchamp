@@ -25,6 +25,7 @@ export const RULES = [
   [/^Демо: заявка на «(.+)» записана, оплаты здесь нет$/, (m, tr) => `Demo: tu solicitud de «${tr(m[1])}» queda anotada; aquí no hay pago`],
   [/^Адрес: (.+)$/, (m) => `Dirección: ${m[1]}`],
   [/^(.+): доступ приостановлен$/, (m, tr) => `${tr(m[1])}: acceso en pausa`],
+  [/^(.+): доступ возобновлён$/, (m, tr) => `${tr(m[1])}: acceso reanudado`],
   [/^(.+): доступ активен$/, (m, tr) => `${tr(m[1])}: acceso activo`],
   [/^(.+) удалён$/, (m, tr) => `${tr(m[1])} eliminado`],
   // historial de cambios del organizador: «Criterio 3 → 5 (28.11, 14:30); …»
