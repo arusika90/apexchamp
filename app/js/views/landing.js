@@ -100,7 +100,7 @@ const browser = (name, alt, w, h) => `<span class="browser"><span class="browser
 function heroDemo() {
   return `
     <div class="hero-demo with-photo">
-      <img class="hero-photo" src="${photo('role-judge')}" alt="Судья с телефоном в зале чемпионата" width="840" height="1120" fetchpriority="high" decoding="async">
+      <img class="hero-photo" src="${photo('hero-judge')}" alt="Судья с телефоном в зале чемпионата" width="840" height="1120" fetchpriority="high" decoding="async">
       ${phone('judge', 'Ведомость судьи на телефоне: баллы по критериям и сумма 86 из 100', true)}
       ${pill(I.eyeOff, 'Работа 101', 'имя скрыто', 'pa')}
       ${pill(I.check, 'Оценка судьи', '86 из 100', 'pb')}
