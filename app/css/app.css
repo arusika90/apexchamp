@@ -753,7 +753,7 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .hero-score { animation: none; } }
 
 /* Живая ведомость в телефоне на первом экране. Цикл 10 с: три балла по очереди, сумма растёт, оценка отправляется. */
-.hero-demo.with-photo .sheet-phone { width: 56%; right: -15%; bottom: -16%; }
+.hero-demo.with-photo .sheet-phone { width: 56%; right: -15%; bottom: -9%; }
 .sheet { display: flex; flex-direction: column; gap: 3.2cqw; padding: 4cqw 4.5cqw 5cqw; background: #f6f5f4; border-radius: 0 0 9cqw 9cqw; color: var(--ink); font-size: 4.6cqw; line-height: 1.2; }
 .sheet i { font-style: normal; }
 .sh-head { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
