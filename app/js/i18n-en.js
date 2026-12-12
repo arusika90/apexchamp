@@ -1074,6 +1074,7 @@ export const DICT = {
   "Первый обзор сервисов для премий и конкурсов и чем мы от них отличаемся.": "A first overview of awards and contest services and how we differ from them.",
   "Первый организатор": "First organizer",
   "Первый чемпионат до # работ на тарифе «Полный» бесплатно. Хватит, чтобы провести небольшой чемпионат и посмотреть систему в деле.": "Your first championship of up to # entries on the “Full” plan is free. Enough to run a small championship and see the system in action.",
+  "Перед судьёй по очереди появляются работы без имён, она ставит баллы и отправляет оценку": "Entries without names appear in front of the judge one by one; she sets the scores and submits",
   "Персик": "Peach",
   "Персик #": "Peach #",
   "Пилот за счёт платформы": "Pilot at the platform's expense",

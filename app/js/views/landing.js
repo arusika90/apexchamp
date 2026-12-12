@@ -97,23 +97,28 @@ const phone = (name, alt, eager) => `<span class="phone">${STATUS}<span class="p
 const browser = (name, alt, w, h) => `<span class="browser"><span class="browser-bar" aria-hidden="true"><i></i><i></i><i></i>${URLBAR}</span><img src="${shot(name)}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></span>`;
 
 // Первый экран: настоящая ведомость судьи из демо, а не рисунок.
-// Первый экран: судья в зале и её телефон, на котором видно, как она оценивает работу.
-// Баллы ставятся по очереди, сумма растёт, в конце оценка отправляется. Всё на CSS, без скриптов.
-const SHEET = [['Общее впечатление', 9], ['Моделирование взгляда', 8], ['Симметричность', 9]];
-function heroSheet() {
-  const chips = (pick, n) => [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10]].map((row) => `<span class="sh-row">${row.map((v) => `<i${v === pick ? ` class="on on${n}"` : ''}>${v}</i>`).join('')}</span>`).join('');
-  return `<span class="phone sheet-phone" role="img" aria-label="Судья ставит баллы по критериям на телефоне, сумма считается сама">${STATUS}<span class="ph-bar">${URLBAR}</span>
-    <span class="sheet" aria-hidden="true">
-      <span class="sh-head"><b>Работа 101</b><span class="sh-hidden">${I.eyeOff}<span>имя скрыто</span></span></span>
-      ${SHEET.map(([t, v], n) => `<span class="sh-crit"><span class="sh-title"><b>${t}</b><span class="sh-val v${n + 1}" data-no-i18n>${v}</span></span><span data-no-i18n>${chips(v, n + 1)}</span></span>`).join('')}
-      <span class="sh-foot"><span class="sh-sum"><span>Сумма</span><b data-no-i18n><i class="t0">0</i><i class="t1">9</i><i class="t2">17</i><i class="t3">26</i></b></span><span class="sh-btn"><span class="sh-send">Отправить оценку</span><span class="sh-sent">${I.check}<span>Оценка отправлена</span></span></span></span>
-    </span></span>`;
+// Первый экран: перед судьёй по очереди появляются обезличенные работы, и она каждую оценивает.
+// Карточка работы: фото, номер без имени, три критерия. Баллы ставятся по одному, сумма растёт, оценка уходит, приходит следующая работа.
+// Всё на CSS, без скриптов: у каждой карточки свой сдвиг по времени (--d).
+const SHEET = ['Общее впечатление', 'Моделирование взгляда', 'Симметричность'];
+const WORKS = [[101, [9, 8, 9]], [102, [8, 9, 10]], [103, [10, 9, 9]]];
+function heroWorks() {
+  const card = ([num, picks], i) => {
+    const sums = picks.reduce((acc, v) => [...acc, acc[acc.length - 1] + v], [0]);
+    return `<span class="wk-card" style="--d:${i * 6}s">
+      <span class="wk-photo"><img src="${photo('work-' + (i + 1))}" alt="" width="660" height="408" decoding="async"><span class="wk-hidden">${I.eyeOff}<span>имя скрыто</span></span></span>
+      <b class="wk-num">Работа ${num}</b>
+      ${SHEET.map((t, n) => `<span class="wk-crit"><span class="wk-title"><span>${t}</span><b class="wk-val v${n + 1}" data-no-i18n>${picks[n]}</b></span><span class="wk-row" data-no-i18n>${Array.from({ length: 11 }, (_, v) => `<i${v === picks[n] ? ` class="on on${n + 1}"` : ''}>${v}</i>`).join('')}</span></span>`).join('')}
+      <span class="wk-foot"><span class="wk-sum"><span>Сумма</span><b data-no-i18n>${sums.map((v, k) => `<i class="t${k}">${v}</i>`).join('')}</b></span><span class="wk-btn"><span class="wk-send">Отправить оценку</span><span class="wk-sent">${I.check}<span>Оценка отправлена</span></span></span></span>
+    </span>`;
+  };
+  return `<span class="work-deck" role="img" aria-label="Перед судьёй по очереди появляются работы без имён, она ставит баллы и отправляет оценку"><span class="wk-ghost g2"></span><span class="wk-ghost g1"></span><span aria-hidden="true">${WORKS.map(card).join('')}</span></span>`;
 }
 function heroDemo() {
   return `
     <div class="hero-demo with-photo">
       <img class="hero-photo" src="${photo('hero-judge')}" alt="Судья с телефоном в зале чемпионата" width="840" height="1120" fetchpriority="high" decoding="async">
-      ${heroSheet()}
+      ${heroWorks()}
     </div>`;
 }
 
