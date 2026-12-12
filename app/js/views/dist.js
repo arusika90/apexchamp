@@ -45,7 +45,7 @@ export function ledgerTable(d, limit = 0) {
       <tbody>${(limit ? rows.slice(0, limit) : rows).map((x) => `
         <tr><td class="small muted">${dateTime(x.at)}</td>
           <td class="small">${x.kind === 'topup' ? '<b>Пополнение баланса</b>' : x.kind === 'reward' ? '<b>Вознаграждение агента</b>' : x.kind === 'grant' ? 'Активация за счёт платформы' : x.kind === 'usage' ? `Доплата по размеру · ${x.count} ${unitWord(x.format, x.count)}` : `Активация · ${PLAN_NAME[x.plan]}`}${x.what ? `<div class="xs muted" ${x.kind === 'topup' ? '' : 'data-no-i18n'}>${esc(x.what)}</div>` : ''}</td>
-          <td class="num" style="text-align:right;color:${x.amount > 0 ? 'var(--ok)' : 'inherit'}"><b>${x.amount > 0 ? '+' : ''}${x.kind === 'grant' ? '—' : money(x.amount)}</b></td>
+          <td class="num" style="text-align:right;color:${x.amount > 0 ? 'var(--ok)' : 'inherit'}"><b>${x.amount > 0 ? '+' : ''}${x.kind === 'grant' ? '–' : money(x.amount)}</b></td>
           <td class="num small muted" style="text-align:right">${money(x.after)}</td></tr>`).join('')}</tbody>
     </table></div>`;
 }
@@ -56,7 +56,7 @@ export function champsTable(d, actions) {
     <tr data-search="${esc((c.name + ' ' + o.name).toLowerCase())}" data-tags="${c.plan ? 'active' : 'draft'}">
       <td><b data-no-i18n>${esc(c.name)}</b><div class="xs muted">${esc(o.name)}</div>${o.own ? `<span class="chip peach" style="margin-top:6px">${actions ? 'ваш чемпионат' : 'чемпионат самого дистрибьютора'}</span>` : ''}</td>
       <td><span class="chip ${c.format === 'offline' ? 'dark' : ''}">${FORMATS[c.format].name}</span></td>
-      <td class="num">${c.people ? `${c.people} <span class="xs muted">${unitWord(c.format, c.people)}</span>` : '—'}</td>
+      <td class="num">${c.people ? `${c.people} <span class="xs muted">${unitWord(c.format, c.people)}</span>` : '–'}</td>
       <td>${c.plan ? `<span class="chip ok">${PLAN_NAME[c.plan]}</span>${c.free ? '<div class="xs" style="color:var(--brand);margin-top:4px">за счёт платформы</div>' : `<div class="xs muted" style="margin-top:4px">опт ${money(wholesale(price(c.plan, c.format, c.people)))}</div>`}` : '<span class="chip warn">не активирован</span>'}</td>
       <td>${c.plan ? `<span class="xs muted">${dateTime(c.at)}</span>`
     : actions ? `<div class="col" style="gap:6px;align-items:flex-start">${PLAN_IDS.map((p) => `<button class="btn xs ${p === 'full' ? 'primary' : ''}" data-action="dist-activate" data-org="${o.id}" data-champ="${c.id}" data-plan="${p}">${PLAN_NAME[p]} · от ${rub(wholesale(minimum(p, c.format)))}</button>`).join('')}</div>`
@@ -90,14 +90,14 @@ export function home() {
   const low = t.balance < wholesale(minimum('full', 'offline'));
   const body = `
     <div class="page-head">
-      <div class="col" style="gap:8px"><h1>Дистрибьютор · <span data-no-i18n>${esc(d.market)}</span></h1><p class="muted">Ваши организаторы и чемпионаты на рынке «${esc(d.market)}». Чемпионат начинает работать после активации: с баланса списывается оптовый минимум тарифа, а после закрытия приёма — доплата по числу работ или участников.</p></div>
+      <div class="col" style="gap:8px"><h1>Дистрибьютор · <span data-no-i18n>${esc(d.market)}</span></h1><p class="muted">Ваши организаторы и чемпионаты на рынке «${esc(d.market)}». Чемпионат начинает работать после активации: с баланса списывается оптовый минимум тарифа, а после закрытия приёма ещё и доплата по числу работ или участников.</p></div>
     </div>
     ${kpis(t)}
     ${low ? `<section class="card lemon row-between"><span><b>Баланса не хватит на следующую активацию.</b> Пополните его, чтобы открывать новые чемпионаты.</span></section>` : ''}
     <div class="two-col">
       <div class="main stack">
         <section class="card flat">
-          <div class="section-title"><h3>Чемпионаты</h3><span class="small muted">имён участников и оценок здесь нет — их видит только организатор</span></div>
+          <div class="section-title"><h3>Чемпионаты</h3><span class="small muted">имён участников и оценок здесь нет, их видит только организатор</span></div>
           ${champsTable(d, true)}
         </section>
         <section class="card flat">
@@ -113,11 +113,11 @@ export function home() {
           <div class="field"><label for="dt-sum" style="color:rgba(255,255,255,.8)">Сумма</label>
             <select id="dt-sum" name="amount" class="input" style="color:var(--ink)">${[20000, 50000, 100000].map((x) => `<option value="${x}">${rub(x)}</option>`).join('')}</select></div>
           <button class="btn primary" type="submit">Оплатить</button>
-          <span class="xs muted">В демо деньги зачисляются сразу. В рабочей версии — после оплаты картой или по счёту, чек формируется автоматически.</span>
+          <span class="xs muted">В демо деньги зачисляются сразу. В рабочей версии они зачисляются после оплаты картой или по счёту, чек формируется автоматически.</span>
         </form>
         <section class="card stack" style="gap:8px">
           <h3>Как считается цена</h3>
-          <p class="small muted">Онлайн — за каждую поданную работу, офлайн — за каждого участника. У тарифа есть минимум: он списывается при активации. Вам остаётся ${Math.round((1 - WHOLESALE_SHARE) * 100)} % от розничной цены.</p>
+          <p class="small muted">Онлайн оплата идёт за каждую поданную работу, а офлайн за каждого участника. У тарифа есть минимум: он списывается при активации. Вам остаётся ${Math.round((1 - WHOLESALE_SHARE) * 100)} % от розничной цены.</p>
           <a class="btn s" style="align-self:flex-start" href="#/pricing">Страница тарифов</a>
         </section>
         <form class="card stack" data-form="dist-org" style="gap:12px">
@@ -143,10 +143,10 @@ function scenarios(plan, format, units) {
   const opt = wholesale(retail);
   const fee = agentFee(retail);
   return {
-    dist: { title: 'Через дистрибьютора', where: 'Россия', pays: retail, to: 'организатор платит дистрибьютору', parts: [['portal', opt], ['dist', retail - opt]], note: 'Портал получает свою долю с баланса дистрибьютора: минимум — при активации, остальное — после закрытия приёма. Розничную цену дистрибьютор назначает сам, здесь рекомендованная.' },
-    own: { title: 'Свой чемпионат дистрибьютора', where: 'Россия', pays: opt, to: 'дистрибьютор платит порталу', parts: [['portal', opt], ['saved', retail - opt]], note: 'Дистрибьютор — сам организатор: платит со своего баланса по оптовой цене, без наценки.' },
-    agent: { title: 'Напрямую, привёл агент', where: 'Турция, Азербайджан', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail - fee], ['agent', fee]], note: `Агент получает ${Math.round(AGENT_RATE * 100)} % от оплаченной суммы — зачётом на баланс дистрибьютора через ${HOLD_DAYS} дней после оплаты.` },
-    direct: { title: 'Напрямую', where: 'Мексика и другие страны', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail]], note: 'Дистрибьютора и агента нет — вся сумма остаётся порталу.' },
+    dist: { title: 'Через дистрибьютора', where: 'Россия', pays: retail, to: 'организатор платит дистрибьютору', parts: [['portal', opt], ['dist', retail - opt]], note: 'Портал получает свою долю с баланса дистрибьютора: минимум при активации, остальное после закрытия приёма. Розничную цену дистрибьютор назначает сам, здесь рекомендованная.' },
+    own: { title: 'Свой чемпионат дистрибьютора', where: 'Россия', pays: opt, to: 'дистрибьютор платит порталу', parts: [['portal', opt], ['saved', retail - opt]], note: 'Дистрибьютор здесь сам организатор: платит со своего баланса по оптовой цене, без наценки.' },
+    agent: { title: 'Напрямую, привёл агент', where: 'Турция, Азербайджан', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail - fee], ['agent', fee]], note: `Агент получает ${Math.round(AGENT_RATE * 100)} % от оплаченной суммы: зачётом на баланс дистрибьютора через ${HOLD_DAYS} дней после оплаты.` },
+    direct: { title: 'Напрямую', where: 'Мексика и другие страны', pays: retail, to: 'организатор платит порталу', parts: [['portal', retail]], note: 'Дистрибьютора и агента нет, вся сумма остаётся порталу.' },
     pilot: { title: 'Пилот за счёт платформы', where: 'по решению владельца', pays: 0, to: 'никто не платит', parts: [], note: 'Бесплатная активация: в журнале остаётся запись без списания.' },
   };
 }
@@ -160,7 +160,7 @@ function moneyBlock(d, keys, me) {
     const total = sc.parts.reduce((a, [, v]) => a + v, 0) || 1;
     return `
       <div class="split">
-        <div class="row-between" style="align-items:baseline"><b>${sc.title}${wide ? '' : ` <span class="chip" style="margin-left:6px">${label(ex)}</span>`}</b><span class="small muted">${sc.to}: ${sc.pays ? money(sc.pays) : '—'}</span></div>
+        <div class="row-between" style="align-items:baseline"><b>${sc.title}${wide ? '' : ` <span class="chip" style="margin-left:6px">${label(ex)}</span>`}</b><span class="small muted">${sc.to}: ${sc.pays ? money(sc.pays) : '–'}</span></div>
         ${sc.parts.length ? `<div class="split-bar">${sc.parts.map(([who, v]) => `<i style="flex:${v};background:${SHARE[who][1]}"></i>`).join('')}</div>
         <div class="row" style="gap:16px">${sc.parts.map(([who, v]) => `<span class="small"><i class="split-dot" style="background:${SHARE[who][1]}"></i>${who === me ? '<b>Вам</b>' : SHARE[who][0]} <b>${money(v)}</b> <span class="xs muted">${Math.round((v / total) * 100)} %</span></span>`).join('')}</div>` : ''}
         ${wide ? `<span class="xs muted">${sc.note}</span>` : ''}
@@ -171,7 +171,7 @@ function moneyBlock(d, keys, me) {
       <div class="row-between"><h3>Как делятся деньги</h3><span class="small muted">${wide ? `пример: ${label(examples[0])}` : 'на трёх примерах'}</span></div>
       ${keys.flatMap((k) => (wide ? [examples[0]] : examples).map((ex) => row(scenarios(...ex)[k], ex))).join('')}
       ${wide ? `<div class="col" style="gap:8px"><b class="small">Ставки за одну работу или участника</b>${ratesTable(['retail', 'min', 'portal', 'dist', 'agent'])}</div>` : `<span class="xs muted">${scenarios(...examples[0])[keys[0]].note}</span>`}
-      <p class="xs muted">Цена чемпионата — ставка, умноженная на число работ (онлайн) или участников (офлайн), но не меньше минимума тарифа. Доли одинаковы для любого размера: порталу ${Math.round(WHOLESALE_SHARE * 100)} %, дистрибьютору ${Math.round((1 - WHOLESALE_SHARE) * 100)} %; агенту — ${Math.round(AGENT_RATE * 100)} % при прямой продаже.</p>
+      <p class="xs muted">Цена чемпионата равна ставке, умноженной на число работ (онлайн) или участников (офлайн), но не меньше минимума тарифа. Доли одинаковы для любого размера: порталу ${Math.round(WHOLESALE_SHARE * 100)} %, дистрибьютору ${Math.round((1 - WHOLESALE_SHARE) * 100)} %; агенту ${Math.round(AGENT_RATE * 100)} % при прямой продаже.</p>
     </section>`;
 }
 
@@ -244,14 +244,14 @@ export function agent() {
         <section class="card dark stack" style="gap:10px">
           <h3 style="color:#fff">Ваша ссылка</h3>
           <code class="small" style="background:rgba(255,255,255,.12);padding:10px 12px;border-radius:10px;word-break:break-all" data-no-i18n>${link}</code>
-          <span class="xs muted">Организатор, который оставит заявку по этой ссылке, закрепится за вами. Если он из России — попадёт к вам как дистрибьютору, из другой страны — как к агенту.</span>
+          <span class="xs muted">Организатор, который оставит заявку по этой ссылке, закрепится за вами. Если он из России, попадёт к вам как дистрибьютору, а из другой страны как к агенту.</span>
         </section>
         <section class="card stack" style="gap:8px">
           <h3>Как это работает</h3>
           <ol class="ev-steps">
             <li class="small">Вы даёте организатору ссылку или называете его владельцу платформы.</li>
             <li class="small">Он покупает доступ у портала по обычной цене.</li>
-            <li class="small">Через ${HOLD_DAYS} дней после оплаты ${Math.round(AGENT_RATE * 100)} % зачисляются на ваш баланс дистрибьютора — ими можно оплачивать активации в России.</li>
+            <li class="small">Через ${HOLD_DAYS} дней после оплаты ${Math.round(AGENT_RATE * 100)} % зачисляются на ваш баланс дистрибьютора: ими можно оплачивать активации в России.</li>
           </ol>
           <p class="xs muted">Вознаграждение идёт за все чемпионаты приведённого организатора в течение года после первого. Если организатору вернули деньги в первые ${HOLD_DAYS} дней, вознаграждение не начисляется.</p>
         </section>
@@ -272,8 +272,8 @@ function channels() {
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Организатор</th><th>Страна</th><th>Канал</th><th>Кто привёл</th><th>Чемпионатов</th></tr></thead>
         <tbody>
-          ${list.map((d) => `<tr><td><b>${d.orgs.length} ${plural(d.orgs.length, 'организатор', 'организатора', 'организаторов')}</b><div class="xs muted">список — в карточке дистрибьютора</div></td><td>${esc(d.market)}</td><td><span class="chip dark">Дистрибьютор</span> <span class="small" data-no-i18n>${esc(d.name)}</span></td><td class="muted">—</td><td class="num">${d.orgs.reduce((a, o) => a + o.champs.length, 0)}</td></tr>`).join('')}
-          ${direct.map((o) => `<tr><td><b>${esc(o.name)}</b></td><td>${esc(o.country)}</td><td><span class="chip">Напрямую</span></td><td>${o.ref ? `<span data-no-i18n>${esc(name(o.ref))}</span> <span class="xs muted">· агент, ${Math.round(AGENT_RATE * 100)} %</span>` : '<span class="muted">—</span>'}</td><td class="num">${o.champs.length}</td></tr>`).join('')}
+          ${list.map((d) => `<tr><td><b>${d.orgs.length} ${plural(d.orgs.length, 'организатор', 'организатора', 'организаторов')}</b><div class="xs muted">список в карточке дистрибьютора</div></td><td>${esc(d.market)}</td><td><span class="chip dark">Дистрибьютор</span> <span class="small" data-no-i18n>${esc(d.name)}</span></td><td class="muted">–</td><td class="num">${d.orgs.reduce((a, o) => a + o.champs.length, 0)}</td></tr>`).join('')}
+          ${direct.map((o) => `<tr><td><b>${esc(o.name)}</b></td><td>${esc(o.country)}</td><td><span class="chip">Напрямую</span></td><td>${o.ref ? `<span data-no-i18n>${esc(name(o.ref))}</span> <span class="xs muted">· агент, ${Math.round(AGENT_RATE * 100)} %</span>` : '<span class="muted">–</span>'}</td><td class="num">${o.champs.length}</td></tr>`).join('')}
         </tbody>
       </table></div>
     </section>`;
@@ -315,7 +315,7 @@ export function ownerView(id) {
     <div class="crumbs"><a href="#/owner">← Платформа</a></div>
     <div class="page-head"><div class="col" style="gap:8px"><h1 data-no-i18n>${esc(d.name)}</h1><p class="muted">Дистрибьютор · ${esc(d.market)} · <span data-no-i18n>${esc(d.person)}, ${esc(d.email)}</span></p></div></div>
     ${kpis(t)}
-    <section class="card pad-s small">Каждый работающий чемпионат прошёл активацию: она списала оптовую цену и записана в журнал. Обойти это нельзя — без активации приём работ не открывается. Розничную цену дистрибьютор назначает сам, вы её не видите.</section>
+    <section class="card pad-s small">Каждый работающий чемпионат прошёл активацию: она списала оптовую цену и записана в журнал. Обойти это нельзя: без активации приём работ не открывается. Розничную цену дистрибьютор назначает сам, вы её не видите.</section>
     <section class="card flat"><div class="section-title"><h3>Журнал баланса</h3><span class="small muted">пополнения и активации; записи не удаляются</span></div>${ledgerTable(d, 12)}</section>
     <section class="card flat"><div class="section-title"><h3>Чемпионаты</h3><span class="small muted">${t.active} из ${t.champs} активировано</span></div>${champsTable(d, false)}</section>`);
 }

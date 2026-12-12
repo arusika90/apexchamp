@@ -43,7 +43,7 @@ function logo(c, size = 64) {
 function countdown(label, iso) {
   const target = new Date(String(iso).length <= 10 ? `${iso}T12:00` : iso);
   if (!(target.getTime() > Date.now())) return '';
-  const cell = (key, unit) => `<span class="ev-cd-cell"><b data-cd="${key}" data-no-i18n>—</b><span>${unit}</span></span>`;
+  const cell = (key, unit) => `<span class="ev-cd-cell"><b data-cd="${key}" data-no-i18n>–</b><span>${unit}</span></span>`;
   return `
     <div class="ev-cd" data-countdown="${target.toISOString()}" role="timer" aria-label="${esc(label)}">
       <span class="ev-cd-label">${label}</span>
@@ -94,7 +94,7 @@ function nominations() {
   const s = st();
   return `
     <section class="stack" style="gap:14px" data-reveal>
-      <div class="row-between"><h2>Номинации</h2><span class="small muted">Категории: ${CATEGORIES.map((x) => x.name.toLowerCase()).join(', ')} — места отдельно в каждой</span></div>
+      <div class="row-between"><h2>Номинации</h2><span class="small muted">Категории: ${CATEGORIES.map((x) => x.name.toLowerCase()).join(', ')} (места отдельно в каждой)</span></div>
       ${s.blocks.map((b, bi) => `
         <div class="col" style="gap:10px">
           <b class="small muted" style="text-transform:uppercase;letter-spacing:.4px">${esc(b.name)}</b>
@@ -117,7 +117,7 @@ function nominations() {
 function howJudged() {
   const th = st().settings.thresholds;
   const items = [
-    [I.sliders, 'Критерии с баллами', 'У каждой номинации свой список критериев. Судья ставит балл по каждому, штрафы — со знаком минус.'],
+    [I.sliders, 'Критерии с баллами', 'У каждой номинации свой список критериев. Судья ставит балл по каждому, штрафы идут со знаком минус.'],
     [I.eyeOff, 'Судейство вслепую', 'Судьи видят только номер работы и фото. Имён участников и оценок друг друга они не знают.'],
     [I.chat, 'Комментарий каждому', 'Каждый судья пишет, что получилось и над чем работать. Участник читает это в кабинете после оглашения.'],
   ];
@@ -131,7 +131,7 @@ function howJudged() {
         <span></span><b class="muted">1 место</b><b class="muted">2 место</b><b class="muted">3 место</b>
         ${CATEGORIES.map((cat) => `<b>${cat.name}</b>${(th[cat.id] || []).map((x) => `<span>от ${num(x)} %</span>`).join('')}`).join('')}
       </div>
-      <p class="xs muted">Средний процент — баллы всех судей, делённые на максимум. Место даётся, если процент не ниже порога категории; место может остаться пустым.</p>
+      <p class="xs muted">Средний процент: баллы всех судей, делённые на максимум. Место даётся, если процент не ниже порога категории; место может остаться пустым.</p>
     </section>`;
 }
 
@@ -152,8 +152,8 @@ function judgingLive() {
 
 function faq(c, stage, page) {
   const q = [
-    ['Кто увидит моё имя?', 'Только оргкомитет. Судьи и гости видят номер работы. В открытой таблице имён нет — кроме обладателей Гран-при.'],
-    ['Сколько работ можно подать?', c.format === 'offline' ? 'В каждой номинации — одна работа. Номинаций можно выбрать несколько; Гран-при считается по призовым работам внутри направления.' : 'Сколько хотите: номинаций можно выбрать несколько, и в одной номинации можно подать больше одной работы. Гран-при считается по призовым работам внутри направления.'],
+    ['Кто увидит моё имя?', 'Только оргкомитет. Судьи и гости видят номер работы. В открытой таблице имён нет, кроме обладателей Гран-при.'],
+    ['Сколько работ можно подать?', c.format === 'offline' ? 'В каждой номинации одна работа. Номинаций можно выбрать несколько; Гран-при считается по призовым работам внутри направления.' : 'Сколько хотите: номинаций можно выбрать несколько, и в одной номинации можно подать больше одной работы. Гран-при считается по призовым работам внутри направления.'],
     ['Когда я узнаю результат?', `В день оглашения, ${esc(when(c.announce))}: в кабинете появятся проценты, места и комментарии каждого судьи.`],
     ['Что нужно для участия?', 'Зарегистрироваться, выбрать номинации и загрузить фото по ракурсам регламента. Модель должна быть согласна на публикацию фото.'],
   ];
@@ -203,7 +203,7 @@ function judgeApply() {
   }
   return `
     <form class="card stack" style="gap:12px" data-form="judge-apply" id="judge-apply" data-reveal>
-      <div class="col" style="gap:4px"><h3>Стать судьёй</h3><span class="small muted">Вы тренер, призёр чемпионатов или практикующий эксперт? Расскажите о себе — оргкомитет пригласит в состав жюри.</span></div>
+      <div class="col" style="gap:4px"><h3>Стать судьёй</h3><span class="small muted">Вы тренер, призёр чемпионатов или практикующий эксперт? Расскажите о себе, и оргкомитет пригласит в состав жюри.</span></div>
       <div class="field"><label for="ja-name">Имя и фамилия</label><input id="ja-name" name="name" class="input" required></div>
       <div class="field"><label for="ja-email">Почта</label><input id="ja-email" name="email" class="input" type="email" required></div>
       <div class="field"><label for="ja-country">Страна</label><input id="ja-country" name="country" class="input"></div>
@@ -216,15 +216,15 @@ function participateCard(c, stage) {
   const open = stage === 'submission';
   const off = isOffline(c);
   const steps = off
-    ? ['Зарегистрируйтесь и выберите номинации', 'Приезжайте в день чемпионата с моделью — номер работы получите на месте', 'После награждения читайте оценки и комментарии судей в кабинете']
-    : ['Зарегистрируйтесь — займёт минуту', 'Выберите номинации и загрузите фото по ракурсам', 'В день оглашения читайте оценки и комментарии судей'];
+    ? ['Зарегистрируйтесь и выберите номинации', 'Приезжайте в день чемпионата с моделью, номер работы получите на месте', 'После награждения читайте оценки и комментарии судей в кабинете']
+    : ['Зарегистрируйтесь, это займёт минуту', 'Выберите номинации и загрузите фото по ракурсам', 'В день оглашения читайте оценки и комментарии судей'];
   return `
     <section class="card peach stack" style="gap:12px" data-reveal>
       <h3>${open ? 'Как участвовать' : off ? 'Регистрация закрыта' : 'Приём работ закрыт'}</h3>
       ${open ? `<ol class="ev-steps">${steps.map((x) => `<li class="small">${x}</li>`).join('')}</ol>
         <a class="btn primary" href="#/register">Участвовать</a>
         <a class="small" href="${cabinet()}">Уже зарегистрированы? Войти</a>`
-    : `<p class="small">${off ? `Регистрация шла до ${esc(when(c.submitUntil))}. Если вы участник, ваши номинации и номера работ — в кабинете.` : `Работы принимались до ${esc(when(c.submitUntil))}. Если вы участник, в кабинете видно, что ваши работы на оценке.`}</p>
+    : `<p class="small">${off ? `Регистрация шла до ${esc(when(c.submitUntil))}. Если вы участник, ваши номинации и номера работ видны в кабинете.` : `Работы принимались до ${esc(when(c.submitUntil))}. Если вы участник, в кабинете видно, что ваши работы на оценке.`}</p>
         <a class="btn primary" href="${cabinet()}">Войти в кабинет</a>`}
       ${c.contact ? `<span class="xs muted">Вопросы оргкомитету: <b>${esc(c.contact)}</b></span>` : ''}
     </section>`;
@@ -328,7 +328,7 @@ export function after() {
             <span class="chip" style="background:rgba(255,255,255,.2);color:#fff">${icon(I.trophy, 16)}Итоги объявлены${announced ? ` ${esc(when(c.announce))}` : ''}</span>
           </div>
           <h1 class="ev-title">${esc(c.name)}</h1>
-          <p class="muted ev-lead">Спасибо участникам и судьям. Ниже — обладатели Гран-при, победители номинаций и полная таблица по номерам работ.</p>
+          <p class="muted ev-lead">Спасибо участникам и судьям. Ниже обладатели Гран-при, победители номинаций и полная таблица по номерам работ.</p>
           <div class="row" style="gap:12px">
             <button type="button" class="btn primary" data-action="event-scroll" data-target="results-table">Смотреть таблицу</button>
             ${s.session ? '' : `<a class="btn ev-ghost" href="${cabinet()}">Мои оценки и комментарии</a>`}

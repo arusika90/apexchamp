@@ -59,7 +59,7 @@ function legend() {
   return `
     <section class="card stack" style="gap:12px">
       <h3>Как считаются места</h3>
-      <p class="small muted">Средний балл — сумма баллов всех судей, делённая на максимум. ${text}</p>
+      <p class="small muted">Средний балл равен сумме баллов всех судей, делённой на максимум. ${text}</p>
       ${rule === 'thresholds' ? `<div style="display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:6px" class="small">
         <span></span><b class="muted">1</b><b class="muted">2</b><b class="muted">3</b>
         ${CATEGORIES.map((c) => `<b>${c.name}</b>${(th[c.id] || []).map((x) => `<span>${num(x)} %</span>`).join('')}`).join('')}

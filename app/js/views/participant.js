@@ -34,8 +34,8 @@ function profileCard(me, works) {
   return `
     <section class="card stack" style="gap:12px">
       <div class="row-between"><h3>Профиль</h3><button class="btn xs" data-action="profile-edit">${I.edit}<span>Изменить</span></button></div>
-      <div class="small" style="line-height:1.7">${esc(me.name)}<br>${esc(me.insta || '—')} · ${esc(me.country || '—')}${me.email ? `<br>${esc(me.email)}` : ''}<br><span class="chip">${catName(cat)}</span></div>
-      <p class="xs muted">Имя и инстаграм видит только организатор. В общей таблице вы — номер работы.</p>
+      <div class="small" style="line-height:1.7">${esc(me.name)}<br>${esc(me.insta || '–')} · ${esc(me.country || '–')}${me.email ? `<br>${esc(me.email)}` : ''}<br><span class="chip">${catName(cat)}</span></div>
+      <p class="xs muted">Имя и инстаграм видит только организатор. В общей таблице вы идёте под номером работы.</p>
     </section>`;
 }
 
@@ -150,7 +150,7 @@ function gpCardSubmission() {
   return `
     <section class="card stack" style="gap:8px">
       <h3>Гран-при</h3>
-      <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше ${st().settings.gpMin}. Заявка не нужна: зачёт считается сам.</p>
+      <p class="small muted">Гран-при отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше ${st().settings.gpMin}. Заявка не нужна: зачёт считается сам.</p>
     </section>`;
 }
 
@@ -301,7 +301,7 @@ export function home() {
               <b>${r.title === 'gp' ? 'Гран-при' : r.title === 'vice' ? 'Вице-Гран-при' : `${g.rows.indexOf(r) + 1} место в зачёте`} · ${esc(g.block.name)}</b>
               <span class="small">${r.works.map(esc).join(' · ')} → ${num(r.sum)}${g.awarded ? '' : ' · Гран-при не определяется: мало претендентов'}</span></div>`).join('')
           : '<p class="small muted">В зачёт Гран-при попадают работы с призовыми местами. У вас их нет.</p>')
-        : '<p class="small muted">Гран-при в каждом направлении: сумма процентов призовых работ. Итог — после оглашения.</p>'}
+        : '<p class="small muted">Гран-при в каждом направлении: сумма процентов призовых работ. Итог будет после оглашения.</p>'}
       ${pub ? '<a class="small b" href="#/results">Все Гран-при</a>' : ''}
     </section>`;
 
@@ -313,7 +313,7 @@ export function home() {
       </div>
       ${pub ? '<a class="btn" href="#/results">Общая таблица</a>' : ''}
     </div>
-    ${pub ? '' : `<section class="card lemon row" style="gap:14px">${I.bell.replace('<svg', '<svg width="22" height="22"')}<div class="col" style="gap:2px"><b>Судейство идёт до ${esc(when(s.championship.deadline))}</b><span class="small">Оценки и комментарии судей появляются у работы по мере судейства. Проценты и места — ${esc(when(s.championship.announce))}, после оглашения.</span></div></section>`}
+    ${pub ? '' : `<section class="card lemon row" style="gap:14px">${I.bell.replace('<svg', '<svg width="22" height="22"')}<div class="col" style="gap:2px"><b>Судейство идёт до ${esc(when(s.championship.deadline))}</b><span class="small">Оценки и комментарии судей появляются у работы по мере судейства. Проценты и места: ${esc(when(s.championship.announce))}, после оглашения.</span></div></section>`}
     <div class="two-col">
       <div class="main stack">
         ${works.map((w) => (pub ? workPublished(w, !!ui.expanded[w.code]) : workPending(w))).join('') || '<div class="empty">У вас пока нет работ.</div>'}
@@ -336,7 +336,7 @@ export const actions = {
   'appeal-new': (el) => { ui.appealFor = el.dataset.code; rerender(); },
   'appeal-cancel': () => { ui.appealFor = null; rerender(); },
   'toggle-work': (el) => { const c = el.dataset.code; ui.expanded[c] = !ui.expanded[c]; rerender(); },
-  diploma: () => toast('PDF-дипломы появятся вместе с сервером — сейчас это демо'),
+  diploma: () => toast('PDF-дипломы появятся вместе с сервером, сейчас это демо'),
   'work-new': () => { ui.bridge = null; ui.newWork = true; rerender(); },
   'work-cancel': () => { ui.newWork = false; rerender(); },
   'video-remove': (el) => {
@@ -375,7 +375,7 @@ export const actions = {
     w.status = 'submitted';
     save();
     ui.bridge = { icon: 'ok', title: `Работа ${w.code} подана`, lead: 'До закрытия приёма её можно вернуть в черновик и заменить фото.',
-      details: ['После закрытия приёма работа уходит судьям по номеру, без имени', 'Оценки и комментарии судей появятся у вас по мере судейства', `Проценты, места и Гран-при — ${when(st().championship.announce)}, после оглашения`], detailsTitle: 'Что дальше',
+      details: ['После закрытия приёма работа уходит судьям по номеру, без имени', 'Оценки и комментарии судей появятся у вас по мере судейства', `Проценты, места и Гран-при: ${when(st().championship.announce)}, после оглашения`], detailsTitle: 'Что дальше',
       actions: [{ label: 'Подать ещё работу', action: 'work-new' }, { label: 'Готово', action: 'bridge-close', primary: true }] };
     rerender();
   },
@@ -446,7 +446,7 @@ export const changes = {
     const file = el.files && el.files[0];
     if (!w || !file) return;
     if (!file.type.startsWith('video/')) { toast('Нужен видеофайл'); return; }
-    if (file.size > VIDEO_MAX_MB * 1048576) { toast(`Видео больше ${VIDEO_MAX_MB} МБ — сожмите его или обрежьте`); return; }
+    if (file.size > VIDEO_MAX_MB * 1048576) { toast(`Видео больше ${VIDEO_MAX_MB} МБ. Сожмите его или обрежьте`); return; }
     const key = w.code + '|' + el.dataset.label;
     if (media[key]) URL.revokeObjectURL(media[key]);
     media[key] = URL.createObjectURL(file);

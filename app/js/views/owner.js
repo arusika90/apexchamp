@@ -81,14 +81,14 @@ export function console_() {
           <div class="field req"><label for="t-slug">Адрес</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="t-slug" name="slug" class="input s" required placeholder="miss-mysh-2027" style="min-width:0"><span class="small muted" style="white-space:nowrap">.apexchamp.beauty</span></div></div>
           <div class="field req"><label for="t-org">Организатор</label><input id="t-org" name="orgName" class="input s" required placeholder="Имя и фамилия"></div>
           <div class="field req"><label for="t-email">Почта организатора</label><input id="t-email" name="orgEmail" class="input s" type="email" required placeholder="org@example.com"></div>
-          <div class="field"><label for="t-plan">Тариф</label><select id="t-plan" name="plan" class="input s">${PLANS.map((p) => `<option value="${p.id}">${p.name} — ${p.desc}</option>`).join('')}</select></div>
+          <div class="field"><label for="t-plan">Тариф</label><select id="t-plan" name="plan" class="input s">${PLANS.map((p) => `<option value="${p.id}">${p.name}: ${p.desc}</option>`).join('')}</select></div>
           <div class="field"><label for="t-until">Доступ до <span class="opt">необязательно</span></label><input id="t-until" name="until" class="input s" placeholder="31 декабря 2027"></div>
           <button class="btn primary" type="submit">Создать доступ</button>
         </form>
         <section class="card stack" style="gap:8px">
           <h3>Тарифы</h3>
           ${PLANS.map((p) => `<div class="row-between small" style="padding:8px 0;border-top:1px solid var(--line)"><b>${p.name}</b><span class="muted">${p.desc}</span></div>`).join('')}
-          <p class="xs muted">Цены и лимиты — черновик для обсуждения.</p>
+          <p class="xs muted">Цены и лимиты пока черновик для обсуждения.</p>
           <a class="btn s" style="align-self:flex-start" href="#/pricing">Страница тарифов</a>
         </section>
       </aside>
@@ -143,7 +143,7 @@ export function tenant(id) {
       <aside class="side">
         <section class="card stack">
           <h3>Доступ</h3>
-          <div class="field"><label for="tn-plan">Тариф</label><select id="tn-plan" class="input" data-change="tenant-field" data-id="${t.id}" data-key="plan">${PLANS.map((p) => `<option value="${p.id}" ${p.id === t.plan ? 'selected' : ''}>${p.name} — ${p.desc}</option>`).join('')}</select></div>
+          <div class="field"><label for="tn-plan">Тариф</label><select id="tn-plan" class="input" data-change="tenant-field" data-id="${t.id}" data-key="plan">${PLANS.map((p) => `<option value="${p.id}" ${p.id === t.plan ? 'selected' : ''}>${p.name}: ${p.desc}</option>`).join('')}</select></div>
           <div class="field"><label for="tn-until">Действует до</label><input id="tn-until" class="input" value="${esc(t.until)}" data-change="tenant-field" data-id="${t.id}" data-key="until"></div>
           <div class="row-between small"><span class="muted">Статус</span>${statusChip(t)}</div>
           <p class="xs muted">После окончания срока кабинеты закрываются, публичная таблица результатов остаётся открытой.</p>

@@ -56,7 +56,7 @@ export function renderLogin(error = '') {
       <a class="row" style="gap:10px" href="#/landing" aria-label="На главную"><span class="logo-mark" style="width:44px;height:44px;border-radius:14px">${I.lash.replace('<svg', '<svg width="26" height="26"')}</span></a>
       <div class="col" style="gap:6px">
         <h1 style="font-size:28px">Вход</h1>
-        <p class="muted">Введите пароль — откроется ваш кабинет.</p>
+        <p class="muted">Введите пароль, и откроется ваш кабинет.</p>
       </div>
       <div class="field">
         <label for="gate-pass">Пароль</label>
@@ -64,7 +64,7 @@ export function renderLogin(error = '') {
         <span id="gate-err" class="small" role="alert" style="color:var(--danger);min-height:18px">${esc(error)}</span>
       </div>
       <button class="btn primary" type="submit">Войти</button>
-      <p class="xs muted">Демо-доступ: пароль совпадает с названием роли — <b data-no-i18n>organizer</b>, <b data-no-i18n>judge</b>, <b data-no-i18n>participant</b>, <b data-no-i18n>distributor</b>, <b data-no-i18n>owner</b>.</p>
+      <p class="xs muted">Демо-доступ. Пароль совпадает с названием роли: <b data-no-i18n>organizer</b>, <b data-no-i18n>judge</b>, <b data-no-i18n>participant</b>, <b data-no-i18n>distributor</b>, <b data-no-i18n>owner</b>.</p>
       <div class="row-between"><a class="small" href="#/landing">← На главную</a>${langSwitch()}</div>
     </form>
   </div>`;

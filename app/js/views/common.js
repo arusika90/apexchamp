@@ -74,7 +74,7 @@ export function header(active) {
     return `
   <header class="topbar">
     <div class="topbar-in">
-      <a class="logo" href="${siteHref('landing')}" aria-label="ApexChamp — на главную">${logoMark()}${wordmark()}</a>
+      <a class="logo" href="${siteHref('landing')}" aria-label="ApexChamp: на главную">${logoMark()}${wordmark()}</a>
       <nav class="nav site-nav" aria-label="Разделы сайта">
         ${jump('features', 'Возможности')}${jump('how', 'Как это работает')}${jump('for', 'Кому подходит')}
         <a href="${siteHref('pricing')}" class="${active === 'pricing' ? 'active' : ''}">Тарифы</a>${jump('faq', 'Вопросы')}
@@ -184,8 +184,8 @@ const STAGE_INFO = {
   },
   published: {
     title: 'Опубликовать итоги',
-    lead: 'Участники увидят проценты, места и комментарии судей. Гости — публичную таблицу.',
-    what: ['Публичная таблица по номерам работ без имён', 'Гран-при и спец-призы', 'У участников — оценки по группам критериев и комментарии «Судья N»', 'Ведомости судей закрываются для правок. Итоги можно снять с публикации'],
+    lead: 'Участники увидят проценты, места и комментарии судей. Гости увидят публичную таблицу.',
+    what: ['Публичная таблица по номерам работ без имён', 'Гран-при и спец-призы', 'Участники видят оценки по группам критериев и комментарии «Судья N»', 'Ведомости судей закрываются для правок. Итоги можно снять с публикации'],
     btn: 'Опубликовать',
   },
 };
@@ -200,7 +200,7 @@ export function stageDialog() {
     const drafts = s.works.filter((w) => w.status === 'draft').length;
     const unpaid = s.works.filter((w) => w.status !== 'draft' && partById(w.pid) && !partById(w.pid).paid && !partById(w.pid).free).length;
     if (drafts) warn.push(`Черновиков: ${drafts}. Они не поданы, и судьи их не увидят.`);
-    if (unpaid) warn.push(`Поданных работ без отметки об оплате: ${unpaid}. В судейство они попадут — проверьте оплату в «Участниках».`);
+    if (unpaid) warn.push(`Поданных работ без отметки об оплате: ${unpaid}. В судейство они попадут, проверьте оплату в «Участниках».`);
   }
   if (to === 'published') {
     const pr = progress();
@@ -304,7 +304,7 @@ export function roleModal() {
     const [, name] = ROLES.find((x) => x[0] === cur) || [cur, ROLE_NAME[cur]];
     body = `
       <button type="button" class="btn s ghost" style="align-self:flex-start;margin-left:-10px" data-action="modal-role" data-role="">${I.left}<span>Роли</span></button>
-      <div class="col" style="gap:2px"><h3>${name}</h3><span class="small muted">Выберите состояние: до, во время или после чемпионата. Внутри — описание и что посмотреть.</span></div>
+      <div class="col" style="gap:2px"><h3>${name}</h3><span class="small muted">Выберите состояние: до, во время или после чемпионата. Внутри описание и что посмотреть.</span></div>
       <div class="persona-rows">${PERSONAS[cur].map((pr, i) => {
         const pn = personaName(cur, pr);
         return `<button type="button" class="persona-row" data-action="modal-state" data-i="${i}">

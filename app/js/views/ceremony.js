@@ -35,7 +35,7 @@ export function render() {
         <h1 data-no-i18n>${esc(c.name)}</h1>
         <p class="cer-sub">${all.filter((x) => x.kind === 'nom').length} номинаций с призёрами · Гран-при: ${all.filter((x) => x.kind === 'gp').length}</p>
         <button class="btn primary cer-next" data-action="cer-next" autofocus>Начать</button>
-        <p class="cer-hint">Выведите эту вкладку на проектор. Дальше — кнопкой, пробелом или стрелкой вправо.</p>
+        <p class="cer-hint">Выведите эту вкладку на проектор. Дальше листайте кнопкой, пробелом или стрелкой вправо.</p>
       </div>
     </div>`;
   }
@@ -45,7 +45,7 @@ export function render() {
       <div class="cer-in">
         <span class="cer-kicker">Поздравляем победителей</span>
         <h1 data-no-i18n>${esc(c.name)}</h1>
-        <p class="cer-sub">Оценки и комментарии судей — в кабинете каждого участника.</p>
+        <p class="cer-sub">Оценки и комментарии судей доступны в кабинете каждого участника.</p>
         <button class="btn cer-next" data-action="cer-restart">Показать с начала</button>
       </div>
     </div>`;

@@ -28,7 +28,7 @@ const ROWS = [
 ];
 
 const check = I.check.replace('<svg', '<svg width="16" height="16"');
-const cell = (v) => (v === true ? `<span class="yes" title="Есть">${check}</span>` : v === false ? '<span class="muted" title="Нет">—</span>' : `<span class="small">${esc(v)}</span>`);
+const cell = (v) => (v === true ? `<span class="yes" title="Есть">${check}</span>` : v === false ? '<span class="muted" title="Нет">–</span>' : `<span class="small">${esc(v)}</span>`);
 const money = (n) => `<span data-no-i18n style="white-space:nowrap">${rub(n)}</span>`;
 
 function card(id, format, units) {
@@ -59,7 +59,7 @@ export function render() {
     <section class="hero stack">
       <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start">Тарифы</span>
       <h1>Тарифы: платите за размер чемпионата,<br>а не за пустые места</h1>
-      <p class="muted" style="max-width:680px;font-size:17px">Онлайн — за каждую поданную работу, офлайн — за каждого участника. Маленький чемпионат стоит мало, большой — больше. Число судей и номинаций на цену не влияет.</p>
+      <p class="muted" style="max-width:680px;font-size:17px">Онлайн платите за каждую поданную работу, офлайн за каждого участника. Маленький чемпионат стоит мало, большой дороже. Число судей и номинаций на цену не влияет.</p>
     </section>
 
     <div class="tabs" role="tablist" aria-label="Формат чемпионата">
@@ -69,11 +69,11 @@ export function render() {
 
     <section class="card stack" style="gap:12px">
       <div class="row-between">
-        <div class="col" style="gap:4px"><h3>${format === 'online' ? 'Сколько работ вы ждёте?' : 'Сколько участников вы ждёте?'}</h3><span class="small muted">${format === 'online' ? 'Работа — это одна заявка участника в одной номинации.' : 'Участник платит за билет и работает в зале; номинаций у него может быть несколько.'}</span></div>
+        <div class="col" style="gap:4px"><h3>${format === 'online' ? 'Сколько работ вы ждёте?' : 'Сколько участников вы ждёте?'}</h3><span class="small muted">${format === 'online' ? 'Работа это одна заявка участника в одной номинации.' : 'Участник платит за билет и работает в зале; номинаций у него может быть несколько.'}</span></div>
         <b style="font-size:32px" class="num"><span data-calc-units data-no-i18n>${units}</span></b>
       </div>
       <input type="range" min="10" max="300" step="5" value="${units}" data-input="pricing-units" data-format="${format}" aria-label="${format === 'online' ? 'Число работ' : 'Число участников'}" style="width:100%;accent-color:var(--brand)">
-      <span class="xs muted">${format === 'online' ? 'Платите по факту: сколько работ подали к закрытию приёма. При старте — только минимум тарифа.' : 'Платите по факту: сколько участников зарегистрировалось к началу события. При старте — только минимум тарифа.'}</span>
+      <span class="xs muted">${format === 'online' ? 'Платите по факту: сколько работ подали к закрытию приёма. При старте только минимум тарифа.' : 'Платите по факту: сколько участников зарегистрировалось к началу события. При старте только минимум тарифа.'}</span>
     </section>
 
     <div class="price-grid">${PLAN_IDS.map((id) => card(id, format, units)).join('')}</div>
@@ -82,8 +82,8 @@ export function render() {
       <section class="card stack" style="gap:8px">
         <h3>${format === 'online' ? 'Сколько это от взноса' : 'Сколько это от билета'}</h3>
         <p class="small">${format === 'online'
-    ? `При взносе 3 500–4 000 ₽ за номинацию «Полный» — это около 7 % взноса. Участник разницу не заметит, если заложить ${rub(TARIFFS.full.online.rate)} в цену участия.`
-    : `При билете 15 000–20 000 ₽ «Полный» — это 2–3 % его цены: ${rub(TARIFFS.full.offline.rate)} с участника.`}</p>
+    ? `При взносе 3 500–4 000 ₽ за номинацию «Полный» это около 7 % взноса. Участник разницу не заметит, если заложить ${rub(TARIFFS.full.online.rate)} в цену участия.`
+    : `При билете 15 000–20 000 ₽ «Полный» это 2–3 % его цены: ${rub(TARIFFS.full.offline.rate)} с участника.`}</p>
       </section>
       <section class="card stack" style="gap:8px">
         <h3>Нужен только подсчёт?</h3>
@@ -91,7 +91,7 @@ export function render() {
       </section>
       <section class="card peach stack" style="gap:8px">
         <h3>Попробовать бесплатно</h3>
-        <p class="small">Первый чемпионат до 30 работ на тарифе «Полный» — бесплатно. Хватит, чтобы провести небольшой чемпионат и посмотреть систему в деле.</p>
+        <p class="small">Первый чемпионат до 30 работ на тарифе «Полный» бесплатно. Хватит, чтобы провести небольшой чемпионат и посмотреть систему в деле.</p>
         <a class="btn s" style="align-self:flex-start" href="#/${isUnlocked() ? 'roles' : 'login'}">Открыть демо</a>
       </section>
     </div>
@@ -111,10 +111,10 @@ export function render() {
 
     <section class="card stack" style="gap:8px">
       <h3>Школам и федерациям</h3>
-      <p class="small">Проводите больше пяти чемпионатов в год или хотите свой домен и несколько организаторов? Условия обсуждаются отдельно — напишите нам.</p>
+      <p class="small">Проводите больше пяти чемпионатов в год или хотите свой домен и несколько организаторов? Условия обсуждаются отдельно, напишите нам.</p>
     </section>
 
-    <p class="xs muted">Цены — черновик для обсуждения. Оплаты в демо нет.</p>`;
+    <p class="xs muted">Цены пока черновик для обсуждения. Оплаты в демо нет.</p>`;
   return shell('pricing', body);
 }
 

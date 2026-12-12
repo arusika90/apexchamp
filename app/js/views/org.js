@@ -43,10 +43,10 @@ function costCard() {
         <div class="row-between"><span class="muted">Ставка</span><span>${money(t.rate)} ${FORMATS[format].unit}</span></div>
         <div class="row-between"><span class="muted">Минимум</span><span>${money(t.min)}</span></div>
       </div>
-      ${fixed ? '' : `<p class="xs muted">${atMin ? `Пока действует минимум: он покрывает до ${covered} ${word(covered)}. Дальше — ${money(t.rate)} ${format === 'offline' ? 'за каждого участника' : 'за каждую работу'}.` : `Ещё ${step} ${word(step)} — ${money(price(plan, format, units + step))}.`} Окончательная сумма — по числу ${format === 'offline' ? 'участников к началу события' : 'работ к закрытию приёма'}.</p>`}
+      ${fixed ? '' : `<p class="xs muted">${atMin ? `Пока действует минимум: он покрывает до ${covered} ${word(covered)}. Дальше ${money(t.rate)} ${format === 'offline' ? 'за каждого участника' : 'за каждую работу'}.` : `Ещё ${step} ${word(step)}: ${money(price(plan, format, units + step))}.`} Окончательная сумма считается по числу ${format === 'offline' ? 'участников к началу события' : 'работ к закрытию приёма'}.</p>`}
       <div class="field"><label for="cost-plan">Сменить тариф</label>
         <select id="cost-plan" class="input s" data-change="champ-plan" ${fixed ? 'disabled' : ''}>${PLAN_IDS.map((id) => `<option value="${id}" ${id === plan ? 'selected' : ''}>${TARIFFS[id].name} · ${rub(price(id, format, units))}</option>`).join('')}</select>
-        <span class="xs muted">${fixed ? 'Тариф меняется только до закрытия приёма.' : 'Цена в списке — для вашего чемпионата сейчас.'} <a href="#/pricing">Что входит в тарифы</a></span>
+        <span class="xs muted">${fixed ? 'Тариф меняется только до закрытия приёма.' : 'Цена в списке указана для вашего чемпионата сейчас.'} <a href="#/pricing">Что входит в тарифы</a></span>
       </div>
     </section>`;
 }
@@ -117,7 +117,7 @@ export function dashboard() {
           <h3>Требует внимания</h3>
           ${unfinished.length ? `<div class="attention">
             <b>${unfinished.length} ${plural(unfinished.length, 'судья не закончил', 'судьи не закончили', 'судей не закончили')}</b>
-            <span class="small muted">${unfinished.map((x) => `${esc(x.j.short)} — ${x.left}`).join(', ')}</span>
+            <span class="small muted">${unfinished.map((x) => `${esc(x.j.short)}: ${x.left}`).join(', ')}</span>
             ${pub ? '<span class="xs muted">Итоги опубликованы: их ведомости в подсчёт не вошли.</span>' : '<button class="btn xs" style="align-self:flex-start;background:#fff" data-action="remind" data-who="all">Напомнить всем</button>'}
           </div>` : ''}
           ${spread.map(({ w, r }) => `<a class="attention" style="color:var(--ink)" href="${href('org', 'work', w.code)}">
@@ -160,7 +160,7 @@ export function settings() {
           <div class="col" style="gap:4px"><h3>Формат</h3><span class="small muted">От формата зависят страница чемпионата, подача работ и цена.</span></div>
           <div class="grid-2">
             ${fmt('online', 'Онлайн', 'Участники сами загружают фото работ. Судьи оценивают из дома в течение нескольких дней.')}
-            ${fmt('offline', 'Офлайн', 'Работы выполняют в зале в день чемпионата. Номера выдаёте вы, судьи оценивают на месте, награждение — вечером.')}
+            ${fmt('offline', 'Офлайн', 'Работы выполняют в зале в день чемпионата. Номера выдаёте вы, судьи оценивают на месте, награждение вечером.')}
           </div>
         </section>
         <section class="card stack">
@@ -198,7 +198,7 @@ export function settings() {
       </div>` : tab === 'page' ? `<div class="main stack" style="max-width:820px">
         <section class="card stack">
           <div class="row-between"><h3>Страница чемпионата</h3><a class="btn s" href="#/results">Открыть страницу</a></div>
-          <p class="small muted">Страница собирается сама из названия, сроков, номинаций и оформления. До оглашения это афиша с кнопкой «Участвовать», после — итоги с Гран-при и таблицей. Ссылку на неё вы даёте участникам и гостям.</p>
+          <p class="small muted">Страница собирается сама из названия, сроков, номинаций и оформления. До оглашения это афиша с кнопкой «Участвовать», а после него итоги с Гран-при и таблицей. Ссылку на неё вы даёте участникам и гостям.</p>
           <div class="field"><label for="pg-tagline">Короткая подводка <span class="opt">необязательно</span></label><input id="pg-tagline" class="input" value="${esc(page.tagline)}" data-change="page-field" data-key="tagline"><span class="xs muted">Одна-две фразы под названием. Без неё показывается описание из вкладки «Основное».</span></div>
           <label class="check"><input type="checkbox" data-change="page-toggle" data-key="judgeApps" ${page.judgeApps ? 'checked' : ''}><span>Принимать заявки «Стать судьёй»</span></label>
           <label class="check"><input type="checkbox" data-change="page-toggle" data-key="showJudges" ${page.showJudges ? 'checked' : ''}><span>Показывать состав жюри</span></label>
@@ -206,7 +206,7 @@ export function settings() {
         <section class="card stack">
           <div class="col" style="gap:4px"><h3>Картинка в шапке</h3><span class="small muted">Выберите готовую картинку или загрузите своё фото: зал, работа-победитель прошлого года, афиша. Готовые картинки сами подстраиваются под цвет чемпионата.</span></div>
           <div class="ev-pick">
-            <button type="button" class="ev-tile ${page.picture === 'none' ? 'on' : ''}" data-action="page-picture" data-id="none" aria-pressed="${page.picture === 'none'}"><span class="ev-tile-art none">—</span><b class="xs">Без картинки</b></button>
+            <button type="button" class="ev-tile ${page.picture === 'none' ? 'on' : ''}" data-action="page-picture" data-id="none" aria-pressed="${page.picture === 'none'}"><span class="ev-tile-art none">–</span><b class="xs">Без картинки</b></button>
             ${HERO_ART.map((a) => `<button type="button" class="ev-tile ${page.picture === a.id ? 'on' : ''}" data-action="page-picture" data-id="${a.id}" aria-pressed="${page.picture === a.id}"><span class="ev-tile-art">${a.svg('pick-' + a.id)}</span><b class="xs">${a.name}</b></button>`).join('')}
             ${page.cover ? `<button type="button" class="ev-tile ${page.picture === 'photo' ? 'on' : ''}" data-action="page-picture" data-id="photo" aria-pressed="${page.picture === 'photo'}"><span class="ev-tile-art photo"><img src="${page.cover}" alt=""></span><b class="xs">Своё фото</b></button>` : ''}
             <label class="ev-tile add file-btn"><span class="ev-tile-art none">${I.plus}</span><b class="xs">${page.cover ? 'Заменить фото' : 'Загрузить своё'}</b><input type="file" accept="image/png,image/jpeg,image/webp" data-change="page-cover"></label>
@@ -264,7 +264,7 @@ export function settings() {
         </section>
       </aside></div>`;
   const body = `
-    <div class="page-head"><div class="col" style="gap:8px"><h1>Чемпионат</h1><p class="muted">Название, сроки и оформление — отдельными вкладками.</p></div></div>
+    <div class="page-head"><div class="col" style="gap:8px"><h1>Чемпионат</h1><p class="muted">Название, сроки и оформление на отдельных вкладках.</p></div></div>
     <div class="tabs">${tabs.map(([id, label]) => `<button class="tab ${tab === id ? 'active' : ''}" data-action="settings-tab" data-tab="${id}">${label}</button>`).join('')}</div>
     ${content}`;
   return shell('org/settings', body);
@@ -275,7 +275,7 @@ export function nominations() {
   const s = st();
   const body = `
     <div class="page-head">
-      <div class="col" style="gap:8px"><h1>Номинации</h1><p class="muted">Критерии, максимумы баллов, судьи и ракурсы фото — отдельно для каждой номинации.</p></div>
+      <div class="col" style="gap:8px"><h1>Номинации</h1><p class="muted">Критерии, максимумы баллов, судьи и ракурсы фото настраиваются отдельно для каждой номинации.</p></div>
       <button class="btn primary" data-action="nom-new">${I.plus}<span>Добавить номинацию</span></button>
     </div>
     ${ui.setupNomForm ? `<form class="card stack" data-form="setup-nom" style="border:2px solid var(--brand)">
@@ -382,7 +382,7 @@ export function nomination(id) {
               <b style="color:${max === 100 ? 'var(--ok)' : 'var(--info)'}">Максимум на судью: ${num(max)} ${plural(max, 'балл', 'балла', 'баллов')}</b>
               <span class="small">${isSplit(n) ? `Процент работы = сумма средних по каждому критерию ÷ ${num(max)}` : `Процент работы = сумма баллов всех судей ÷ (число судей × ${num(max)})`}. Штраф не уводит итог судьи ниже нуля.</span>
             </div>
-            ${max === 100 ? '' : '<span class="small">Можно и не 100 — процент всё равно считается верно</span>'}
+            ${max === 100 ? '' : '<span class="small">Можно и не 100, процент всё равно считается верно</span>'}
           </div>
         </section>
         ${splitCard}
@@ -390,7 +390,7 @@ export function nomination(id) {
       <aside class="side">
         <section class="card stack" style="gap:12px">
           <h3>Судьи номинации</h3>
-          <p class="small muted">${offline ? 'Каждый отмеченный судья обязан оценить свои критерии во всех работах номинации.' : 'Каждый отмеченный судья оценивает все работы номинации целиком. Не закончил — снимите отметку, его оценки не войдут в подсчёт.'} Если судья связан с участником, не назначайте его на эту номинацию.</p>
+          <p class="small muted">${offline ? 'Каждый отмеченный судья обязан оценить свои критерии во всех работах номинации.' : 'Каждый отмеченный судья оценивает все работы номинации целиком. Если не закончил, снимите отметку, и его оценки не войдут в подсчёт.'} Если судья связан с участником, не назначайте его на эту номинацию.</p>
           <div class="col" style="gap:8px">
             ${s.judges.map((j) => `<label class="check small"><input type="checkbox" ${n.judgeIds.includes(j.id) ? 'checked' : ''} data-change="nom-judge" data-nom="${esc(id)}" data-judge="${j.id}">${esc(j.name)}</label>`).join('')}
           </div>
@@ -398,8 +398,8 @@ export function nomination(id) {
         <section class="card stack" style="gap:12px">
           <h3>Что сдаёт участник</h3>
           <div class="field"><label for="n-photos">Ракурсы фото через запятую</label><textarea id="n-photos" class="input" style="min-height:90px" data-change="nom-field" data-nom="${esc(id)}" data-field="photos">${esc(n.photos.join(', '))}</textarea></div>
-          <div class="field"><label for="n-videos">Видео через запятую</label><textarea id="n-videos" class="input" style="min-height:60px" data-change="nom-field" data-nom="${esc(id)}" data-field="videos" placeholder="Пусто — видео не нужно">${esc((n.videos || []).join(', '))}</textarea></div>
-          <p class="xs muted">Судья видит эти списки как чек-лист. Нет ракурса — 0 по критерию.</p>
+          <div class="field"><label for="n-videos">Видео через запятую</label><textarea id="n-videos" class="input" style="min-height:60px" data-change="nom-field" data-nom="${esc(id)}" data-field="videos" placeholder="Пусто, если видео не нужно">${esc((n.videos || []).join(', '))}</textarea></div>
+          <p class="xs muted">Судья видит эти списки как чек-лист. Нет ракурса, значит 0 по критерию.</p>
         </section>
       </aside>
     </div>`;
@@ -440,7 +440,7 @@ function judgeForm(j) {
             <div class="field"><label for="nj-country">Страна <span class="opt">необязательно</span></label><input id="nj-country" name="country" class="input" value="${v('country')}"></div>
           </div>
           <div class="field"><label for="nj-title">Регалии одной строкой <span class="opt">необязательно</span></label><input id="nj-title" name="title" class="input" maxlength="80" placeholder="Тренер, призёр чемпионатов, 10 лет в профессии" value="${v('title')}"></div>
-          <div class="field"><label for="nj-bio">О судье <span class="opt">необязательно</span></label><textarea id="nj-bio" name="bio" class="input" style="min-height:90px" placeholder="Опыт, школа, достижения — два-три предложения">${v('bio')}</textarea><span class="xs muted">Фото, регалии и описание видят гости на странице чемпионата. Почту не видит никто, кроме вас.</span></div>
+          <div class="field"><label for="nj-bio">О судье <span class="opt">необязательно</span></label><textarea id="nj-bio" name="bio" class="input" style="min-height:90px" placeholder="Опыт, школа, достижения: два-три предложения">${v('bio')}</textarea><span class="xs muted">Фото, регалии и описание видят гости на странице чемпионата. Почту не видит никто, кроме вас.</span></div>
         </div>
       </div>
       <div class="field req"><span class="label">Номинации, которые судит</span>
@@ -479,7 +479,7 @@ export function judges() {
     const total = x.assigned - x.recused;
     return `<tr data-search="${esc((j.name + ' ' + j.country + ' ' + noms.map((n) => n.name).join(' ')).toLowerCase())}" data-tags="${x.left ? 'todo' : 'done'} ${j.invite && !j.invite.confirmed ? 'unconfirmed' : 'confirmed'} ${noms.map((n) => 'block-' + n.block).join(' ')}">
       <td><div class="row" style="gap:10px;flex-wrap:nowrap">${judgeFace(j)}<div><b>${esc(j.name)}</b><div class="xs muted">${esc(j.country)}</div>${j.title ? `<div class="xs muted" data-no-i18n>${esc(j.title)}</div>` : ''}${j.photo && j.bio ? '' : `<div class="xs" style="color:var(--warn)">${j.photo ? 'нет описания' : j.bio ? 'нет фото' : 'нет фото и описания'}</div>`}</div></div></td>
-      <td class="small">${noms.map((n) => esc(n.name)).join(', ') || '—'}</td>
+      <td class="small">${noms.map((n) => esc(n.name)).join(', ') || '–'}</td>
       <td>${inviteChip('judge', j)}</td>
       <td class="num">${x.sent} из ${total}${x.draft ? ` <span class="xs" style="color:var(--warn)">· ${x.draft} в черновике</span>` : ''}${x.recused ? ` <span class="xs muted">· ${x.recused} отвод</span>` : ''}</td>
       <td style="min-width:120px">${bar(total ? x.sent / total : 0, x.left ? 'warn' : 'ok')}</td>
@@ -519,11 +519,11 @@ export function participants() {
     return `<tr data-search="${esc((p.name + ' ' + p.insta + ' ' + p.country + ' ' + works.map((w) => w.code).join(' ')).toLowerCase())}" data-tags="${cats.map((c) => 'cat-' + c).join(' ')} ${p.cat ? 'cat-' + p.cat : ''} ${payTag} ${p.invite && !p.invite.confirmed ? 'unconfirmed' : 'confirmed'}">
       <td><b>${esc(p.name)}</b><div class="xs muted">${esc(p.insta)}</div></td>
       <td class="small">${esc(p.country)}</td>
-      <td class="small">${works.map((w) => `<a href="${href('org', 'work', w.code)}">${esc(w.code)}</a>${(w.status || 'submitted') === 'draft' ? ' <span class="xs muted">черновик</span>' : ''}`).join(', ') || '<span class="muted">—</span>'}</td>
+      <td class="small">${works.map((w) => `<a href="${href('org', 'work', w.code)}">${esc(w.code)}</a>${(w.status || 'submitted') === 'draft' ? ' <span class="xs muted">черновик</span>' : ''}`).join(', ') || '<span class="muted">–</span>'}</td>
       <td>${cats.map((c) => `<span class="chip">${catName(c)}</span>`).join(' ') || (p.cat ? `<span class="chip">${catName(p.cat)}</span>` : '')}</td>
       <td>${p.free ? '<span class="chip peach">бесплатно</span>' : p.paid ? '<span class="chip ok">оплачено</span>' : `<button class="btn xs" data-action="mark-paid" data-id="${p.id}">Отметить оплату</button>`}</td>
       <td>${inviteChip('part', p)}</td>
-      <td class="small">${(() => { const g = grandPrixAll().filter((x) => x.rows.some((r) => r.p.id === p.id)).map((x) => ({ gp: '<b>Гран-при</b> ', vice: '<b>Вице-Гран-при</b> ' }[x.rows.find((r) => r.p.id === p.id).title] || '') + esc(x.block.name.toLowerCase())); return g.length ? g.join('<br>') : '<span class="muted">—</span>'; })()}</td>
+      <td class="small">${(() => { const g = grandPrixAll().filter((x) => x.rows.some((r) => r.p.id === p.id)).map((x) => ({ gp: '<b>Гран-при</b> ', vice: '<b>Вице-Гран-при</b> ' }[x.rows.find((r) => r.p.id === p.id).title] || '') + esc(x.block.name.toLowerCase())); return g.length ? g.join('<br>') : '<span class="muted">–</span>'; })()}</td>
       <td><button class="btn xs ghost" data-action="impersonate" data-role="part" data-id="${p.id}">Войти как</button></td>
     </tr>`;
   }).join('');
@@ -534,7 +534,7 @@ export function participants() {
     </div>
     ${ui.hallWork ? `
     <form class="card stack" data-form="hall-work" style="border:2px solid var(--brand)">
-      <div class="row-between"><div class="col" style="gap:4px"><h3>Работа в зале</h3><span class="small muted">Участник пришёл с моделью: выберите его и номинацию — система выдаст номер работы. Фото не нужны, судьи оценивают на месте.</span></div><button class="btn xs ghost" type="button" data-action="hall-cancel">Отмена</button></div>
+      <div class="row-between"><div class="col" style="gap:4px"><h3>Работа в зале</h3><span class="small muted">Участник пришёл с моделью: выберите его и номинацию, и система выдаст номер работы. Фото не нужны, судьи оценивают на месте.</span></div><button class="btn xs ghost" type="button" data-action="hall-cancel">Отмена</button></div>
       <div class="grid-3">
         <div class="field req"><label for="hw-part">Участник</label><select id="hw-part" name="pid" class="input" required>${s.participants.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
         <div class="field req"><label for="hw-nom">Номинация</label><select id="hw-nom" name="nomId" class="input" required>${s.nominations.map((n) => `<option value="${n.id}">${esc(n.name)}</option>`).join('')}</select></div>
@@ -585,7 +585,7 @@ export function work(code) {
     ? '<span class="muted" title="Этот критерий оценивают другие судьи">·</span>'
     : sh && sh.status !== 'recused'
     ? `<input class="input s num" style="width:64px;height:36px;font-size:15px" inputmode="decimal" value="${val == null ? '' : num(val)}" data-change="org-score" data-code="${esc(code)}" data-judge="${jid}" data-crit="${esc(critId)}" aria-label="Оценка" ${locked ? 'disabled' : ''}>`
-    : '<span class="muted">—</span>');
+    : '<span class="muted">–</span>');
 
   const groupRows = groupsOf(n).map((g) => `
     <tr><td colspan="${cols.length + 2}" style="background:var(--bg);padding:8px 24px"><span class="group-title">${esc(g.name)}</span></td></tr>
@@ -609,7 +609,7 @@ export function work(code) {
     <div class="grid-4">
       <section class="card kpi"><span class="label">Средний балл</span><span class="value">${pct(r.pct)}</span><span class="small muted">${r.sent} из ${r.of} ${plural(r.of, 'судьи', 'судей', 'судей')} отправили</span></section>
       <section class="card kpi"><span class="label">Место</span><div class="mt-8">${placeChip(pl.place, pl.manual)}</div></section>
-      <section class="card kpi"><span class="label">Разброс оценок</span><span class="value" style="color:${r.spread > 0.25 ? 'var(--danger)' : 'var(--ink)'}">${r.sent >= 2 ? `${num(Math.min(...r.totals))}–${num(Math.max(...r.totals))}` : '—'}</span><span class="small muted">из ${num(r.max)} баллов</span></section>
+      <section class="card kpi"><span class="label">Разброс оценок</span><span class="value" style="color:${r.spread > 0.25 ? 'var(--danger)' : 'var(--ink)'}">${r.sent >= 2 ? `${num(Math.min(...r.totals))}–${num(Math.max(...r.totals))}` : '–'}</span><span class="small muted">из ${num(r.max)} баллов</span></section>
       <section class="card stack" style="gap:8px">
         <label class="label" for="override">Назначить место вручную</label>
         <select id="override" class="input s" data-change="override" data-code="${esc(code)}">
@@ -632,13 +632,13 @@ export function work(code) {
       </section>`;
     })()}
     <section class="card flat">
-      <div class="section-title"><h3>Ведомости судей</h3><span class="small muted">${locked ? 'Итоги опубликованы — правка закрыта' : s.championship.stage === 'published' ? 'Идёт апелляция: оценку можно исправить, правка останется в истории, места пересчитаются' : `Организатор может исправить любую оценку. ${{ none: 'Уведомлений нет, правка останется в истории.', participant: 'Участник увидит отметку об изменении.', judge: 'Судья увидит отметку об изменении.' }[editNoticeTo()]}`}</span></div>
+      <div class="section-title"><h3>Ведомости судей</h3><span class="small muted">${locked ? 'Итоги опубликованы, правка закрыта' : s.championship.stage === 'published' ? 'Идёт апелляция: оценку можно исправить, правка останется в истории, места пересчитаются' : `Организатор может исправить любую оценку. ${{ none: 'Уведомлений нет, правка останется в истории.', participant: 'Участник увидит отметку об изменении.', judge: 'Судья увидит отметку об изменении.' }[editNoticeTo()]}`}</span></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Критерий</th><th>Макс</th>${cols.map(({ j }) => `<th style="text-transform:none;letter-spacing:0">${esc(j.short)}</th>`).join('')}</tr></thead>
         <tbody>
           ${groupRows}
           <tr><td><b class="small" style="color:var(--danger)">Штраф</b></td><td class="small muted">−${n.penaltyMax}</td>${cols.map(({ j, sh }) => `<td>${cell(j.id, sh, 'pen', sh?.pen ?? 0)}</td>`).join('')}</tr>
-          <tr><td><b>Итого</b></td><td class="small muted num">${num(r.max)}</td>${cols.map(({ j, sh }) => `<td class="b num">${sh && sh.status !== 'recused' ? num(sheetTotal(sh, n, j.id)) : '—'}</td>`).join('')}</tr>
+          <tr><td><b>Итого</b></td><td class="small muted num">${num(r.max)}</td>${cols.map(({ j, sh }) => `<td class="b num">${sh && sh.status !== 'recused' ? num(sheetTotal(sh, n, j.id)) : '–'}</td>`).join('')}</tr>
           <tr><td class="small muted">Статус</td><td></td>${cols.map(({ j, sh }) => `<td>${statusChip(sh)}${sh && sh.status === 'draft' ? `<div class="xs muted">${filledCount(sh, n, j.id)} из ${critsOf(n, j.id).length}</div>` : ''}</td>`).join('')}</tr>
         </tbody>
       </table></div>
@@ -679,7 +679,7 @@ export function places() {
 
   const body = `
     <div class="page-head">
-      <div class="col" style="gap:8px"><h1>Места и Гран-при</h1><p class="muted">Правила — настройка чемпионата: у каждого организатора свои. Всё пересчитывается сразу.</p></div>
+      <div class="col" style="gap:8px"><h1>Места и Гран-при</h1><p class="muted">Правила задаются в настройках чемпионата: у каждого организатора свои. Всё пересчитывается сразу.</p></div>
       <a class="btn" href="#/org/ceremony">${I.trophy}<span>Экран церемонии</span></a>
       ${pubBtn()}
     </div>
@@ -696,8 +696,8 @@ export function places() {
             <span class="xs muted">По баллам: лучшая работа берёт место, следующие сдвигаются ниже.</span></div>
         </section>` : ''}
         ${set.placeRule !== 'manual' ? `<section class="card stack" style="gap:8px"><b class="small">Если у работ одинаковый процент</b>
-          <div class="tabs"><button class="tab s ${set.tieBreak !== 'share' ? 'active' : ''}" data-action="set-tiebreak" data-v="technique">Выше — у кого больше за технику</button><button class="tab s ${set.tieBreak === 'share' ? 'active' : ''}" data-action="set-tiebreak" data-v="share">Делят место</button></div>
-          <span class="xs muted">Критерии техники отмечаются в каждой номинации. Если и техника равна — место делят.</span></section>` : ''}
+          <div class="tabs"><button class="tab s ${set.tieBreak !== 'share' ? 'active' : ''}" data-action="set-tiebreak" data-v="technique">Выше тот, у кого больше за технику</button><button class="tab s ${set.tieBreak === 'share' ? 'active' : ''}" data-action="set-tiebreak" data-v="share">Делят место</button></div>
+          <span class="xs muted">Критерии техники отмечаются в каждой номинации. Если и техника равна, место делят.</span></section>` : ''}
         ${set.placeRule === 'ranking' ? `<section class="card stack"><h3>Минимальный процент для места</h3><div class="row"><input class="input num" inputmode="decimal" value="${num(set.rankMin)}" data-change="setting" data-key="rankMin" aria-label="Минимальный процент"><span class="muted">%</span></div></section>` : ''}
         <section class="card stack">
           <h3>Что получится</h3>
@@ -723,7 +723,7 @@ export function places() {
         ${gpBlocksCard(gp, { showAll: true })}
         <section class="card stack" style="gap:10px">
           <h3>Правила Гран-при</h3>
-          <p class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше заданного минимума.</p>
+          <p class="small muted">Гран-при присуждается отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше заданного минимума.</p>
           <div class="field"><label for="gp-min">Минимум претендентов</label><input id="gp-min" class="input num" style="width:100%" value="${set.gpMin ?? 3}" data-change="setting" data-key="gpMin"></div>
           <div class="field"><label for="gp-vice">Вице-Гран-при</label><select id="gp-vice" class="input" data-change="rule" data-key="gpVice" data-num="1">${[[0, 'Нет'], [1, 'Одно'], [2, 'Два']].map(([v, t]) => `<option value="${v}" ${Number(set.gpVice || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         </section>
@@ -742,9 +742,9 @@ function rulesCard(set) {
           <h3>Правила судейства</h3>
           <div class="field"><label for="r-edit">Судья хочет изменить отправленную оценку</label>
             <select id="r-edit" class="input" data-change="rule" data-key="judgeEdit">${opt('judgeEdit', 'ask', 'Просит организатора, правят вместе')}${opt('judgeEdit', 'self', 'Правит сам до конца судейства')}</select></div>
-          <div class="field"><label for="r-notice">Организатор изменил оценку — кому сообщить</label>
+          <div class="field"><label for="r-notice">Кому сообщить, если организатор изменил оценку</label>
             <select id="r-notice" class="input" data-change="rule" data-key="editNotice">${opt('editNotice', 'auto', `По формату: ${offline ? 'сейчас участнику' : 'сейчас никому'}`)}${opt('editNotice', 'none', 'Никому')}${opt('editNotice', 'participant', 'Участнику')}${opt('editNotice', 'judge', 'Судье')}</select>
-            <span class="xs muted">По формату: офлайн — участнику, онлайн — никому. История правок у организатора есть всегда.</span></div>
+            <span class="xs muted">По формату: офлайн участнику, онлайн никому. История правок у организатора есть всегда.</span></div>
           <label class="check small"><input type="checkbox" ${set.appeals !== false ? 'checked' : ''} data-change="rule" data-key="appeals">Участник может оспорить оценку</label>
           ${set.appeals !== false ? `<div class="field"><label for="r-days">Онлайн: дней на апелляцию после оглашения</label><input id="r-days" class="input num" style="width:100%" value="${set.appealDays ?? 3}" data-change="setting" data-key="appealDays">
             <span class="xs muted">Офлайн апелляцию подают сразу, как только работу оценили, и до оглашения.</span></div>` : ''}
@@ -798,7 +798,7 @@ export const actions = {
   'champ-logo-remove': () => { st().championship.logo = null; save(); toast('Логотип убран'); rerender(); },
   'mark-paid': (el) => { const p = partById(el.dataset.id); if (p) { p.paid = true; save(); toast(`Оплата отмечена: ${p.name}`); rerender(); } },
   remind: (el) => toast(el.dataset.who === 'all' ? 'Напоминание отправлено всем, кто не закончил' : `Напоминание отправлено: ${el.dataset.who}`),
-  'demo-only': () => toast('Импорт появится вместе с сервером — сейчас это демо'),
+  'demo-only': () => toast('Импорт появится вместе с сервером, сейчас это демо'),
   'add-crit': (el) => {
     const n = nomById(el.dataset.nom);
     const last = n.criteria[n.criteria.length - 1];
@@ -881,7 +881,7 @@ function savePage(next, okText) {
   const c = st().championship;
   const prev = c.page;
   c.page = next;
-  try { localStorage.setItem('predragovic.state', JSON.stringify(st())); toast(okText); } catch (e) { c.page = prev; toast('Не хватило места в браузере. В демо картинки хранятся прямо в нём — уберите часть фото'); }
+  try { localStorage.setItem('predragovic.state', JSON.stringify(st())); toast(okText); } catch (e) { c.page = prev; toast('Не хватило места в браузере. В демо картинки хранятся прямо в нём, уберите часть фото'); }
   rerender();
 }
 
@@ -1061,7 +1061,7 @@ export const changes = {
     const c = n.criteria[Number(el.dataset.i)];
     if (el.dataset.field === 'max') {
       const v = parseNum(el.value);
-      if (!el.value.trim() || v == null || v <= 0) { toast('Максимум — положительное число'); rerender(); return; }
+      if (!el.value.trim() || v == null || v <= 0) { toast('Максимум должен быть положительным числом'); rerender(); return; }
       const top = Math.max(0, ...sheetsOfNom(n.id).map((sh) => Number(sh.v?.[c.id]) || 0));
       if (v < top) { toast(`Судьи уже ставили по этому критерию до ${num(top)}. Максимум не может быть меньше`); rerender(); return; }
       c.max = v;
@@ -1135,7 +1135,7 @@ export const changes = {
     if (!el.value.trim()) { toast('Оценка не может быть пустой. Чтобы обнулить, поставьте 0'); rerender(); return; }
     if (v == null || v < min || v > max) { toast(`Допустимо от ${num(min)} до ${num(max)}`); rerender(); return; }
     const half = crit !== 'pen' && n.criteria.find((c) => c.id === crit)?.half;
-    if (v % (half ? 0.5 : 1) !== 0) { toast(half ? 'Шаг — 0,5 балла' : 'В этом критерии только целые баллы'); rerender(); return; }
+    if (v % (half ? 0.5 : 1) !== 0) { toast(half ? 'Шаг 0,5 балла' : 'В этом критерии только целые баллы'); rerender(); return; }
     const from = crit === 'pen' ? sh.pen : sh.v[crit];
     if (from === v) return;
     if (crit === 'pen') sh.pen = v; else sh.v[crit] = v;
@@ -1146,10 +1146,10 @@ export const changes = {
   },
   th: (el) => {
     const v = parseNum(el.value);
-    if (!el.value.trim() || v == null || v < 0 || v > 100) { toast('Порог — от 0 до 100'); rerender(); return; }
+    if (!el.value.trim() || v == null || v < 0 || v > 100) { toast('Порог от 0 до 100'); rerender(); return; }
     const row = [...st().settings.thresholds[el.dataset.cat]];
     row[Number(el.dataset.i)] = v;
-    if (row[0] < row[1] || row[1] < row[2]) { toast('Порог 1 места не может быть ниже порога 2 места, а 2 места — ниже 3'); rerender(); return; }
+    if (row[0] < row[1] || row[1] < row[2]) { toast('Порог 1 места не может быть ниже порога 2 места, а 2 места ниже 3'); rerender(); return; }
     st().settings.thresholds[el.dataset.cat][Number(el.dataset.i)] = v;
     save();
     rerender();

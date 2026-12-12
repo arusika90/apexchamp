@@ -82,7 +82,7 @@ export function list() {
     <section class="hero stack">
       <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start">Исследования</span>
       <h1>На чём основаны решения</h1>
-      <p class="muted" style="max-width:680px;font-size:17px">Рынок, конкуренты, практика других чемпионатов и голоса участников. Каждый вывод — со ссылкой на источник. Материалы на русском.</p>
+      <p class="muted" style="max-width:680px;font-size:17px">Рынок, конкуренты, практика других чемпионатов и голоса участников. Каждый вывод со ссылкой на источник. Материалы на русском.</p>
     </section>
     ${tags.map((tag) => `
       <section class="stack" style="gap:12px">

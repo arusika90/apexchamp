@@ -40,17 +40,17 @@ const ROUTES = { landing: landing.render, pricing: pricing.render };
 // Заголовок и описание для поиска. Заголовок — до 60 знаков, описание — до 155.
 const META = {
   landing: {
-    ru: ['ApexChamp — платформа для судейства бьюти-чемпионатов', 'Онлайн- и офлайн-чемпионаты по наращиванию ресниц, бровям и ногтям: приём работ с фото, слепое судейство, автоподсчёт мест и Гран-при. Демо без регистрации.'],
+    ru: ['ApexChamp: платформа для судейства бьюти-чемпионатов', 'Онлайн- и офлайн-чемпионаты по наращиванию ресниц, бровям и ногтям: приём работ с фото, слепое судейство, автоподсчёт мест и Гран-при. Демо без регистрации.'],
     en: ['Lash & Beauty Competition Judging Software | ApexChamp', 'Collect photo entries, run blind judging by criteria and get scores, places and Grand Prix calculated automatically. For lash, brow, nail and PMU events.'],
     es: ['Software para campeonatos de pestañas y belleza | ApexChamp', 'Inscripciones con fotos, jurado a ciegas por criterios y cálculo automático de puntos, puestos y Gran Premio. Pestañas, cejas, uñas y micropigmentación.'],
   },
   pricing: {
-    ru: ['Тарифы ApexChamp — цена платформы для бьюти-чемпионатов', 'От 2 900 ₽ за чемпионат: онлайн — от 50 ₽ за работу, офлайн — от 50 ₽ за участника. Первый чемпионат до 30 работ — бесплатно.'],
+    ru: ['Тарифы ApexChamp: цена платформы для бьюти-чемпионатов', 'От 2 900 ₽ за чемпионат: онлайн от 50 ₽ за работу, офлайн от 50 ₽ за участника. Первый чемпионат до 30 работ бесплатно.'],
     en: ['Pricing | ApexChamp beauty competition software', 'From 2,900 ₽ per championship: pay per entry online or per participant on-site. Your first championship of up to 30 entries is free.'],
     es: ['Precios | ApexChamp, software para campeonatos de belleza', 'Desde 2 900 ₽ por campeonato: pagas por trabajo online o por participante presencial. Tu primer campeonato de hasta 30 trabajos es gratis.'],
   },
 };
-const OG_ALT = { ru: 'ApexChamp — платформа для судейства бьюти-чемпионатов', en: 'ApexChamp — judging software for beauty competitions', es: 'ApexChamp — software para campeonatos de belleza' };
+const OG_ALT = { ru: 'ApexChamp: платформа для судейства бьюти-чемпионатов', en: 'ApexChamp: judging software for beauty competitions', es: 'ApexChamp: software para campeonatos de belleza' };
 
 const dir = (lang, route) => `${lang === 'ru' ? '' : lang + '/'}${route === 'pricing' ? 'pricing/' : ''}`;
 const abs = (lang, route) => SITE + dir(lang, route);
@@ -214,6 +214,6 @@ fs.writeFileSync(path.join(APP, '404.html'), `<!doctype html>
 
 console.log(`страниц: ${written.length} (${written.join(', ')}), sitemap.xml, robots.txt, site.webmanifest, 404.html`);
 for (const [route, byLang] of Object.entries(META)) for (const [lang, [t, d]] of Object.entries(byLang)) {
-  if (t.length > 60 || d.length > 160) console.log(`длинно: ${route}/${lang} — заголовок ${t.length}, описание ${d.length}`);
+  if (t.length > 60 || d.length > 160) console.log(`длинно: ${route}/${lang}: заголовок ${t.length}, описание ${d.length}`);
 }
 if (leftovers.length) { console.log('остался русский текст:\n' + leftovers.join('\n')); process.exitCode = 1; }

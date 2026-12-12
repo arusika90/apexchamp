@@ -68,11 +68,11 @@ function stepBody(step) {
         ${CATEGORIES.map((cat) => `<b>${cat.name}</b>${[0, 1, 2].map((i) => `<input class="input s num" style="width:100%" inputmode="decimal" value="${num(set.thresholds[cat.id][i])}" data-change="th" data-cat="${cat.id}" data-i="${i}" aria-label="${cat.name}, ${i + 1} место">`).join('')}`).join('')}
       </div>
       <p class="small muted">Если на одно место претендуют несколько работ, места распределяются по баллам.</p>
-      <div class="col" style="gap:6px;padding:14px;border-radius:14px;background:var(--fill);max-width:560px"><b class="small">Гран-при</b><span class="small muted">Гран-при — отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх.</span></div>`;
+      <div class="col" style="gap:6px;padding:14px;border-radius:14px;background:var(--fill);max-width:560px"><b class="small">Гран-при</b><span class="small muted">Гран-при присуждается отдельно в каждом направлении. Считается сумма процентов призовых работ участника в направлении. Определяется, если претендентов не меньше трёх.</span></div>`;
   }
   return `
     <h2>Всё готово к приёму работ</h2>
-    <p class="muted">Проверьте и откройте приём. После этого участники смогут подавать работы, а вы — приглашать судей и участников.</p>
+    <p class="muted">Проверьте и откройте приём. После этого участники смогут подавать работы, а вы сможете приглашать судей и участников.</p>
     <div class="grid-2">
       <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--fill)"><span class="label">Чемпионат</span><b>${esc(c.name)}</b><span class="small muted">${esc(c.about || 'Без описания')}</span></div>
       <div class="col" style="gap:6px;padding:16px;border-radius:14px;background:var(--fill)"><span class="label">Сроки</span><span class="small">Приём до <b>${esc(when(c.submitUntil))}</b></span><span class="small">Судейство до <b>${esc(when(c.deadline))}</b></span><span class="small">Оглашение <b>${esc(when(c.announce))}</b></span></div>

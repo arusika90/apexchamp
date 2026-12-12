@@ -6,12 +6,12 @@ export function esc(s) {
 
 // Доля 0..1 → «71,38 %». Округление до сотых.
 export function pct(p, d = 2) {
-  if (p == null || Number.isNaN(p)) return '—';
+  if (p == null || Number.isNaN(p)) return '–';
   return (Math.round(p * 100 * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',') + ' %';
 }
 
 export function num(x) {
-  if (x == null || x === '' || Number.isNaN(Number(x))) return '—';
+  if (x == null || x === '' || Number.isNaN(Number(x))) return '–';
   const r = Math.round(Number(x) * 100) / 100;
   return String(r).replace('.', ',').replace('-', '−');
 }
@@ -120,7 +120,7 @@ export function bar(frac, cls = '') {
 }
 
 export function placeChip(place, manual = false) {
-  if (place == null) return '<span class="place p0">—</span>';
+  if (place == null) return '<span class="place p0">–</span>';
   if (place >= 1 && place <= 3) return `<span class="place p${place}">${place} место${manual ? ' · решение оргкомитета' : ''}</span>`;
   return `<span class="place p0">без места${manual ? ' · решение оргкомитета' : ''}</span>`;
 }

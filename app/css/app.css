@@ -726,3 +726,11 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .inside-media .browser { left: 6%; right: auto; width: 88%; bottom: -5%; }
 .inside-media .pb, .inside-media.at-c .pb { left: 5%; right: auto; top: auto; bottom: 7%; }
 @media (max-width: 860px) { .inside-media { aspect-ratio: 5 / 4; } .inside-media .phone { width: 40%; bottom: -14%; } .inside-media .browser { width: 92%; left: 4%; bottom: 8%; } }
+
+/* Первый экран: фото судьи в зале, поверх него её экран с ведомостью и плашки */
+.hero-demo.with-photo { display: block; position: relative; aspect-ratio: 4 / 5; max-width: 440px; width: 100%; margin-left: auto; padding: 0; }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 20%; border-radius: 28px; box-shadow: 0 24px 60px rgba(31, 12, 20, .35); }
+.hero-demo.with-photo .phone { position: absolute; right: -9%; bottom: -18%; width: 43%; transform: none; }
+.hero-demo.with-photo .pa { left: -7%; top: 9%; }
+.hero-demo.with-photo .pb { left: -7%; right: auto; bottom: 9%; }
+@media (max-width: 860px) { .hero-demo.with-photo { margin: 22px auto 0; max-width: 400px; } .hero-demo.with-photo .pa, .hero-demo.with-photo .pb { left: -2%; } .hero-demo.with-photo .phone { right: -2%; width: 44%; } }

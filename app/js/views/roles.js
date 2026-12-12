@@ -26,7 +26,7 @@ export function register() {
         <div class="field">
           <label for="r-cat">Категория</label>
           <select id="r-cat" name="cat" class="input">${CATEGORIES.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
-          <span class="xs muted">Юниор — до 1,5 лет в профессии, мастер — до 3 лет, эксперт — от 3 лет или преподаёт. Организатор может уточнить категорию.</span>
+          <span class="xs muted">Юниор: до 1,5 лет в профессии, мастер: до 3 лет, эксперт: от 3 лет или преподаёт. Организатор может уточнить категорию.</span>
         </div>
         <label class="check small"><input type="checkbox" required>Согласна на обработку данных и публикацию фото работ после оглашения</label>
         <div class="row"><button class="btn primary" type="submit">Создать аккаунт</button><a class="btn" href="#/results">Отмена</a></div>
@@ -34,7 +34,7 @@ export function register() {
       <aside class="side">
         <section class="card peach stack" style="gap:8px">
           <h3>Что дальше</h3>
-          <p class="small">После регистрации вы попадёте в кабинет. Пока идёт приём работ, там можно подать работу в номинацию и получить её номер. После оглашения — увидеть проценты, место и комментарии судей.</p>
+          <p class="small">После регистрации вы попадёте в кабинет. Пока идёт приём работ, там можно подать работу в номинацию и получить её номер. А после оглашения увидеть проценты, место и комментарии судей.</p>
         </section>
       </aside>
     </div>`;
@@ -75,7 +75,7 @@ export function render() {
         ${card('owner', 'var(--lemon)', 'var(--brand-ink)', I.star, 'Владелец платформы', 'Все чемпионаты, организаторы и доступы. Продаёт аренду платформы.')}
         ${card('dist', 'var(--peach)', 'var(--brand-ink)', I.users, 'Дистрибьютор', 'Продаёт платформу на своём рынке: организаторы, чемпионаты и баланс активаций.')}
         ${card('designer', 'var(--peach)', 'var(--brand)', I.palette, 'Дизайн-система', 'Цвета, шрифты и компоненты, из которых собран интерфейс.')}
-        ${card('researcher', 'var(--info-bg)', 'var(--info)', I.search, 'Исследователь', 'Рынок, конкуренты и практика чемпионатов — с источниками.')}
+        ${card('researcher', 'var(--info-bg)', 'var(--info)', I.search, 'Исследователь', 'Рынок, конкуренты и практика чемпионатов, всё с источниками.')}
       </div>
 
       <section class="card row-between" style="padding:16px 24px">
