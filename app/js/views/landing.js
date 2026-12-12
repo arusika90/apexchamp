@@ -90,8 +90,11 @@ const COMPARE = [
 
 // Плашка поверх снимка: один результат, который важен человеку на этом экране.
 const pill = (icon, text, value, cls = '') => `<span class="shot-pill ${cls}"><span class="shot-pill-ic">${icon}</span><b>${text}</b>${value ? `<span class="shot-pill-val">${value}</span>` : ''}</span>`;
-const phone = (name, alt, eager) => `<span class="phone"><img src="${shot(name)}" alt="${alt}" width="390" height="780" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></span>`;
-const browser = (name, alt, w, h) => `<span class="browser"><span class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></span><img src="${shot(name)}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></span>`;
+// Рамки устройств. У телефона сверху, как в жизни: чёрная полоса со временем и строка браузера; у окна браузера — вкладка и адрес.
+const STATUS = '<span class="ph-status" aria-hidden="true" data-no-i18n><b>9:41</b><i class="ph-island"></i><span class="ph-sys"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 26 12"><rect x=".7" y=".7" width="21.6" height="10.6" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.6" y="2.6" width="15" height="6.8" rx="1.6"/><rect x="23.6" y="3.8" width="2" height="4.4" rx="1"/></svg></span></span>';
+const URLBAR = `<span class="dev-url" aria-hidden="true" data-no-i18n>${I.lock}<span>apexchamp</span></span>`;
+const phone = (name, alt, eager) => `<span class="phone">${STATUS}<span class="ph-bar">${URLBAR}</span><img src="${shot(name)}" alt="${alt}" width="390" height="780" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></span>`;
+const browser = (name, alt, w, h) => `<span class="browser"><span class="browser-bar" aria-hidden="true"><i></i><i></i><i></i>${URLBAR}</span><img src="${shot(name)}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></span>`;
 
 // Первый экран: настоящая ведомость судьи из демо, а не рисунок.
 function heroDemo() {

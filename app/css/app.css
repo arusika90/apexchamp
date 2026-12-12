@@ -679,3 +679,28 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .inside-media.at-l .pb { left: auto; right: 5%; }
 .inside-media.at-c .pb { left: 5%; bottom: auto; top: 6%; }
 @media (max-width: 860px) { .inside-media { min-height: 0; padding: 0; } .inside-media .phone { width: 38%; } }
+
+/* Рамки устройств как в жизни: размеры считаются от ширины самой рамки (cqw), поэтому телефон любого размера выглядит одинаково */
+.phone, .browser { container-type: inline-size; }
+.phone { overflow: hidden; }
+.ph-status { display: flex; align-items: center; justify-content: space-between; height: 11cqw; padding: 0 7cqw 1cqw; color: #fff; font-size: 5.4cqw; line-height: 1; }
+.ph-status b { font-weight: 700; letter-spacing: .01em; }
+.ph-island { position: absolute; left: 50%; top: 3.2cqw; width: 28cqw; height: 8cqw; margin-left: -14cqw; border-radius: 4cqw; background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.ph-sys { display: flex; align-items: center; gap: 1.6cqw; }
+.ph-sys svg { height: 4.2cqw; width: auto; fill: currentColor; }
+.ph-bar { display: flex; justify-content: center; padding: 2.4cqw 4cqw; background: #f1f1f1; border-radius: 6cqw 6cqw 0 0; }
+.phone img, .inside-media .phone img { border-radius: 0 0 9cqw 9cqw; }
+.phone { position: relative; }
+.dev-url { display: inline-flex; align-items: center; justify-content: center; gap: 1.6cqw; width: 82%; padding: 1.8cqw 3cqw; border-radius: 4cqw; background: #fff; color: #555; font-size: 4.4cqw; line-height: 1; }
+.dev-url svg { width: 3.8cqw; height: 3.8cqw; }
+.browser-bar { align-items: center; gap: 1.1cqw; padding: 1.5cqw 2cqw; }
+.browser-bar i { width: 1.7cqw; height: 1.7cqw; }
+.browser-bar .dev-url { width: 46%; margin: 0 auto; transform: translateX(-3cqw); padding: .9cqw 1.6cqw; border-radius: 1.2cqw; font-size: 1.9cqw; gap: .7cqw; }
+.browser-bar .dev-url svg { width: 1.7cqw; height: 1.7cqw; }
+/* Снимок экрана целиком по ширине: обрезается только низ, правый край не теряется */
+.browser img { aspect-ratio: 5 / 3; object-fit: cover; object-position: top center; }
+.inside-media .phone { bottom: -22%; }
+.inside-media .browser { width: 78%; }
+.inside-media.at-c .browser { left: 11%; }
+.shot-pill { max-width: 90%; }
+@media (max-width: 860px) { .inside-media .browser { width: 86%; } .inside-media.at-c .browser { left: 7%; } .shot-pill { font-size: 12.5px; padding: 6px 12px 6px 6px; gap: 7px; } .shot-pill-ic { width: 28px; height: 28px; } }
