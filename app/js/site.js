@@ -24,7 +24,7 @@ export const shot = (name) => `${root()}img/shots/${name}-${pageLang()}.webp`;
 export const photo = (name) => `${root()}img/photos/${name}.webp`;
 
 /** Якоря главной: ссылки вида #features прокручивают страницу, а не ведут на экран приложения. */
-export const ANCHORS = ['inside', 'features', 'how', 'formats', 'for', 'compare', 'faq', 'contact'];
+export const ANCHORS = ['roles', 'inside', 'features', 'how', 'formats', 'for', 'compare', 'faq', 'contact'];
 
 // Контакты для связи на сайте. Пока пусто — кнопок «Написать» на главной нет.
 // email — адрес почты, telegram — имя без «@».
