@@ -751,3 +751,53 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .hs-sub { font-size: 13px; color: var(--muted); }
 @media (max-width: 860px) { .hero-score { left: -3%; top: 54%; padding: 10px 14px 10px 10px; gap: 10px; } .hs-ring { width: 44px; height: 44px; } .hs-ring b { font-size: 15px; } .hs-top > b { font-size: 14.5px; } }
 @media (prefers-reduced-motion: reduce) { .hero-score { animation: none; } }
+
+/* Живая ведомость в телефоне на первом экране. Цикл 10 с: три балла по очереди, сумма растёт, оценка отправляется. */
+.hero-demo.with-photo .sheet-phone { width: 56%; right: -15%; bottom: -16%; }
+.sheet { display: flex; flex-direction: column; gap: 3.2cqw; padding: 4cqw 4.5cqw 5cqw; background: #f6f5f4; border-radius: 0 0 9cqw 9cqw; color: var(--ink); font-size: 4.6cqw; line-height: 1.2; }
+.sheet i { font-style: normal; }
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: 2cqw; }
+.sh-head > b { font-size: 6cqw; letter-spacing: -.02em; }
+.sh-hidden { display: inline-flex; align-items: center; gap: 1.4cqw; padding: 1.2cqw 2.6cqw 1.2cqw 2cqw; border-radius: 99px; background: var(--peach); color: var(--brand-ink); font-size: 3.8cqw; font-weight: 600; white-space: nowrap; }
+.sh-hidden svg { width: 4cqw; height: 4cqw; }
+.sh-crit { display: flex; flex-direction: column; gap: 2.2cqw; padding: 3.4cqw; border-radius: 5cqw; background: #fff; }
+.sh-title { display: flex; justify-content: space-between; align-items: baseline; gap: 2cqw; }
+.sh-title b { font-size: 4.5cqw; }
+.sh-val { font-weight: 800; color: var(--brand); opacity: 0; }
+.sh-row { display: flex; gap: 1.8cqw; }
+.sh-row + .sh-row { margin-top: 1.8cqw; }
+.sh-row i { position: relative; display: grid; place-items: center; width: 10.6cqw; height: 9.4cqw; border-radius: 2.6cqw; background: #f1f0ef; font-size: 4.2cqw; font-weight: 600; }
+.sh-row i.on::after { content: ""; position: absolute; left: 50%; top: 50%; width: 15cqw; height: 15cqw; margin: -7.5cqw 0 0 -7.5cqw; border-radius: 50%; background: rgba(196, 71, 110, .35); opacity: 0; transform: scale(.3); }
+.sh-foot { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; margin-top: auto; padding-top: 1cqw; }
+.sh-sum { display: flex; flex-direction: column; font-size: 3.6cqw; color: var(--muted); }
+.sh-sum b { position: relative; display: block; height: 9cqw; width: 14cqw; font-size: 8cqw; color: var(--ink); letter-spacing: -.03em; }
+.sh-sum b i { position: absolute; left: 0; top: 0; opacity: 0; }
+.sh-btn { position: relative; flex: 1; height: 12cqw; border-radius: 4cqw; background: var(--ink); color: #fff; font-weight: 700; font-size: 4.2cqw; overflow: hidden; }
+.sh-send, .sh-sent { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 1.6cqw; }
+.sh-sent { background: var(--brand); opacity: 0; }
+.sh-sent svg { width: 5cqw; height: 5cqw; }
+.on1, .on1::after, .v1 { --a: 10%; --b: 14%; } .on2, .on2::after, .v2 { --a: 32%; --b: 36%; } .on3, .on3::after, .v3 { --a: 54%; --b: 58%; }
+.sh-row i.on1 { animation: sh-pick1 10s infinite; } .sh-row i.on2 { animation: sh-pick2 10s infinite; } .sh-row i.on3 { animation: sh-pick3 10s infinite; }
+.sh-row i.on1::after { animation: sh-tap1 10s infinite; } .sh-row i.on2::after { animation: sh-tap2 10s infinite; } .sh-row i.on3::after { animation: sh-tap3 10s infinite; }
+.v1 { animation: sh-show1 10s infinite; } .v2 { animation: sh-show2 10s infinite; } .v3 { animation: sh-show3 10s infinite; }
+.t0 { animation: sh-t0 10s infinite; } .t1 { animation: sh-t1 10s infinite; } .t2 { animation: sh-t2 10s infinite; } .t3 { animation: sh-t3 10s infinite; }
+.sh-sent { animation: sh-sent 10s infinite; }
+@keyframes sh-pick1 { 0%, 13% { background: #f1f0ef; color: inherit; } 15%, 95% { background: var(--ink); color: #fff; } 100% { background: #f1f0ef; color: inherit; } }
+@keyframes sh-pick2 { 0%, 35% { background: #f1f0ef; color: inherit; } 37%, 95% { background: var(--ink); color: #fff; } 100% { background: #f1f0ef; color: inherit; } }
+@keyframes sh-pick3 { 0%, 57% { background: #f1f0ef; color: inherit; } 59%, 95% { background: var(--ink); color: #fff; } 100% { background: #f1f0ef; color: inherit; } }
+@keyframes sh-tap1 { 0%, 9% { opacity: 0; transform: scale(.3); } 12% { opacity: 1; transform: scale(.8); } 18%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes sh-tap2 { 0%, 31% { opacity: 0; transform: scale(.3); } 34% { opacity: 1; transform: scale(.8); } 40%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes sh-tap3 { 0%, 53% { opacity: 0; transform: scale(.3); } 56% { opacity: 1; transform: scale(.8); } 62%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes sh-show1 { 0%, 13% { opacity: 0; } 15%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sh-show2 { 0%, 35% { opacity: 0; } 37%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sh-show3 { 0%, 57% { opacity: 0; } 59%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sh-t0 { 0%, 13% { opacity: 1; } 15%, 98% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes sh-t1 { 0%, 13% { opacity: 0; } 15%, 35% { opacity: 1; } 37%, 100% { opacity: 0; } }
+@keyframes sh-t2 { 0%, 35% { opacity: 0; } 37%, 57% { opacity: 1; } 59%, 100% { opacity: 0; } }
+@keyframes sh-t3 { 0%, 57% { opacity: 0; } 59%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes sh-sent { 0%, 76% { opacity: 0; } 79%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 860px) { .hero-demo.with-photo .sheet-phone { width: 48%; right: -3%; bottom: -10%; } }
+@media (prefers-reduced-motion: reduce) {
+  .sheet *, .sheet *::after { animation: none !important; }
+  .sh-row i.on { background: var(--ink); color: #fff; } .sh-val, .t3, .sh-sent { opacity: 1; }
+}
