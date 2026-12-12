@@ -121,7 +121,7 @@ function siteFooter() {
       <nav class="col" aria-label="Демо"><b class="xs muted">Демо</b><a href="#/login">Демо-чемпионат</a><a href="#/results">Страница и итоги чемпионата</a><a href="#/login">Вход</a></nav>
       <nav class="col" aria-label="Языки" data-no-i18n><b class="xs muted">Language</b>${Object.keys(LANGS).map((l) => `<a href="${siteHref(pageRoute(), l)}" hreflang="${l}" lang="${l}">${LANGS[l].name}</a>`).join('')}</nav>
     </div>
-    <div class="footer-in site-legal"><span class="xs muted">© 2026 ApexChamp</span><span class="xs muted">Сайт работает в демо-режиме: данные хранятся в вашем браузере.</span></div>
+    <div class="footer-in site-legal"><span class="xs muted">© 2026 ApexChamp</span><span class="xs muted">Сайт работает в демо-режиме: данные хранятся в вашем браузере.</span><span class="xs muted">Фотографии на главной созданы нейросетью.</span></div>
   </footer>`;
 }
 

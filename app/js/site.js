@@ -20,6 +20,9 @@ export function siteHref(route = 'landing', lang = pageLang()) {
 /** Снимок настоящего экрана демо на языке страницы (их делает tools/shots.mjs). */
 export const shot = (name) => `${root()}img/shots/${name}-${pageLang()}.webp`;
 
+/** Фотография для главной (app/img/photos/). Сцены созданы нейросетью, людей на них не существует. */
+export const photo = (name) => `${root()}img/photos/${name}.webp`;
+
 /** Якоря главной: ссылки вида #features прокручивают страницу, а не ведут на экран приложения. */
 export const ANCHORS = ['inside', 'features', 'how', 'formats', 'for', 'compare', 'faq', 'contact'];
 
