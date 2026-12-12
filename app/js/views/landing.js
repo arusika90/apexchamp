@@ -102,8 +102,10 @@ function heroDemo() {
     <div class="hero-demo with-photo">
       <img class="hero-photo" src="${photo('hero-judge')}" alt="Судья с телефоном в зале чемпионата" width="840" height="1120" fetchpriority="high" decoding="async">
       ${phone('judge', 'Ведомость судьи на телефоне: баллы по критериям и сумма 86 из 100', true)}
-      ${pill(I.eyeOff, 'Работа 101', 'имя скрыто', 'pa')}
-      ${pill(I.check, 'Оценка судьи', '86 из 100', 'pb')}
+      <span class="hero-score" aria-hidden="true">
+        <span class="hs-ring" data-no-i18n><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="hs-track"/><circle cx="22" cy="22" r="18" class="hs-arc" pathLength="100" stroke-dasharray="86 100"/></svg><b>86</b></span>
+        <span class="hs-text"><span class="hs-top"><b>Работа 101</b><span class="hs-hidden">${I.eyeOff}<span>имя скрыто</span></span></span><span class="hs-sub"><span>Оценка судьи</span> · <span>86 из 100</span></span></span>
+      </span>
     </div>`;
 }
 

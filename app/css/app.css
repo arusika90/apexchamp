@@ -734,3 +734,20 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .hero-demo.with-photo .pa { left: -7%; top: -4%; }
 .hero-demo.with-photo .pb { left: -7%; right: auto; bottom: 27%; }
 @media (max-width: 860px) { .hero-demo.with-photo { margin: 22px auto 0; max-width: 400px; } .hero-demo.with-photo .pa, .hero-demo.with-photo .pb { left: -2%; } .hero-demo.with-photo .phone { right: -2%; width: 44%; } }
+
+/* Первый экран: вместо двух плашек одна карточка оценки сбоку от лица. Кольцо показывает сумму судьи. */
+.hero-score { position: absolute; z-index: 2; left: -16%; top: 50%; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 20px; background: #fff; color: var(--ink); box-shadow: 0 18px 44px rgba(31, 12, 20, .28), 0 0 0 1px rgba(31, 12, 20, .04); animation: rise .7s .5s both; white-space: nowrap; }
+.hs-ring { position: relative; display: grid; place-items: center; width: 52px; height: 52px; flex: none; }
+.hs-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.hs-ring circle { fill: none; stroke-width: 5; }
+.hs-track { stroke: var(--peach); }
+.hs-arc { stroke: var(--brand); stroke-linecap: round; }
+.hs-ring b { position: relative; font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+.hs-text { display: flex; flex-direction: column; gap: 4px; }
+.hs-top { display: flex; align-items: center; gap: 8px; }
+.hs-top > b { font-size: 16px; }
+.hs-hidden { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 999px; background: var(--peach); color: var(--brand-ink); font-size: 12px; font-weight: 600; }
+.hs-hidden svg { width: 13px; height: 13px; }
+.hs-sub { font-size: 13px; color: var(--muted); }
+@media (max-width: 860px) { .hero-score { left: -3%; top: 54%; padding: 10px 14px 10px 10px; gap: 10px; } .hs-ring { width: 44px; height: 44px; } .hs-ring b { font-size: 15px; } .hs-top > b { font-size: 14.5px; } }
+@media (prefers-reduced-motion: reduce) { .hero-score { animation: none; } }
