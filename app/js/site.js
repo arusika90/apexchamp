@@ -17,8 +17,11 @@ export function siteHref(route = 'landing', lang = pageLang()) {
   return `${root()}${lang === 'ru' ? '' : lang + '/'}${route === 'pricing' ? 'pricing/' : ''}`;
 }
 
+/** Снимок настоящего экрана демо на языке страницы (их делает tools/shots.mjs). */
+export const shot = (name) => `${root()}img/shots/${name}-${pageLang()}.webp`;
+
 /** Якоря главной: ссылки вида #features прокручивают страницу, а не ведут на экран приложения. */
-export const ANCHORS = ['features', 'how', 'formats', 'for', 'compare', 'faq', 'contact'];
+export const ANCHORS = ['inside', 'features', 'how', 'formats', 'for', 'compare', 'faq', 'contact'];
 
 // Контакты для связи на сайте. Пока пусто — кнопок «Написать» на главной нет.
 // email — адрес почты, telegram — имя без «@».

@@ -4,7 +4,7 @@ import { st } from '../store.js';
 import { I } from '../ui.js';
 import { shell } from './common.js';
 import { isUnlocked } from '../gate.js';
-import { siteHref, CONTACT } from '../site.js';
+import { siteHref, CONTACT, shot } from '../site.js';
 import { TARIFFS, PLAN_IDS, rub } from '../tariffs.js';
 
 const ic = (svg, bg, color) => `<span class="icon-sq" style="background:${bg};color:${color}">${svg}</span>`;
@@ -88,20 +88,32 @@ const COMPARE = [
   ['Цена', 'бесплатно, но дни ручной работы', 'сотни и тысячи долларов в год', 'от 2 900 ₽ за чемпионат'],
 ];
 
-// Мини-ведомость в первом экране: показывает продукт в действии. Чистый CSS, без данных и без смысла для скринридера.
+// Плашка поверх снимка: один результат, который важен человеку на этом экране.
+const pill = (icon, text, value, cls = '') => `<span class="shot-pill ${cls}"><span class="shot-pill-ic">${icon}</span><b>${text}</b>${value ? `<span class="shot-pill-val">${value}</span>` : ''}</span>`;
+const phone = (name, alt, eager) => `<span class="phone"><img src="${shot(name)}" alt="${alt}" width="390" height="780" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></span>`;
+const browser = (name, alt, w, h) => `<span class="browser"><span class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></span><img src="${shot(name)}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async"></span>`;
+
+// Первый экран: настоящая ведомость судьи из демо, а не рисунок.
 function heroDemo() {
-  const rows = [['Изгиб', 92], ['Чистота', 84], ['Симметричность', 97]];
   return `
-    <div class="hero-demo" aria-hidden="true">
-      <div class="hd-card">
-        <div class="row-between"><b>Работа LM-104</b><span class="chip ok hd-sent">Отправлено</span></div>
-        ${rows.map(([name, v], i) => `<div class="hd-row"><span class="small">${name}</span><span class="hd-bar"><i style="--w:${v}%;--i:${i}"></i></span></div>`).join('')}
-        <div class="row-between hd-total"><span class="small muted">Средний процент</span><b class="hd-pct">91,0 %</b></div>
-      </div>
-      <div class="hd-place"><span class="place p1">1 место</span></div>
-      <div class="hd-note"><span class="small"><b>Судья 2</b></span><span class="xs muted">Отличная работа.</span></div>
+    <div class="hero-demo">
+      ${phone('judge', 'Ведомость судьи на телефоне: баллы по критериям и сумма 86 из 100', true)}
+      ${pill(I.eyeOff, 'Работа 101', 'имя скрыто', 'pa')}
+      ${pill(I.check, 'Оценка судьи', '86 из 100', 'pb')}
     </div>`;
 }
+
+// «Как это выглядит внутри»: четыре настоящих экрана демо. Числа в плашках — те же, что на снимках.
+const INSIDE = [
+  ['Участник', 'Участник видит, что работа дошла', 'Номер работы, статус и сколько судей уже оценили — в кабинете участника. После оглашения там же лист оценок с комментариями.',
+    () => phone('part', 'Кабинет участника: работа BK-303, на оценке, оценки и комментарии судей'), () => pill(I.check, 'Работа BK-303', 'на оценке · 4 из 4', 'pb')],
+  ['Судья', 'Судья оценивает с телефона и не видит имён', 'В списке только номера работ. Баллы ставятся нажатием, сумма считается сама, черновик сохраняется.',
+    () => phone('judge-list', 'Кабинет судьи: список работ по номерам, имена участников скрыты'), () => pill(I.eyeOff, 'Работа 107', 'имя скрыто', 'pb')],
+  ['Организатор', 'Организатор видит ход чемпионата', 'Сколько работ подано, сколько оценок отправлено и кто из судей ещё не закончил — на одном экране.',
+    () => browser('org', 'Обзор организатора: этапы чемпионата, 49 работ, отправлено 86 % оценок, 10 судей', 1800, 1080), () => pill(I.gavel, 'Оценки отправлены', '86 %', 'pb')],
+  ['Итоги', 'Места и Гран-при считаются сами', 'Средний процент по судьям, места по категориям и порогам, спец-призы. Организатор проверяет и публикует.',
+    () => browser('results', 'Таблица итогов номинации: работы, категории, средний балл и места', 1720, 1240), () => pill(I.trophy, 'Работа 107', '81,00 % · 1 место', 'pb')],
+];
 
 export function render() {
   const s = st();
@@ -134,6 +146,14 @@ export function render() {
     </section>
 
     <section class="land-facts" aria-label="Коротко о платформе">${FACTS.map(([t, d]) => `<div class="land-fact"><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</section>
+
+    <section class="stack" style="gap:20px">
+      ${head('inside', 'Как это выглядит внутри', 'Настоящие экраны демо-чемпионата. Любой из них можно открыть и потрогать.')}
+      ${INSIDE.map(([tag, t, d, media, p], i) => `<div class="inside-row${i % 2 ? ' flip' : ''}" data-reveal>
+        <div class="inside-media${i % 2 ? ' alt' : ''}">${media()}${p()}</div>
+        <div class="stack inside-text" style="gap:12px"><span class="chip" style="align-self:flex-start">${tag}</span><h3>${t}</h3><p class="muted">${d}</p><a class="btn" style="align-self:flex-start" href="${demo}">Открыть в демо</a></div>
+      </div>`).join('')}
+    </section>
 
     <section class="stack" style="gap:16px">
       ${head('', 'Как чемпионаты проходят сейчас', 'Форма для заявки, почта для чека, файлообменник для фото, таблица для баллов.')}
