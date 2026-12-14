@@ -1523,6 +1523,7 @@ export const DICT = {
   "Судья #": "Judge #",
   "Судья # добавлен": "Judge # added",
   "Судья в зале чемпионата растроганно улыбается, глядя на работу в телефоне": "A judge in the championship hall smiles, moved, as she looks at an entry on her phone",
+  "Судья в очках в зале чемпионата внимательно смотрит работу в телефоне": "A judge in glasses in the championship hall carefully studies an entry on her phone",
   "Судья видит номер работы и фото, ставит баллы кнопками и пишет комментарий. С телефона или компьютера.": "The judge sees the entry number and photos, picks points with buttons and writes a comment. From a phone or a computer.",
   "Судья видит номер работы, участник видит «Судья #». Имена видит только организатор.": "The judge sees the entry number, the participant sees “Judge #”. Names are visible only to the organizer.",
   "Судья видит эти списки как чек-лист. Нет ракурса, значит # по критерию.": "The judge sees these lists as a checklist. No angle means # for the criterion.",

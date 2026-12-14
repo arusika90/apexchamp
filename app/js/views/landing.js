@@ -174,7 +174,7 @@ export function render() {
   const cards = (list, cols) => `<div class="grid-${cols}">${list.map(([icon, t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${(i % cols) * 90}ms">${ic(icon, 'var(--peach)', 'var(--brand)')}<h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>`;
   const body = `
     <section class="hero land-hero lh-photo">
-      <img class="lh-img" src="${photo('hero-wide')}" alt="Судья в зале чемпионата растроганно улыбается, глядя на работу в телефоне" width="2072" height="1164" fetchpriority="high" decoding="async">
+      <img class="lh-img" src="${photo('hero-wide')}" alt="Судья в очках в зале чемпионата внимательно смотрит работу в телефоне" width="2072" height="1164" fetchpriority="high" decoding="async">
       <span class="lh-shade" aria-hidden="true"></span>
       <div class="stack land-hero-text">
         <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start"><span class="live-dot"></span>Для организаторов бьюти-чемпионатов</span>
