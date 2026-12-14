@@ -22,6 +22,27 @@ const STEPS = [
   ['Итоги считаются сами', 'Проценты, места по категориям и Гран-при. Публикуете одной кнопкой: участники видят разбор, а гости таблицу.'],
 ];
 
+// Картинки к шагам «Как это работает»: кусочек настоящего интерфейса на цветной подложке, как у сервисов вроде Профи.ру
+function stepArt(i) {
+  const pills = (from, on) => `<span class="sa-pills" data-no-i18n>${Array.from({ length: 5 }, (_, k) => `<i${from + k === on ? ' class="on"' : ''}>${from + k}</i>`).join('')}</span>`;
+  const arts = [
+    `<span class="sa-card"><b class="sa-h">Новый чемпионат</b>
+      <span class="sa-seg"><i class="on">Онлайн</i><i>Офлайн</i></span>
+      ${['Классика', '2-5 D', 'Мокрый эффект'].map((t) => `<span class="sa-row">${I.check}<span>${t}</span></span>`).join('')}
+      <span class="sa-note">Критерии от 0 до 10 баллов</span></span>`,
+    `<span class="sa-card"><span class="sa-top"><b class="sa-h">Работа 107</b><span class="sa-chip ok">${I.check}<span>принята</span></span></span>
+      <span class="sa-shots">${['Открытый глаз', 'Закрытый глаз', 'Крупно'].map((t, k) => `<span class="sa-shot"><img src="${photo('work-' + (k + 1))}" alt="" loading="lazy" decoding="async"><span>${t}</span></span>`).join('')}</span></span>`,
+    `<span class="sa-card"><span class="sa-top"><b class="sa-h">Работа 107</b><span class="sa-chip">${I.eyeOff}<span>имя скрыто</span></span></span>
+      <span class="sa-lbl">Общее впечатление</span>${pills(6, 9)}
+      <span class="sa-lbl">Симметричность</span>${pills(6, 8)}
+      <span class="sa-bubble">Ровные изгибы, чистая база</span></span>`,
+    `<span class="sa-card"><b class="sa-h">Классика · итоги</b>
+      ${[['107', '92,4 %'], ['101', '88,1 %'], ['115', '85,0 %']].map(([n, v], k) => `<span class="sa-place"><i class="p${k + 1}" data-no-i18n>${k + 1}</i><span>Работа ${n}</span><b data-no-i18n>${v}</b></span>`).join('')}
+      <span class="sa-chip gp">${I.trophy}<span>Гран-при: работа 107</span></span></span>`,
+  ];
+  return `<span class="step-art t${i + 1}" aria-hidden="true">${arts[i]}</span>`;
+}
+
 const ROLES = [
   [I.sliders, 'var(--peach)', 'var(--brand)', 'Организатору', ['Видно, кто из судей не закончил, и можно напомнить', 'Работы с большим разбросом оценок подсвечены', 'Оплата, приглашения и этапы в одном месте']],
   [I.gavel, 'var(--lemon)', 'var(--warn)', 'Судье', ['Только номера работ: ни имён, ни чужих оценок', 'Баллы выбираются кнопками, всё сохраняется само', 'Можно взять отвод, если узнал работу ученицы']],
@@ -197,7 +218,7 @@ export function render() {
 
     <section class="stack" style="gap:16px">
       ${head('how', 'Как это работает', 'Четыре шага от пустой страницы до оглашения итогов.')}
-      <div class="grid-4 land-steps">${STEPS.map(([t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${i * 90}ms"><span class="num-badge">${i + 1}</span><h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
+      <div class="grid-4 land-steps">${STEPS.map(([t, d], i) => `<section class="step stack" data-reveal style="gap:10px;--d:${i * 90}ms">${stepArt(i)}<h3><span class="num-badge">${i + 1}</span>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>
     </section>
 
     <section class="stack" style="gap:16px">
