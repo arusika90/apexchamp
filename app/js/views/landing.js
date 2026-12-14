@@ -160,8 +160,8 @@ export function render() {
       <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
       <div class="stack land-hero-text">
         <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start"><span class="live-dot"></span>Для организаторов бьюти-чемпионатов</span>
-        <h1>Платформа для проведения и судейства бьюти-чемпионатов</h1>
-        <p class="muted" style="max-width:580px;font-size:18px">Онлайн- и офлайн-чемпионаты по наращиванию ресниц, ламинированию, бровям, ногтям и перманентному макияжу без таблиц, чатов и ручного подсчёта. ApexChamp принимает работы, проводит слепое судейство и сам считает проценты, места и Гран-при.</p>
+        <h1>Платформа для онлайн- и офлайн-чемпионатов по красоте</h1>
+        <p class="muted" style="max-width:580px;font-size:18px">Наращивание ресниц, ламинирование, брови, ногти и перманентный макияж без таблиц, чатов и ручного подсчёта. ApexChamp принимает работы, проводит слепое судейство и сам считает проценты, места и Гран-при.</p>
         <div class="row" style="gap:12px">
           <a class="btn primary" href="${demo}">Посмотреть демо-чемпионат</a>
           <a class="btn" ${glass} href="${pricing}">Тарифы</a>
