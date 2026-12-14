@@ -9,7 +9,7 @@ import { progress } from '../scoring.js';
 const PLANS = [
   { id: 'trial', name: 'Пробный', desc: 'первый чемпионат до 30 работ, всё как в «Полном»' },
   { id: 'count', name: 'Подсчёт', desc: 'баллы вносит организатор, система считает места' },
-  { id: 'start', name: 'Судейство', desc: 'кабинеты судей, слепое судейство' },
+  { id: 'start', name: 'Судейство', desc: 'кабинеты судей, анонимное судейство' },
   { id: 'pro', name: 'Полный', desc: 'регистрация, подача работ, кабинеты участников, своя тема' },
 ];
 export const planName = (id) => PLANS.find((p) => p.id === id)?.name || id;

@@ -118,7 +118,7 @@ function howJudged() {
   const th = st().settings.thresholds;
   const items = [
     [I.sliders, 'Критерии с баллами', 'У каждой номинации свой список критериев. Судья ставит балл по каждому, штрафы идут со знаком минус.'],
-    [I.eyeOff, 'Судейство вслепую', 'Судьи видят только номер работы и фото. Имён участников и оценок друг друга они не знают.'],
+    [I.eyeOff, 'Анонимное судейство', 'Судьи видят только номер работы и фото. Имён участников и оценок друг друга они не знают.'],
     [I.chat, 'Комментарий каждому', 'Каждый судья пишет, что получилось и над чем работать. Участник читает это в кабинете после оглашения.'],
   ];
   return `
@@ -176,7 +176,7 @@ function judgesSection() {
   const s = st();
   return `
     <section class="stack" style="gap:14px" data-reveal>
-      <div class="row-between"><h2>Жюри</h2><span class="small muted">${s.judges.length} ${plural(s.judges.length, 'судья', 'судьи', 'судей')} · оценивают вслепую</span></div>
+      <div class="row-between"><h2>Жюри</h2><span class="small muted">${s.judges.length} ${plural(s.judges.length, 'судья', 'судьи', 'судей')} · не видят имён</span></div>
       <div class="ev-jury">
         ${s.judges.map((j) => `
           <details class="card ev-juror lift">
@@ -281,7 +281,7 @@ export function before() {
       ${stat(s.nominations.length, 'Номинаций', `в ${s.blocks.length} ${plural(s.blocks.length, 'направлении', 'направлениях', 'направлениях')}`, 0)}
       ${stat(works, off ? 'Работ заявлено' : 'Работ подано', stage === 'submission' ? (off ? 'регистрация ещё идёт' : 'приём ещё идёт') : (off ? 'регистрация закрыта' : 'приём закрыт'), 1)}
       ${stat(countries, plural(countries, 'Страна', 'Страны', 'Стран'), off ? 'откуда приедут участники' : 'участники онлайн', 2)}
-      ${stat(s.judges.length, 'Судей', 'оценивают вслепую', 3)}
+      ${stat(s.judges.length, 'Судей', 'не видят имён', 3)}
     </div>
 
     ${timeline(c, stage)}
@@ -341,7 +341,7 @@ export function after() {
     <div class="grid-4">
       ${stat(works.length, 'Работ оценено', `в ${s.nominations.length} ${plural(s.nominations.length, 'номинации', 'номинациях', 'номинациях')}`, 0)}
       ${stat(prized, 'Призовых мест', 'по порогам категорий', 1)}
-      ${stat(s.judges.length, 'Судей', 'оценивали вслепую', 2)}
+      ${stat(s.judges.length, 'Судей', 'не видели имён', 2)}
       ${stat(countries, plural(countries, 'Страна', 'Страны', 'Стран'), 'участники онлайн', 3)}
     </div>
 

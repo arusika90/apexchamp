@@ -115,7 +115,7 @@ function siteFooter() {
     <div class="footer-in site-footer">
       <div class="col" style="gap:8px">
         <span class="wordmark" style="font-size:17px">apex<span>champ</span></span>
-        <span class="xs muted">Платформа для проведения и судейства бьюти-чемпионатов: приём работ, слепое судейство, подсчёт мест и Гран-при.</span>
+        <span class="xs muted">Платформа для проведения и судейства бьюти-чемпионатов: приём работ, анонимное судейство, подсчёт мест и Гран-при.</span>
       </div>
       <nav class="col" aria-label="Платформа"><b class="xs muted">Платформа</b><a href="${home}#features">Возможности</a><a href="${home}#how">Как это работает</a><a href="${siteHref('pricing')}">Тарифы</a><a href="${home}#faq">Вопросы и ответы</a></nav>
       <nav class="col" aria-label="Демо"><b class="xs muted">Демо</b><a href="#/login">Демо-чемпионат</a><a href="#/results">Страница и итоги чемпионата</a><a href="#/login">Вход</a></nav>

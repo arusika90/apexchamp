@@ -40,7 +40,7 @@ const ROUTES = { landing: landing.render, pricing: pricing.render };
 // Заголовок и описание для поиска. Заголовок — до 60 знаков, описание — до 155.
 const META = {
   landing: {
-    ru: ['ApexChamp: платформа для судейства бьюти-чемпионатов', 'Онлайн- и офлайн-чемпионаты по наращиванию ресниц, бровям и ногтям: приём работ с фото, слепое судейство, автоподсчёт мест и Гран-при. Демо без регистрации.'],
+    ru: ['ApexChamp: платформа для судейства бьюти-чемпионатов', 'Онлайн- и офлайн-чемпионаты по наращиванию ресниц, бровям и ногтям: приём работ с фото, анонимное судейство, автоподсчёт мест и Гран-при. Демо без регистрации.'],
     en: ['Lash & Beauty Competition Judging Software | ApexChamp', 'Collect photo entries, run blind judging by criteria and get scores, places and Grand Prix calculated automatically. For lash, brow, nail and PMU events.'],
     es: ['Software para campeonatos de pestañas y belleza | ApexChamp', 'Inscripciones con fotos, jurado a ciegas por criterios y cálculo automático de puntos, puestos y Gran Premio. Pestañas, cejas, uñas y micropigmentación.'],
   },
@@ -99,7 +99,7 @@ function jsonLd(lang, route) {
 function head(lang, route, root) {
   const [title, description] = META[route][lang];
   const url = abs(lang, route);
-  const img = `${SITE}img/og-${lang}.png`;
+  const img = `${SITE}img/og-${lang}.jpg`;
   const v = CFG.verification || {};
   return `<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
