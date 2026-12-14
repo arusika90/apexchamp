@@ -136,11 +136,7 @@ function heroWorks() {
   return `<span class="work-deck" role="img" aria-label="Перед судьёй по очереди появляются работы без имён, она ставит баллы и отправляет оценку"><span class="wk-ghost g2"></span><span class="wk-ghost g1"></span><span aria-hidden="true">${WORKS.map(card).join('')}</span></span>`;
 }
 function heroDemo() {
-  return `
-    <div class="hero-demo with-photo">
-      <img class="hero-photo" src="${photo('hero-judge')}" alt="Судья с телефоном в зале чемпионата" width="840" height="1120" fetchpriority="high" decoding="async">
-      ${heroWorks()}
-    </div>`;
+  return heroWorks();
 }
 
 // «Как это выглядит внутри»: четыре настоящих экрана демо. Числа в плашках — те же, что на снимках.
@@ -177,8 +173,9 @@ export function render() {
   ].join('');
   const cards = (list, cols) => `<div class="grid-${cols}">${list.map(([icon, t, d], i) => `<section class="card stack lift" data-reveal style="gap:10px;--d:${(i % cols) * 90}ms">${ic(icon, 'var(--peach)', 'var(--brand)')}<h3>${t}</h3><p class="small muted">${d}</p></section>`).join('')}</div>`;
   const body = `
-    <section class="hero land-hero">
-      <span class="land-blob b1" aria-hidden="true"></span><span class="land-blob b2" aria-hidden="true"></span>
+    <section class="hero land-hero lh-photo">
+      <img class="lh-img" src="${photo('hero-wide')}" alt="Судья в зале чемпионата растроганно улыбается, глядя на работу в телефоне" width="2072" height="1164" fetchpriority="high" decoding="async">
+      <span class="lh-shade" aria-hidden="true"></span>
       <div class="stack land-hero-text">
         <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;align-self:flex-start"><span class="live-dot"></span>Для организаторов бьюти-чемпионатов</span>
         <h1>Платформа для онлайн- и офлайн-чемпионатов по красоте</h1>
