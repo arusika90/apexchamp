@@ -1,7 +1,7 @@
 // Оформление чемпионата: готовые темы и свои цвета. Применяется через CSS-переменные.
 export const THEMES = [
   // первая тема — по умолчанию: фирменные цвета платформы
-  { id: 'berry', name: 'Ягодная роза', brand: '#C4476E', cta: '#1F1F1F', bg: '#F8F8F8' },
+  { id: 'berry', name: 'Вишня', brand: '#BA0C2F', cta: '#1F1F1F', bg: '#F8F8F8' },
   { id: 'orange', name: 'Апельсин', brand: '#ED5C1E', cta: '#FFDB19', bg: '#F8F8F8' },
   { id: 'raspberry', name: 'Малина', brand: '#D6336C', cta: '#FFD166', bg: '#FBF5F7' },
   { id: 'lavender', name: 'Лаванда', brand: '#6D4AFF', cta: '#FFE066', bg: '#F6F5FB' },

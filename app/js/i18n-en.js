@@ -249,6 +249,7 @@ export const DICT = {
   "Вице": "Vice",
   "Вице · #": "Vice · #",
   "Вице-Гран-при": "Vice Grand Prix",
+  "Вишня": "Cherry",
   "Вкладки: активная чёрная. Фильтры внутри раздела с обводкой.": "Tabs: the active one is black. Filters inside a section are outlined.",
   "Владелец ApexChamp": "ApexChamp owner",
   "Владелец ApexChamp. Продаёт доступ организаторам и следит за всеми чемпионатами.": "ApexChamp owner. Sells access to organizers and oversees all championships.",

@@ -124,7 +124,7 @@ ${LANGS.filter((l) => l !== lang).map((l) => `  <meta property="og:locale:altern
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
   <meta name="twitter:image" content="${img}">
-  <meta name="theme-color" content="#C4476E">${v.google ? `\n  <meta name="google-site-verification" content="${esc(v.google)}">` : ''}${v.yandex ? `\n  <meta name="yandex-verification" content="${esc(v.yandex)}">` : ''}
+  <meta name="theme-color" content="#BA0C2F">${v.google ? `\n  <meta name="google-site-verification" content="${esc(v.google)}">` : ''}${v.yandex ? `\n  <meta name="yandex-verification" content="${esc(v.yandex)}">` : ''}
   <link rel="icon" type="image/svg+xml" href="${root}img/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="${root}img/icon-32.png">
   <link rel="apple-touch-icon" href="${root}img/icon-180.png">
@@ -186,7 +186,7 @@ ${urls.join('\n')}
 // robots.txt поисковики читают только в корне домена: на своём домене этот файл заработает сам.
 fs.writeFileSync(path.join(APP, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 fs.writeFileSync(path.join(APP, 'site.webmanifest'), JSON.stringify({
-  name: 'ApexChamp', short_name: 'ApexChamp', start_url: './', display: 'standalone', background_color: '#F8F8F8', theme_color: '#C4476E',
+  name: 'ApexChamp', short_name: 'ApexChamp', start_url: './', display: 'standalone', background_color: '#F8F8F8', theme_color: '#BA0C2F',
   icons: [{ src: 'img/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'img/icon-512.png', sizes: '512x512', type: 'image/png' }],
 }, null, 2) + '\n');
 // Страница «не найдено»: её показывает хостинг для несуществующих адресов.

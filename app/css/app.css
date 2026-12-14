@@ -438,6 +438,11 @@ code.tok { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
 .prose .table td, .prose .table th { vertical-align: top; font-size: var(--fs-s); }
 
 /* На страницах платформы главная кнопка тёмная, поэтому на тёмных карточках она светлая, а акценты — светло-розовые */
+/* Сайт платформы: вишня только акцентом, большие плашки тёмные или нейтральные */
+html.platform .hero:not(.lh-photo), html.platform .gate { background: var(--dark); }
+html.platform .inside-media, html.platform .inside-media.alt, html.platform .card.peach { background: #F1EFEE; }
+html.platform .hero:not(.lh-photo) .btn.primary { background: var(--brand); color: #fff; }
+html.platform .hero:not(.lh-photo) .btn.primary:hover { background: var(--brand-2); }
 html.platform .card.dark .btn.primary, html.platform .price-card.top .btn.primary { background: #fff; color: var(--dark); }
 html.platform .card.dark .btn.primary:hover, html.platform .price-card.top .btn.primary:hover { background: var(--peach); }
 html.platform .price-card.top .chip { background: var(--peach-2) !important; color: var(--brand-ink) !important; }
@@ -771,7 +776,7 @@ html:not(.js) [data-reveal] { opacity: 1; transform: none; }
 .wk-row { display: flex; justify-content: space-between; }
 .wk-row i { position: relative; display: grid; place-items: center; width: 7.4cqw; height: 8cqw; border-radius: 2.2cqw; background: #f1f0ef; font-size: 3.7cqw; font-weight: 600; }
 .wk-row i.on { animation: 18s var(--d) infinite; }
-.wk-row i.on::after { content: ""; position: absolute; left: 50%; top: 50%; width: 13cqw; height: 13cqw; margin: -6.5cqw 0 0 -6.5cqw; border-radius: 50%; background: rgba(196, 71, 110, .4); opacity: 0; transform: scale(.3); animation: 18s var(--d) infinite; }
+.wk-row i.on::after { content: ""; position: absolute; left: 50%; top: 50%; width: 13cqw; height: 13cqw; margin: -6.5cqw 0 0 -6.5cqw; border-radius: 50%; background: rgba(186, 12, 47, .4); opacity: 0; transform: scale(.3); animation: 18s var(--d) infinite; }
 .wk-foot { display: flex; align-items: center; gap: 3cqw; margin-top: auto; }
 .wk-sum { display: flex; flex-direction: column; font-size: 3.5cqw; color: var(--muted); }
 .wk-sum b { position: relative; display: block; width: 13cqw; height: 9cqw; font-size: 8cqw; color: var(--ink); letter-spacing: -.03em; }
